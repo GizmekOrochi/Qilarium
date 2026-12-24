@@ -149,7 +149,8 @@ EssentialsController &EssentialsController::installProgram(){
         }
     );
 
-    engine_.expression(options.programNodeKind,[options, functionOptions](const ast::Node &node, runtime::RuntimeContext &context) {
+    const auto registry = functionRegistryHandle();
+    engine_.expression(options.programNodeKind,[options, functionOptions, registry](const ast::Node &node, runtime::RuntimeContext &context) {
             const ast::NodeList &items{node.list(options.statementsField)};
 
             for(const ast::NodePtr &item : items) {
@@ -162,10 +163,11 @@ EssentialsController &EssentialsController::installProgram(){
 
 
 
-            if(ast::NodePtr main = context.boundNode(functionOptions.mainFunctionName)) {
+            const auto &entry = registry->entryPoint().empty() ? functionOptions.mainFunctionName : registry->entryPoint();
+            if(context.hasBoundNode(entry)) {
                 ast::NodePtr call{ast::Node::make(functionOptions.callNodeKind)};
 
-                call->set(functionOptions.nameField, functionOptions.mainFunctionName);
+                call->set(functionOptions.nameField, entry);
                 call->set(functionOptions.argumentsField, ast::NodeList{});
 
                 return context.eval(*call);

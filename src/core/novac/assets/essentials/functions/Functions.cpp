@@ -59,7 +59,7 @@ void FunctionsFeature::install(EssentialsController &controller) const {
     });
 
     controller.engine().prefixFallback(core.expressionDomain, "$identifier", [core, options](parser::ParserContext &context) -> ast::NodePtr {
-        if (context.peek().text != core.leftParenToken)
+        if (context.peek().syntaxText() != core.leftParenToken)
             return nullptr;
 
         const std::string name{helpers::consumeIdentifier(context, "FunctionsFeature::call")};
@@ -144,7 +144,9 @@ void FunctionsFeature::install(EssentialsController &controller) const {
             try {
                 for(std::size_t index{}; index < parameters.size(); ++index) {
                     const std::string parameterName{parameters[index]->str(options.nameField)};
-                    context.env().define(parameterName, std::move(argumentValues[index]));
+                    if (!context.env().define(parameterName, std::move(argumentValues[index])))
+                        throw std::runtime_error("FunctionsFeature: duplicate parameter '" + parameterName +
+                                                 "' in function '" + name + "'");
                 }
 
                 context.exec(*function->child(options.bodyField));

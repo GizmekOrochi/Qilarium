@@ -1,6 +1,32 @@
+#include "legacy.hpp"
+#include <NovaC.hpp>
+
+#include <algorithm>
+#include <any>
+#include <cctype>
+#include <charconv>
+#include <chrono>
+#include <cstddef>
+#include <exception>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <iterator>
+#include <limits>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 // Generic syntax demonstrations
 namespace generic_demo {
 
+using Engine = novac::controllers::EngineController;
 using novac::controllers::EngineControllerOptions;
 using novac::controllers::EngineFeature;
 using novac::controllers::PreprocessMode;
@@ -124,8 +150,7 @@ EngineFeature operationFeature(const EngineFeature& numbers, std::string name, s
             GrammarSymbol::nonterminal("expression", "right")
         },
         .action = [operation = std::move(operation)](const Captures& captures) {
-            return operation(std::any_cast<int>(captures.at("left")),
-                             std::any_cast<int>(captures.at("right")));
+            return operation(std::any_cast<int>(captures.at("left")), std::any_cast<int>(captures.at("right")));
         },
         .op = Production::Operator::Infix,
         .precedence = precedence,
@@ -237,11 +262,34 @@ namespace guest {
 using State = std::unordered_map<std::string, int>;
 using Expression = std::function<int(State&)>;
 using Statement = std::function<void(State&)>;
+using novac::diagnostics::SourceSpan;
 
-int checkedAdd(int left, int right) {
+[[noreturn]] void fail(const SourceSpan& span, std::string code, std::string message) {
+    throw novac::diagnostics::DiagnosticException({
+        novac::diagnostics::DiagnosticSeverity::Error, std::move(message), span, std::move(code)
+    });
+}
+
+// Keep the name and location alive after parsing. Look up the variable only
+// when the expression or assignment actually executes.
+struct Variable {
+    std::string name;
+    SourceSpan span;
+
+    explicit Variable(const Token& token) : name{token.text}, span{token.span} {}
+
+    int& lookup(State& state) const {
+        const auto it = state.find(name);
+        if (it == state.end())
+            fail(span, "guest.unknown-variable", "Unknown variable '" + name + "'");
+        return it->second;
+    }
+};
+
+int checkedAdd(int left, int right, const SourceSpan& span) {
     if ((right > 0 && left > std::numeric_limits<int>::max() - right) ||
         (right < 0 && left < std::numeric_limits<int>::min() - right))
-        throw std::overflow_error("guest integer overflow");
+        fail(span, "guest.integer-overflow", "Integer overflow in addition");
     return left + right;
 }
 
@@ -281,14 +329,18 @@ void installExpressions(ParserRegistry& parser) {
     parser.declareDomain<Expression>("expr");
 
     parser.valuePrefix("expr", TokenKind{"N"}, [](ParserContext& context) -> ParseResult {
-        const int number{std::stoi(context.advance().text)};
+        const auto& token = context.advance();
+        const auto* end = token.text.data() + token.text.size();
+        int number{};
+        const auto [pos, error] = std::from_chars(token.text.data(), end, number);
+        if (error != std::errc{} || pos != end)
+            fail(token.span, "guest.integer-literal", "Integer literal is out of range");
         return Expression{[number](State&) { return number; }};
     });
 
     parser.valuePrefix("expr", TokenKind{"ID"}, [](ParserContext& context) -> ParseResult {
-        auto name{context.advance().text};
-        return Expression{[name = std::move(name)](State& state) {
-            return state.at(name);
+        return Expression{[variable = Variable{context.advance()}](State& state) {
+            return variable.lookup(state);
         }};
     });
 
@@ -311,13 +363,13 @@ void installExpressions(ParserRegistry& parser) {
         });
 
     parser.valueInfix("expr", TokenKind{"PLUS"}, 10, Associativity::Left,
-        [](ParserContext&, SemanticValue lhs, const Token&, SemanticValue rhs) -> SemanticValue {
+        [](ParserContext&, SemanticValue lhs, const Token& op, SemanticValue rhs) -> SemanticValue {
             auto left{std::any_cast<Expression>(std::move(lhs))};
             auto right{std::any_cast<Expression>(std::move(rhs))};
-            return Expression{[left = std::move(left), right = std::move(right)](State& state) {
+            return Expression{[left = std::move(left), right = std::move(right), span = op.span](State& state) {
                 const int a{left(state)};
                 const int b{right(state)};
-                return checkedAdd(a, b);
+                return checkedAdd(a, b, span);
             }};
         });
 }
@@ -325,26 +377,26 @@ void installExpressions(ParserRegistry& parser) {
 void installVariables(ParserRegistry& parser) {
     parser.valueRule("statement", TokenKind{"SET"}, [](ParserContext& context) -> ParseResult {
         context.advance();
-        auto name{context.consumeKind(TokenKind{"ID"}).text};
+        Variable variable{context.consumeKind(TokenKind{"ID"})};
         context.consumeKind(TokenKind{"ASSIGN"});
         auto value{context.parseAs<Expression>("expr")};
         context.consumeKind(TokenKind{"SEMI"});
 
-        return Statement{[name = std::move(name), value = std::move(value)](State& state) {
+        return Statement{[variable = std::move(variable), value = std::move(value)](State& state) {
             const int initial{value(state)};
-            if (!state.emplace(name, initial).second)
-                throw std::runtime_error("guest variable already declared: " + name);
+            if (!state.emplace(variable.name, initial).second)
+                fail(variable.span, "guest.duplicate-variable", "Variable already declared: '" + variable.name + "'");
         }};
     });
 
     parser.valueRule("statement", TokenKind{"ID"}, [](ParserContext& context) -> ParseResult {
-        auto name{context.advance().text};
+        Variable variable{context.advance()};
         context.consumeKind(TokenKind{"ASSIGN"});
         auto value{context.parseAs<Expression>("expr")};
         context.consumeKind(TokenKind{"SEMI"});
 
-        return Statement{[name = std::move(name), value = std::move(value)](State& state) {
-            state.at(name) = value(state);
+        return Statement{[variable = std::move(variable), value = std::move(value)](State& state) {
+            variable.lookup(state) = value(state);
         }};
     });
 }
@@ -473,7 +525,8 @@ void runProgram(const std::string& path, bool selfTest) {
     if (selfTest) {
         guest::State second;
         program(second);
-        require(state.at("x") == 5 && state.at("total") == 42 && state == second, "Unexpected generic demo result");
+        require(state.contains("x") && state.contains("total") &&
+                state.at("x") == 5 && state.at("total") == 42 && state == second, "Unexpected generic demo result");
         std::cout << "D: x=5, total=42; blocks, branches, loop, parse-before-execute and independent executions OK\n";
         return;
     }
@@ -583,6 +636,11 @@ int main(int argc, char** argv) {
                   << "       novac --legacy <source.nc>\n"
                   << "       novac --lexer-benchmark\n";
         return 2;
+    } catch (const novac::diagnostics::DiagnosticException& ex) {
+        novac::diagnostics::DiagnosticEngine diagnostics;
+        diagnostics.report(ex.diagnostic());
+        std::cerr << "NovaC: " << diagnostics.format();
+        return 1;
     } catch (const std::exception& ex) {
         std::cerr << "NovaC: " << ex.what() << '\n';
         return 1;

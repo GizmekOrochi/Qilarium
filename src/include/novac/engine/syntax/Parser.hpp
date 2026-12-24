@@ -431,7 +431,8 @@ class ParserContext {
     }
 
     /**
-     * @brief Tests the current token text without consuming it.
+     * @brief Tests the current token spelling without consuming it.
+     * String spellings include quotes. Use cur().text for the decoded value.
      *
      * @param value Expected token text.
      * @return True if the token matches.
@@ -449,7 +450,7 @@ class ParserContext {
     const token::Token &advance();
 
     /**
-     * @brief Consumes a token with a specific text value.
+     * @brief Consumes a token with the spelling accepted by check().
      *
      * The token is checked before advancing the parser position.
      *

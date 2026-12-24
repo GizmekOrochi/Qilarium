@@ -22,8 +22,8 @@ std::vector<std::string> dispatchKeys(const token::Token &t, const std::string &
     std::vector<std::string> keys{category(t)};
     if (t.kind != token::Kind::Custom) {
         keys.push_back(legacyKey);
-        if (t.text != legacyKey)
-            keys.push_back(t.text);
+        if (t.syntaxText() != legacyKey)
+            keys.push_back(t.syntaxText());
     }
     return keys;
 }
@@ -500,8 +500,8 @@ ParseResult ParserRegistry::parsePratt(ParserContext &c, const std::string &name
         // A category-specific operator takes precedence over either historical
         // spelling rule. For legacy spelling collisions, retain postfix first.
         if (post == d.postfixes.end() && in == d.infixes.end() && op.kind != token::Kind::Custom) {
-            post = d.postfixes.find(op.text);
-            in = d.infixes.find(op.text);
+            post = d.postfixes.find(op.syntaxText());
+            in = d.infixes.find(op.syntaxText());
         }
         if (post != d.postfixes.end() && post->second.precedence >= min) {
             c.advance();
@@ -607,7 +607,7 @@ bool ParserContext::end() const {
 }
 
 bool ParserContext::check(const std::string &value) const {
-    return cur().text == value;
+    return cur().syntaxText() == value;
 }
 
 const token::Token &ParserContext::advance() {
@@ -623,7 +623,7 @@ const token::Token &ParserContext::advance() {
 const token::Token &ParserContext::consume(const std::string &value) {
     if (!check(value)) {
         parseError("parser.expected-token",
-                   "ParserContext::consume: expected '" + value + "', got '" + cur().text + "' at line " +
+                   "ParserContext::consume: expected '" + value + "', got '" + cur().syntaxText() + "' at line " +
                        std::to_string(cur().line) + ", column " + std::to_string(cur().column),
                    cur());
     }
@@ -634,7 +634,7 @@ const token::Token &ParserContext::consume(const std::string &value) {
 const token::Token &ParserContext::consumeKind(token::Kind kind) {
     if (cur().kind != kind) {
         parseError("parser.unexpected-token",
-                   "ParserContext::consumeKind: unexpected token '" + cur().text + "' at line " +
+                   "ParserContext::consumeKind: unexpected token '" + cur().syntaxText() + "' at line " +
                        std::to_string(cur().line) + ", column " + std::to_string(cur().column),
                    cur());
     }
@@ -678,7 +678,7 @@ SemanticValue Parser::parseValue(std::vector<token::Token> tokens) const {
 
     if (!context.end()) {
         parseError("parser.trailing-token",
-                   "Parser::parse: unexpected token '" + context.cur().text + "' after complete parse",
+                   "Parser::parse: unexpected token '" + context.cur().syntaxText() + "' after complete parse",
                    context.cur());
     }
 

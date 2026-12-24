@@ -1117,7 +1117,7 @@ TEST(GenericFinalization, StructuredDirectInstallationIsTransactional) {
     addition.install(engine);
     CHECK(engine.hasFeature("numbers"));
     CHECK(engine.hasFeature("addition"));
-    CHECK(engine.parseAs<instring_viewt>("20+22") == 42);
+    CHECK(engine.parseAs<int>("20+22") == 42);
     addition.install(engine);
     EngineFeature invalid{"invalid"};
     invalid.lexicalContributions().regex("bad", TokenKind{"BAD"}, "a*");

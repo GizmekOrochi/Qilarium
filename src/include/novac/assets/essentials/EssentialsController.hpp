@@ -279,8 +279,9 @@ public:
      * The program parser repeatedly parses statements until the token stream
      * reaches End and stores them in the configured program node.
      *
-     * During evaluation, top-level function declarations are bound first. If a
-     * function matching mainFunctionName exists, it is invoked with no
+     * During evaluation, top-level function declarations are bound first. The
+     * registry chooses the entry point, defaulting to mainFunctionName when
+     * unset. If a matching function exists, it is invoked with no
      * arguments and its value becomes the program result. Otherwise top-level
      * nodes are executed sequentially and a pending return value is propagated.
      *

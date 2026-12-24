@@ -76,6 +76,11 @@ struct Token {
     std::string tag{};
     /** Exact source bytes, including any delimiters and suffixes. */
     std::string rawText{};
+
+    /** Match string literals with their quotes. Their decoded contents are data. */
+    const std::string &syntaxText() const noexcept {
+        return kind == Kind::String ? rawText : text;
+    }
 };
 
 } // namespace novac::token

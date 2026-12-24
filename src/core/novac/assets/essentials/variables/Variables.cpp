@@ -70,7 +70,7 @@ void VariablesFeature::install(EssentialsController &controller) const {
     });
 
     controller.engine().fallback(core.statementDomain, [core, options](parser::ParserContext &context) -> ast::NodePtr {
-        if (context.cur().kind != token::Kind::Identifier || context.peek().text != options.assignToken)
+        if (context.cur().kind != token::Kind::Identifier || context.peek().syntaxText() != options.assignToken)
             return nullptr;
 
         const std::string name{context.advance().text};
