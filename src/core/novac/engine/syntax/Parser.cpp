@@ -27,28 +27,40 @@ std::vector<std::string> dispatchKeys(const token::Token &t, const std::string &
     }
     return keys;
 }
-ValueParseFn withProgress(ValueParseFn fn, std::string domain, bool allowEmpty = false) {
-    return [fn = std::move(fn), domain = std::move(domain), allowEmpty](ParserContext &c) -> ParseResult {
+std::string storageKey(const RuleKey &key) {
+    if (const auto *kind = std::get_if<ids::TokenKind>(&key)) {
+        if (kind->value.empty())
+            throw std::runtime_error("Empty parser token category");
+        return category(kind->value);
+    }
+    const auto &text = std::get<std::string>(key);
+    // Keep spellings out of the internal namespace used by lexer categories.
+    if (text.empty() || text.front() == '\x1f')
+        throw std::runtime_error("Invalid parser spelling");
+    return text;
+}
+
+// Existing AST extensions may deliberately use a spelling in both phases.
+// All other rules reject ambiguous registrations.
+bool allowsOverlap(const RuleKey &key, std::optional<std::type_index> type) {
+    return type == typeid(ast::NodePtr) && std::holds_alternative<std::string>(key);
+}
+
+ValueParseFn withProgress(ValueParseFn fn, std::string domain, std::optional<std::type_index> type,
+                          bool epsilon = false) {
+    if (!fn)
+        throw std::runtime_error("Empty parser callback in " + domain);
+    return [fn = std::move(fn), domain = std::move(domain), epsilon,
+            astAtEnd = type == typeid(ast::NodePtr)](ParserContext &c) -> ParseResult {
         const auto start = c.position();
         const auto token = c.cur();
         auto result = fn(c);
-        if (result && c.position() == start && !allowEmpty)
+        if (result && c.position() == start && !epsilon && !(astAtEnd && c.end()))
             parseError("parser.no-progress", "Rule did not consume input in " + domain, token);
         return result;
     };
 }
-ValueParseFn adapt(ParseFn fn) {
-    return [fn = std::move(fn)](ParserContext &c) -> ParseResult {
-        const auto start = c.position();
-        const auto token = c.cur();
-        auto node = fn(c);
-        if (node && start == c.position() && !c.end())
-            parseError("parser.no-progress", "Legacy rule did not consume input", token);
-        if (!node)
-            return std::nullopt;
-        return SemanticValue{std::move(node)};
-    };
-}
+
 void precedenceCheck(int p) {
     if (p < 0 || p == INT_MAX)
         throw std::runtime_error("Invalid operator precedence");
@@ -81,161 +93,6 @@ ParserRegistry &ParserRegistry::operator=(ParserRegistry other) {
     swap(domains_, other.domains_);
     swap(duplicatePolicy_, other.duplicatePolicy_);
     return *this;
-}
-
-registry::RegisterStatus ParserRegistry::rule(std::string domain, std::string key, ParseFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::rule: domain cannot be empty");
-    }
-
-    if (key.empty()) {
-        throw std::runtime_error("ParserRegistry::rule: key cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::rule: parse function cannot be empty");
-    }
-
-    return registry::registerEntry(legacyDomain(domain).rules, std::move(key), adapt(std::move(fn)),
-                                   duplicatePolicy_, "ParserRegistry::rule");
-}
-
-registry::RegisterStatus ParserRegistry::rule(const ids::ParseDomain &domain, std::string key, ParseFn fn) {
-    return rule(domain.value, std::move(key), std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::fallback(std::string domain, ParseFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::fallback: domain cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::fallback: parse function cannot be empty");
-    }
-
-    legacyDomain(domain).fallbacks.push_back(adapt(std::move(fn)));
-
-    return registry::RegisterStatus::Inserted;
-}
-
-registry::RegisterStatus ParserRegistry::fallback(const ids::ParseDomain &domain, ParseFn fn) {
-    return fallback(domain.value, std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::prefix(std::string domain, std::string key, PrefixFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::prefix: domain cannot be empty");
-    }
-
-    if (key.empty()) {
-        throw std::runtime_error("ParserRegistry::prefix: key cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::prefix: prefix function cannot be empty");
-    }
-
-    return registry::registerEntry(legacyDomain(domain).prefixes, std::move(key), adapt(std::move(fn)),
-                                   duplicatePolicy_, "ParserRegistry::prefix");
-}
-
-registry::RegisterStatus ParserRegistry::prefix(const ids::ParseDomain &domain, std::string key,
-                                                PrefixFn fn) {
-    return prefix(domain.value, std::move(key), std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::prefixFallback(std::string domain, std::string key, PrefixFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::prefixFallback: domain cannot be empty");
-    }
-
-    if (key.empty()) {
-        throw std::runtime_error("ParserRegistry::prefixFallback: key cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::prefixFallback: prefix function cannot be empty");
-    }
-
-    legacyDomain(domain).prefixFallbacks[std::move(key)].push_back(adapt(std::move(fn)));
-    return registry::RegisterStatus::Inserted;
-}
-
-registry::RegisterStatus ParserRegistry::prefixFallback(const ids::ParseDomain &domain, std::string key,
-                                                        PrefixFn fn) {
-    return prefixFallback(domain.value, std::move(key), std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::infix(std::string domain, std::string op, int precedence,
-                                               InfixFn fn) {
-    return infix(std::move(domain), std::move(op), precedence, Associativity::Left, std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::infix(std::string domain, std::string op, int precedence,
-                                               Associativity associativity, InfixFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::infix: domain cannot be empty");
-    }
-
-    if (op.empty()) {
-        throw std::runtime_error("ParserRegistry::infix: operator cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::infix: infix function cannot be empty");
-    }
-
-    precedenceCheck(precedence);
-    if (associativity != Associativity::Left && associativity != Associativity::Right &&
-        associativity != Associativity::None)
-        throw std::runtime_error("Invalid operator associativity");
-    return registry::registerEntry(
-        legacyDomain(domain).infixes, std::move(op),
-        InfixRule{precedence, associativity,
-                  [fn = std::move(fn)](auto &c, auto a, const auto &t, auto b) -> SemanticValue {
-                      return fn(c, semanticAs<ast::NodePtr>(std::move(a)), t,
-                                semanticAs<ast::NodePtr>(std::move(b)));
-                  }},
-        duplicatePolicy_, "ParserRegistry::infix");
-}
-
-registry::RegisterStatus ParserRegistry::infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                               InfixFn fn) {
-    return infix(domain.value, std::move(op), precedence, std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                               Associativity associativity, InfixFn fn) {
-    return infix(domain.value, std::move(op), precedence, associativity, std::move(fn));
-}
-
-registry::RegisterStatus ParserRegistry::postfix(std::string domain, std::string op, int precedence,
-                                                 PostfixFn fn) {
-    if (domain.empty()) {
-        throw std::runtime_error("ParserRegistry::postfix: domain cannot be empty");
-    }
-
-    if (op.empty()) {
-        throw std::runtime_error("ParserRegistry::postfix: operator cannot be empty");
-    }
-
-    if (!fn) {
-        throw std::runtime_error("ParserRegistry::postfix: postfix function cannot be empty");
-    }
-
-    precedenceCheck(precedence);
-    return registry::registerEntry(
-        legacyDomain(domain).postfixes, std::move(op),
-        PostfixRule{precedence,
-                    [fn = std::move(fn)](auto &c, auto a, const auto &t) -> SemanticValue {
-                        return fn(c, semanticAs<ast::NodePtr>(std::move(a)), t);
-                    }},
-        duplicatePolicy_, "ParserRegistry::postfix");
-}
-
-registry::RegisterStatus ParserRegistry::postfix(const ids::ParseDomain &domain, std::string op,
-                                                 int precedence, PostfixFn fn) {
-    return postfix(domain.value, std::move(op), precedence, std::move(fn));
 }
 
 void ParserRegistry::ensureNotGenerated(const std::string &domain, const std::string &key,
@@ -277,41 +134,42 @@ void ParserRegistry::ensureMutable() const {
     if (activeParses_)
         throw std::runtime_error("Mutation during parsing");
 }
-ParseDomain &ParserRegistry::legacyDomain(const std::string &name) {
-    ensureMutable();
-    auto &d = domains_[name];
-    if (d.resultType != typeid(ast::NodePtr))
-        throw std::runtime_error("Legacy rule in non-AST domain: " + name);
-    return d;
-}
-ParseDomain &ParserRegistry::genericDomain(const std::string &name) {
-    ensureMutable();
-    auto it = domains_.find(name);
-    if (it == domains_.end() || !it->second.generic)
-        throw std::runtime_error("Undeclared generic domain: " + name);
-    return it->second;
-}
-void ParserRegistry::declareDomain(std::string name, std::type_index type) {
+
+ParseDomain &ParserRegistry::domainFor(const std::string &name, ResultType type) {
     ensureMutable();
     if (name.empty() || type == typeid(void))
         throw std::runtime_error("Invalid domain declaration");
+    if (!type) {
+        const auto it = domains_.find(name);
+        if (it == domains_.end() || !it->second.generic)
+            throw std::runtime_error("Undeclared generic domain: " + name);
+        return it->second;
+    }
     auto [it, inserted] = domains_.try_emplace(name);
-    if (!inserted && it->second.resultType != type)
+    auto &domain = it->second;
+    if (inserted) {
+        domain.resultType = *type;
+        domain.generic = *type != typeid(ast::NodePtr);
+    } else if (domain.resultType != *type) {
         throw std::runtime_error("Conflicting domain type: " + name);
-    it->second.resultType = type;
-    it->second.generic = true;
+    }
+    return domain;
 }
-registry::RegisterStatus ParserRegistry::valueRule(std::string d, ids::TokenKind k, ValueParseFn fn,
-                                                   bool epsilon) {
-    if (!fn || k.value.empty())
-        throw std::runtime_error("Invalid value rule");
-    auto &domain = genericDomain(d);
-    auto key = category(k.value);
-    ensureNotGenerated(d, key, GeneratedPhase::Direct);
-    if (domain.prefixes.contains(key))
+
+void ParserRegistry::declareDomain(std::string name, std::type_index type) {
+    domainFor(name, type).generic = true;
+}
+
+registry::RegisterStatus ParserRegistry::installRule(const std::string &name, const RuleKey &input,
+                                                      ValueParseFn fn, bool epsilon, ResultType type) {
+    auto key = storageKey(input);
+    auto checked = withProgress(std::move(fn), name, type, epsilon);
+    auto &domain = domainFor(name, type);
+    ensureNotGenerated(name, key, GeneratedPhase::Direct);
+    if (!allowsOverlap(input, type) && domain.prefixes.contains(key))
         throw std::runtime_error("Direct/prefix collision");
-    auto status = registry::registerEntry(domain.rules, key, withProgress(std::move(fn), d, epsilon),
-                                          duplicatePolicy_, "valueRule");
+    const auto status = registry::registerEntry(domain.rules, key, std::move(checked), duplicatePolicy_,
+                                                "ParserRegistry::rule");
     if (status != registry::RegisterStatus::Ignored) {
         if (epsilon)
             domain.epsilon.insert(key);
@@ -320,59 +178,90 @@ registry::RegisterStatus ParserRegistry::valueRule(std::string d, ids::TokenKind
     }
     return status;
 }
-registry::RegisterStatus ParserRegistry::valuePrefix(std::string d, ids::TokenKind k, ValuePrefixFn fn) {
-    if (!fn || k.value.empty())
-        throw std::runtime_error("Invalid value prefix");
-    auto &domain = genericDomain(d);
-    auto key = category(k.value);
-    ensureNotGenerated(d, key, GeneratedPhase::Prefix);
-    if (domain.rules.contains(key))
+
+registry::RegisterStatus ParserRegistry::installPrefix(const std::string &name, const RuleKey &input,
+                                                        ValuePrefixFn fn, ResultType type) {
+    auto key = storageKey(input);
+    auto checked = withProgress(std::move(fn), name, type);
+    auto &domain = domainFor(name, type);
+    ensureNotGenerated(name, key, GeneratedPhase::Prefix);
+    if (!allowsOverlap(input, type) && domain.rules.contains(key))
         throw std::runtime_error("Direct/prefix collision");
-    return registry::registerEntry(domain.prefixes, key, withProgress(std::move(fn), d), duplicatePolicy_,
-                                   "valuePrefix");
+    return registry::registerEntry(domain.prefixes, std::move(key), std::move(checked), duplicatePolicy_,
+                                   "ParserRegistry::prefix");
+}
+
+registry::RegisterStatus ParserRegistry::installPrefixFallback(const std::string &name, const RuleKey &input,
+                                                                ValuePrefixFn fn, ResultType type) {
+    auto key = storageKey(input);
+    auto checked = withProgress(std::move(fn), name, type);
+    domainFor(name, type).prefixFallbacks[std::move(key)].push_back(std::move(checked));
+    return registry::RegisterStatus::Inserted;
+}
+
+registry::RegisterStatus ParserRegistry::installFallback(const std::string &name, ValueParseFn fn,
+                                                          ResultType type) {
+    auto checked = withProgress(std::move(fn), name, type);
+    domainFor(name, type).fallbacks.push_back(std::move(checked));
+    return registry::RegisterStatus::Inserted;
+}
+
+registry::RegisterStatus ParserRegistry::installInfix(const std::string &name, const RuleKey &input,
+                                                       int precedence, Associativity assoc, ValueInfixFn fn,
+                                                       ResultType type) {
+    precedenceCheck(precedence);
+    if (!fn || (assoc != Associativity::Left && assoc != Associativity::Right && assoc != Associativity::None))
+        throw std::runtime_error("Invalid infix rule");
+    auto key = storageKey(input);
+    auto &domain = domainFor(name, type);
+    ensureNotGenerated(name, key, GeneratedPhase::Infix);
+    if (!allowsOverlap(input, type)) {
+        if (domain.postfixes.contains(key))
+            throw std::runtime_error("Infix/postfix collision");
+        for (const auto &[other, rule] : domain.infixes)
+            if (other != key && rule.precedence == precedence && rule.associativity != assoc)
+                throw std::runtime_error("Mixed associativity");
+    }
+    return registry::registerEntry(domain.infixes, std::move(key), InfixRule{precedence, assoc, std::move(fn)},
+                                   duplicatePolicy_, "ParserRegistry::infix");
+}
+
+registry::RegisterStatus ParserRegistry::installPostfix(const std::string &name, const RuleKey &input,
+                                                         int precedence, ValuePostfixFn fn, ResultType type) {
+    precedenceCheck(precedence);
+    if (!fn)
+        throw std::runtime_error("Empty postfix callback");
+    auto key = storageKey(input);
+    auto &domain = domainFor(name, type);
+    ensureNotGenerated(name, key, GeneratedPhase::Postfix);
+    if (!allowsOverlap(input, type) && domain.infixes.contains(key))
+        throw std::runtime_error("Infix/postfix collision");
+    return registry::registerEntry(domain.postfixes, std::move(key), PostfixRule{precedence, std::move(fn)},
+                                   duplicatePolicy_, "ParserRegistry::postfix");
+}
+
+// Compatibility only. All validation and storage live in the installers above.
+registry::RegisterStatus ParserRegistry::valueRule(std::string d, ids::TokenKind k, ValueParseFn fn,
+                                                   bool epsilon) {
+    return installRule(d, std::move(k), std::move(fn), epsilon);
+}
+registry::RegisterStatus ParserRegistry::valuePrefix(std::string d, ids::TokenKind k, ValuePrefixFn fn) {
+    return installPrefix(d, std::move(k), std::move(fn));
 }
 registry::RegisterStatus ParserRegistry::valuePrefixFallback(std::string d, ids::TokenKind k,
                                                              ValuePrefixFn fn) {
-    if (!fn || k.value.empty())
-        throw std::runtime_error("Invalid value prefix fallback");
-    genericDomain(d).prefixFallbacks[category(k.value)].push_back(withProgress(std::move(fn), d));
-    return registry::RegisterStatus::Inserted;
+    return installPrefixFallback(d, std::move(k), std::move(fn));
 }
 registry::RegisterStatus ParserRegistry::valueFallback(std::string d, ValueParseFn fn) {
-    if (!fn)
-        throw std::runtime_error("Invalid value fallback");
-    genericDomain(d).fallbacks.push_back(withProgress(std::move(fn), d));
-    return registry::RegisterStatus::Inserted;
+    return installFallback(d, std::move(fn));
 }
 registry::RegisterStatus ParserRegistry::valueInfix(std::string d, ids::TokenKind k, int p, Associativity a,
                                                     ValueInfixFn fn) {
-    precedenceCheck(p);
-    if (!fn || k.value.empty() ||
-        (a != Associativity::Left && a != Associativity::Right && a != Associativity::None))
-        throw std::runtime_error("Invalid value infix");
-    auto &domain = genericDomain(d);
-    auto key = category(k.value);
-    ensureNotGenerated(d, key, GeneratedPhase::Infix);
-    if (domain.postfixes.contains(key))
-        throw std::runtime_error("Infix/postfix collision");
-    for (const auto &[other, rule] : domain.infixes)
-        if (other != key && rule.precedence == p && rule.associativity != a)
-            throw std::runtime_error("Mixed associativity");
-    return registry::registerEntry(domain.infixes, key, InfixRule{p, a, std::move(fn)}, duplicatePolicy_,
-                                   "valueInfix");
+    return installInfix(d, std::move(k), p, a, std::move(fn));
 }
 registry::RegisterStatus ParserRegistry::valuePostfix(std::string d, ids::TokenKind k, int p,
                                                       ValuePostfixFn fn) {
-    precedenceCheck(p);
-    if (!fn || k.value.empty())
-        throw std::runtime_error("Invalid value postfix");
-    auto &domain = genericDomain(d);
-    auto key = category(k.value);
-    ensureNotGenerated(d, key, GeneratedPhase::Postfix);
-    if (domain.infixes.contains(key))
-        throw std::runtime_error("Infix/postfix collision");
-    return registry::registerEntry(domain.postfixes, key, PostfixRule{p, std::move(fn)}, duplicatePolicy_,
-                                   "valuePostfix");
+    return installPostfix(d, std::move(k), p, std::move(fn));
 }
 
 bool ParserRegistry::hasEntry(const std::string &name) const {

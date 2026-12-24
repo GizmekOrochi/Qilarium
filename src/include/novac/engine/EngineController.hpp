@@ -18,6 +18,7 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include <utility>
 
 namespace novac::controllers {
 
@@ -347,191 +348,54 @@ class EngineController final {
     registry::RegisterStatus node(ast::NodeSchema schema);
 
     /**
-     * @brief Registers a parser rule.
-     *
-     * @param domain Parse domain name.
-     * @param key Token key or token text matched by the rule.
-     * @param fn Parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
+     * Forward registration to the same typed API as parser(). Each domain has
+     * one result type T. Omit T for AST nodes. Keys are spellings or TokenKinds.
+     * See parser::ParserRegistry for precedence and fallback semantics.
      */
-    registry::RegisterStatus parseRule(std::string domain, std::string key, parser::ParseFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus rule(parser::DomainName domain, parser::RuleKey key, parser::RuleFn<T> fn,
+                                   bool epsilon = false) {
+        return parser_.rule<T>(std::move(domain), std::move(key), std::move(fn), epsilon);
+    }
 
-    /**
-     * @brief Registers a parser rule using a typed domain identifier.
-     *
-     * @param domain Parse domain identifier.
-     * @param key Token key or token text matched by the rule.
-     * @param fn Parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus parseRule(const ids::ParseDomain &domain, std::string key, parser::ParseFn fn);
+    /** Compatibility alias for existing AST extensions. */
+    registry::RegisterStatus parseRule(parser::DomainName domain, std::string key, parser::ParseFn fn) {
+        return rule(std::move(domain), std::move(key), std::move(fn));
+    }
 
-    /**
-     * @brief Registers a fallback parser rule.
-     *
-     * Fallback rules are tried when the parser has no direct or Pratt rule for
-     * the current token.
-     *
-     * @param domain Parse domain name.
-     * @param fn Fallback parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If domain or fn is empty.
-     */
-    registry::RegisterStatus fallback(std::string domain, parser::ParseFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus fallback(parser::DomainName domain, parser::RuleFn<T> fn) {
+        return parser_.fallback<T>(std::move(domain), std::move(fn));
+    }
 
-    /**
-     * @brief Registers a fallback parser rule using a typed domain identifier.
-     *
-     * @param domain Parse domain identifier.
-     * @param fn Fallback parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If fn is empty.
-     */
-    registry::RegisterStatus fallback(const ids::ParseDomain &domain, parser::ParseFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus prefix(parser::DomainName domain, parser::RuleKey key, parser::RuleFn<T> fn) {
+        return parser_.prefix<T>(std::move(domain), std::move(key), std::move(fn));
+    }
 
-    /**
-     * @brief Registers a Pratt prefix rule.
-     *
-     * Prefix rules are used to begin expression parsing before infix and
-     * postfix operators are processed.
-     *
-     * @param domain Parse domain name.
-     * @param key Token key or token text matched by the prefix rule.
-     * @param fn Prefix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus prefix(std::string domain, std::string key, parser::PrefixFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus prefixFallback(parser::DomainName domain, parser::RuleKey key,
+                                             parser::RuleFn<T> fn) {
+        return parser_.prefixFallback<T>(std::move(domain), std::move(key), std::move(fn));
+    }
 
-    /**
-     * @brief Registers a Pratt prefix rule using a typed domain identifier.
-     *
-     * @param domain Parse domain identifier.
-     * @param key Token key or token text matched by the prefix rule.
-     * @param fn Prefix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus prefix(const ids::ParseDomain &domain, std::string key, parser::PrefixFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus infix(parser::DomainName domain, parser::RuleKey op, int precedence,
+                                    parser::BinaryFn<T> fn) {
+        return parser_.infix<T>(std::move(domain), std::move(op), precedence, std::move(fn));
+    }
 
-    /**
-     * @brief Registers a transactional Pratt prefix fallback.
-     *
-     * The callback may consume tokens speculatively. Returning nullptr restores
-     * the parser position and allows another prefix candidate to run.
-     *
-     * @param domain Parse domain name.
-     * @param key Token key or token text matched by the prefix fallback.
-     * @param fn Prefix fallback parse function.
-     * @return Registration result.
-     */
-    registry::RegisterStatus prefixFallback(std::string domain, std::string key, parser::PrefixFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus infix(parser::DomainName domain, parser::RuleKey op, int precedence,
+                                    parser::Associativity associativity, parser::BinaryFn<T> fn) {
+        return parser_.infix<T>(std::move(domain), std::move(op), precedence, associativity, std::move(fn));
+    }
 
-    /**
-     * @brief Registers a transactional Pratt prefix fallback using a typed domain.
-     *
-     * @param domain Parse domain identifier.
-     * @param key Token key or token text matched by the prefix fallback.
-     * @param fn Prefix fallback parse function.
-     * @return Registration result.
-     */
-    registry::RegisterStatus prefixFallback(const ids::ParseDomain &domain, std::string key,
-                                            parser::PrefixFn fn);
-
-    /**
-     * @brief Registers a left-associative Pratt infix rule.
-     *
-     * This overload uses parser::Associativity::Left.
-     *
-     * @param domain Parse domain name.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param fn Infix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus infix(std::string domain, std::string op, int precedence, parser::InfixFn fn);
-
-    /**
-     * @brief Registers a Pratt infix rule.
-     *
-     * @param domain Parse domain name.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param associativity Operator associativity.
-     * @param fn Infix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus infix(std::string domain, std::string op, int precedence,
-                                   parser::Associativity associativity, parser::InfixFn fn);
-
-    /**
-     * @brief Registers a left-associative Pratt infix rule using a typed domain.
-     *
-     * @param domain Parse domain identifier.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param fn Infix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                   parser::InfixFn fn);
-
-    /**
-     * @brief Registers a Pratt infix rule using a typed domain.
-     *
-     * @param domain Parse domain identifier.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param associativity Operator associativity.
-     * @param fn Infix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                   parser::Associativity associativity, parser::InfixFn fn);
-
-    /**
-     * @brief Registers a Pratt postfix rule.
-     *
-     * @param domain Parse domain name.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param fn Postfix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus postfix(std::string domain, std::string op, int precedence,
-                                     parser::PostfixFn fn);
-
-    /**
-     * @brief Registers a Pratt postfix rule using a typed domain identifier.
-     *
-     * @param domain Parse domain identifier.
-     * @param op Operator token text.
-     * @param precedence Operator precedence.
-     * @param fn Postfix parse function.
-     * @return Registration result.
-     *
-     * @throws std::runtime_error If arguments are invalid or duplicate registration is rejected.
-     */
-    registry::RegisterStatus postfix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                     parser::PostfixFn fn);
+    template <parser::DomainValue T = ast::NodePtr>
+    registry::RegisterStatus postfix(parser::DomainName domain, parser::RuleKey op, int precedence,
+                                      parser::UnaryFn<T> fn) {
+        return parser_.postfix<T>(std::move(domain), std::move(op), precedence, std::move(fn));
+    }
 
     /**
      * @brief Registers a runtime expression handler.

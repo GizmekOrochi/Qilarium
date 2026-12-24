@@ -40,12 +40,10 @@ using novac::lexer::TokenRuleMatch;
 using novac::parser::Associativity;
 using novac::parser::Captures;
 using novac::parser::GrammarSymbol;
-using novac::parser::ParseResult;
 using novac::parser::Parser;
 using novac::parser::ParserContext;
 using novac::parser::ParserRegistry;
 using novac::parser::Production;
-using novac::parser::SemanticValue;
 using novac::token::Token;
 
 namespace {
@@ -238,12 +236,10 @@ void dataDemo() {
     lexer.skipRegex("separators", "[ ,\\n]+");
 
     ParserRegistry parser;
-    parser.declareDomain<int>("integer");
-    parser.valueRule("integer", TokenKind{"N"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<int>("integer", TokenKind{"N"}, [](ParserContext& context) {
         return std::stoi(context.advance().text);
     });
-    parser.declareDomain<std::vector<int>>("row");
-    parser.valueFallback("row", [](ParserContext& context) -> ParseResult {
+    parser.fallback<std::vector<int>>("row", [](ParserContext& context) {
         std::vector<int> row;
         while (!context.end())
             row.push_back(context.parseAs<int>("integer"));
@@ -326,9 +322,7 @@ LexerRegistry makeLexer() {
 }
 
 void installExpressions(ParserRegistry& parser) {
-    parser.declareDomain<Expression>("expr");
-
-    parser.valuePrefix("expr", TokenKind{"N"}, [](ParserContext& context) -> ParseResult {
+    parser.prefix<Expression>("expr", TokenKind{"N"}, [](ParserContext& context) {
         const auto& token = context.advance();
         const auto* end = token.text.data() + token.text.size();
         int number{};
@@ -338,23 +332,21 @@ void installExpressions(ParserRegistry& parser) {
         return Expression{[number](State&) { return number; }};
     });
 
-    parser.valuePrefix("expr", TokenKind{"ID"}, [](ParserContext& context) -> ParseResult {
+    parser.prefix<Expression>("expr", TokenKind{"ID"}, [](ParserContext& context) {
         return Expression{[variable = Variable{context.advance()}](State& state) {
             return variable.lookup(state);
         }};
     });
 
-    parser.valuePrefix("expr", TokenKind{"LP"}, [](ParserContext& context) -> ParseResult {
+    parser.prefix<Expression>("expr", TokenKind{"LP"}, [](ParserContext& context) {
         context.advance();
         auto expression{context.parseAs<Expression>("expr")};
         context.consumeKind(TokenKind{"RP"});
         return expression;
     });
 
-    parser.valueInfix("expr", TokenKind{"LT"}, 5, Associativity::None,
-        [](ParserContext&, SemanticValue lhs, const Token&, SemanticValue rhs) -> SemanticValue {
-            auto left{std::any_cast<Expression>(std::move(lhs))};
-            auto right{std::any_cast<Expression>(std::move(rhs))};
+    parser.infix<Expression>("expr", TokenKind{"LT"}, 5, Associativity::None,
+        [](ParserContext&, Expression left, const Token&, Expression right) {
             return Expression{[left = std::move(left), right = std::move(right)](State& state) {
                 const int a{left(state)};
                 const int b{right(state)};
@@ -362,10 +354,8 @@ void installExpressions(ParserRegistry& parser) {
             }};
         });
 
-    parser.valueInfix("expr", TokenKind{"PLUS"}, 10, Associativity::Left,
-        [](ParserContext&, SemanticValue lhs, const Token& op, SemanticValue rhs) -> SemanticValue {
-            auto left{std::any_cast<Expression>(std::move(lhs))};
-            auto right{std::any_cast<Expression>(std::move(rhs))};
+    parser.infix<Expression>("expr", TokenKind{"PLUS"}, 10, Associativity::Left,
+        [](ParserContext&, Expression left, const Token& op, Expression right) {
             return Expression{[left = std::move(left), right = std::move(right), span = op.span](State& state) {
                 const int a{left(state)};
                 const int b{right(state)};
@@ -375,7 +365,7 @@ void installExpressions(ParserRegistry& parser) {
 }
 
 void installVariables(ParserRegistry& parser) {
-    parser.valueRule("statement", TokenKind{"SET"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("statement", TokenKind{"SET"}, [](ParserContext& context) {
         context.advance();
         Variable variable{context.consumeKind(TokenKind{"ID"})};
         context.consumeKind(TokenKind{"ASSIGN"});
@@ -389,7 +379,7 @@ void installVariables(ParserRegistry& parser) {
         }};
     });
 
-    parser.valueRule("statement", TokenKind{"ID"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("statement", TokenKind{"ID"}, [](ParserContext& context) {
         Variable variable{context.advance()};
         context.consumeKind(TokenKind{"ASSIGN"});
         auto value{context.parseAs<Expression>("expr")};
@@ -409,7 +399,7 @@ Expression parseCondition(ParserContext& context) {
 }
 
 void installControlFlow(ParserRegistry& parser) {
-    parser.valueRule("statement", TokenKind{"WHILE"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("statement", TokenKind{"WHILE"}, [](ParserContext& context) {
         context.advance();
         auto condition{parseCondition(context)};
         auto body{context.parseAs<Statement>("block")};
@@ -421,7 +411,7 @@ void installControlFlow(ParserRegistry& parser) {
         }};
     });
 
-    parser.valueRule("statement", TokenKind{"IF"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("statement", TokenKind{"IF"}, [](ParserContext& context) {
         context.advance();
         auto condition{parseCondition(context)};
         auto thenBranch{context.parseAs<Statement>("block")};
@@ -442,12 +432,11 @@ void installControlFlow(ParserRegistry& parser) {
 }
 
 void installBlocks(ParserRegistry& parser) {
-    parser.declareDomain<Statement>("block");
-    parser.valueRule("statement", TokenKind{"LB"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("statement", TokenKind{"LB"}, [](ParserContext& context) {
         return context.parseAs<Statement>("block");
     });
 
-    parser.valueRule("block", TokenKind{"LB"}, [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("block", TokenKind{"LB"}, [](ParserContext& context) {
         context.advance();
         std::vector<Statement> statements;
         while (!context.end() && !context.checkKind(TokenKind{"RB"}))
@@ -460,15 +449,13 @@ void installBlocks(ParserRegistry& parser) {
 ParserRegistry makeParser() {
     ParserRegistry parser;
     installExpressions(parser);
-    parser.declareDomain<Statement>("statement");
     installVariables(parser);
     installBlocks(parser);
     installControlFlow(parser);
 
     // The empty program can succeed without consuming a token.
-    parser.declareDomain<Statement>("program");
-    parser.valueRule("program", TokenKind{"$end"}, [](ParserContext&) -> ParseResult { return sequence({}); }, true);
-    parser.valueFallback("program", [](ParserContext& context) -> ParseResult {
+    parser.rule<Statement>("program", TokenKind{"$end"}, [](ParserContext&) { return sequence({}); }, true);
+    parser.fallback<Statement>("program", [](ParserContext& context) {
         std::vector<Statement> statements;
         while (!context.end())
             statements.push_back(context.parseAs<Statement>("statement"));

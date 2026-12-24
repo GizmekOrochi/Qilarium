@@ -449,7 +449,7 @@ void installRecipe(Engine& engine, const e::EssentialsController& essentials) {
     engine.ensureSymbol("]");
     engine.ensureSymbol("->");
 
-    engine.parseRule(core.statementDomain, "recipe", [core, fn](p::ParserContext& ctx) {
+    engine.rule(core.statementDomain, "recipe", [core, fn](p::ParserContext& ctx) {
         ctx.consume("recipe");
 
         const auto name{e::helpers::consumeIdentifier(ctx, "recipe name")};
@@ -494,7 +494,7 @@ void installUnless(Engine& engine, const e::EssentialsController& essentials) {
         "Negated conditional"
     });
 
-    engine.parseRule(core.statementDomain, "unless", [core](p::ParserContext& ctx) {
+    engine.rule(core.statementDomain, "unless", [core](p::ParserContext& ctx) {
         ctx.consume("unless");
         auto condition{ctx.parse(core.expressionDomain)};
         auto body{ctx.parse(core.statementDomain)};
@@ -575,7 +575,7 @@ void installCells(Engine& engine, const e::EssentialsController& essentials, Mac
         "Typed memory cell declaration"
     });
 
-    engine.parseRule(core.statementDomain, "cell", [core](p::ParserContext& ctx) {
+    engine.rule(core.statementDomain, "cell", [core](p::ParserContext& ctx) {
         ctx.consume("cell");
 
         const auto type{e::helpers::consumeIdentifier(ctx, "cell type")};

@@ -54,7 +54,7 @@ void VariablesFeature::install(EssentialsController &controller) const {
         "Variable assignment statement."
     });
 
-    controller.engine().parseRule(core.statementDomain, options.letKeyword, [core, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.letKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.letKeyword);
 
         const std::string name{helpers::consumeIdentifier(context, "VariablesFeature::declaration")};

@@ -70,7 +70,7 @@ void ForLoopsFeature::install(EssentialsController &controller) const {
         "For loop."
     });
 
-    controller.engine().parseRule(core.statementDomain, options.forKeyword, [core, variables, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.forKeyword, [core, variables, options](parser::ParserContext &context) {
         context.consume(options.forKeyword);
         context.consume(core.leftParenToken);
 

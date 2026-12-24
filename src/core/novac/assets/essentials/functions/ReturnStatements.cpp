@@ -35,7 +35,7 @@ void ReturnStatementsFeature::install(EssentialsController &controller) const {
         "Return statement."
     });
 
-    controller.engine().parseRule(core.statementDomain, options.returnKeyword, [core, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.returnKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.returnKeyword);
 
         ast::NodePtr value{};

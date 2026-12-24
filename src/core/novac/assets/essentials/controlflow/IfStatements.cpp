@@ -47,7 +47,7 @@ void IfStatementsFeature::install(EssentialsController &controller) const {
         "If statement."
     });
 
-    controller.engine().parseRule(core.statementDomain, options.ifKeyword, [core, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.ifKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.ifKeyword);
         ast::NodePtr condition{context.parse(core.expressionDomain)};
         ast::NodePtr thenBranch{context.parse(core.statementDomain)};

@@ -281,7 +281,7 @@ void Grammar::replaceIn(ParserRegistry &registry) const {
             if (!inserted)
                 invalid("Conflicting operators " + previous->second + " and " + p.id);
             if (p.op == Op::Infix)
-                next.valueInfix(p.domain, ids::TokenKind{key}, p.precedence, p.associativity,
+                next.installInfix(p.domain, ids::TokenKind{key}, p.precedence, p.associativity,
                                 [p, resultType](auto &, auto a, const auto &t, auto b) {
                                     Captures c;
                                     capture(c, p.symbols[0], std::move(a));
@@ -290,7 +290,7 @@ void Grammar::replaceIn(ParserRegistry &registry) const {
                                     return invokeAction(p, c, resultType, t.span);
                                 });
             else
-                next.valuePostfix(p.domain, ids::TokenKind{key}, p.precedence,
+                next.installPostfix(p.domain, ids::TokenKind{key}, p.precedence,
                                   [p, resultType](auto &, auto a, const auto &t) {
                                       Captures c;
                                       capture(c, p.symbols[0], std::move(a));
@@ -330,9 +330,9 @@ void Grammar::replaceIn(ParserRegistry &registry) const {
                 return invokeAction(p, captures, resultType, inputSpan);
             };
             if (pratt.contains(p.domain))
-                next.valuePrefix(p.domain, ids::TokenKind{key}, fn);
+                next.installPrefix(p.domain, ids::TokenKind{key}, std::move(fn));
             else
-                next.valueRule(p.domain, ids::TokenKind{key}, fn, empty);
+                next.installRule(p.domain, ids::TokenKind{key}, std::move(fn), empty);
             next.rememberGeneratedRule(p.domain, key,
                                        pratt.contains(p.domain) ? ParserRegistry::GeneratedPhase::Prefix
                                                                 : ParserRegistry::GeneratedPhase::Direct);

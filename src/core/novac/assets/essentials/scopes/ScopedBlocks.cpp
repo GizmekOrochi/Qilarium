@@ -36,7 +36,7 @@ void ScopedBlocksFeature::install(EssentialsController &controller) const {
         "Lexical scoped block."
     });
 
-    controller.engine().parseRule(options.statementDomain, options.leftBraceToken, [options](parser::ParserContext &context) {
+    controller.engine().rule(options.statementDomain, options.leftBraceToken, [options](parser::ParserContext &context) {
         context.consume(options.leftBraceToken);
 
         ast::NodeList statements{};

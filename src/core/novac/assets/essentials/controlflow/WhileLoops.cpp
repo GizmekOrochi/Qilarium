@@ -47,7 +47,7 @@ void WhileLoopsFeature::install(EssentialsController &controller) const {
         "While loop."
     });
 
-    controller.engine().parseRule(core.statementDomain, options.whileKeyword, [core, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.whileKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.whileKeyword);
         ast::NodePtr condition{context.parse(core.expressionDomain)};
         ast::NodePtr body{context.parse(core.statementDomain)};

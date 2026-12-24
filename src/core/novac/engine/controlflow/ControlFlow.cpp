@@ -38,7 +38,7 @@ controllers::EngineFeature::Installer statement(StatementSpec spec) {
         }
 
         engine.node(spec.schema);
-        engine.parseRule(spec.domain, spec.trigger, spec.parse);
+        engine.rule(spec.domain, spec.trigger, spec.parse);
 
         if (spec.runtime) {
             engine.statement(spec.schema.kind, *spec.runtime);

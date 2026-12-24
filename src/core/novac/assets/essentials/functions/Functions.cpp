@@ -76,7 +76,7 @@ void FunctionsFeature::install(EssentialsController &controller) const {
         return call;
     });
 
-    controller.engine().parseRule(core.statementDomain, options.functionKeyword,[core, options](parser::ParserContext &context) {
+    controller.engine().rule(core.statementDomain, options.functionKeyword,[core, options](parser::ParserContext &context) {
             context.consume(options.functionKeyword);
 
             const std::string name{helpers::consumeIdentifier(context, "FunctionsFeature::declaration")};

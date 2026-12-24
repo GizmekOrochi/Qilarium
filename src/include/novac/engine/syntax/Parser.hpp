@@ -12,6 +12,9 @@
 #include <any>
 #include <optional>
 #include <typeindex>
+#include <type_traits>
+#include <concepts>
+#include <variant>
 #include <tuple>
 #include <unordered_set>
 #include <string>
@@ -40,33 +43,38 @@ enum class Associativity {
     None
 };
 
-/**
- * @brief Generic parsing callback used by regular rules and fallbacks.
- */
+// A plain key matches spelling (including "$int"). A TokenKind selects a
+// lexer category. Keeping these alternatives distinct preserves dispatch order.
+using RuleKey = std::variant<std::string, ids::TokenKind>;
+
+struct DomainName {
+    std::string value;
+    DomainName(std::string name) : value(std::move(name)) {}
+    DomainName(const char *name) : value(name) {}
+    DomainName(ids::ParseDomain name) : value(std::move(name.value)) {}
+};
+
+// The domain stores values in std::any. Require a concrete, copyable type.
+// T comes from the explicit template argument, or defaults to the AST type.
+// Non-deduced callback types let callers pass lambdas directly in both cases.
+template <class T>
+concept DomainValue = std::same_as<T, std::decay_t<T>> && std::copy_constructible<T> &&
+                      !std::same_as<T, std::any>;
+
+template <DomainValue T>
+using RuleFn = std::type_identity_t<std::function<std::optional<T>(ParserContext &)>>;
+template <DomainValue T>
+using BinaryFn = std::type_identity_t<std::function<T(ParserContext &, T, const token::Token &, T)>>;
+template <DomainValue T>
+using UnaryFn = std::type_identity_t<std::function<T(ParserContext &, T, const token::Token &)>>;
+
+// Source-compatible callback names for existing AST extensions.
 using ParseFn = std::function<ast::NodePtr(ParserContext &)>;
+using PrefixFn = ParseFn;
+using InfixFn = BinaryFn<ast::NodePtr>;
+using PostfixFn = UnaryFn<ast::NodePtr>;
 
-/**
- * @brief Callback used to parse the beginning of a Pratt expression.
- */
-using PrefixFn = std::function<ast::NodePtr(ParserContext &)>;
-
-/**
- * @brief Callback used to combine a left and right expression around an operator.
- */
-using InfixFn =
-    std::function<ast::NodePtr(ParserContext &, ast::NodePtr, const token::Token &, ast::NodePtr)>;
-
-/**
- * @brief Callback used to apply an operator appearing after an expression.
- */
-using PostfixFn = std::function<ast::NodePtr(ParserContext &, ast::NodePtr, const token::Token &)>;
-
-/**
- * @brief Defines an infix operator rule.
- *
- * The precedence controls how strongly the operator binds while associativity
- * controls how operators at the same precedence are grouped.
- */
+// The registry and declarative grammar share these type-erased callbacks.
 using SemanticValue = std::any;
 using ParseResult = std::optional<SemanticValue>;
 struct Unit {};
@@ -165,21 +173,13 @@ class ParserRegistry {
     /** Whether a domain has a registered entry rule (not just a result type). */
     bool hasEntry(const std::string &name) const;
 
-
-    /**
-     * @brief Registers a direct parse rule.
-     *
-     * The rule is selected when the current token matches the provided key.
-     *
-     * @param domain Parse domain receiving the rule.
-     * @param key Token key or token text matched by the rule.
-     * @param fn Parsing function.
-     * @return Registration result.
-     */
+    /** Optional for typed rules. Required before using the erased value* adapters. */
     template <class T> void declareDomain(std::string domain) {
         declareDomain(std::move(domain), typeid(T));
     }
     void declareDomain(std::string domain, std::type_index type);
+
+    // Compatibility for code that already supplies erased callbacks.
     registry::RegisterStatus valueRule(std::string domain, ids::TokenKind key, ValueParseFn fn,
                                        bool epsilon = false);
     registry::RegisterStatus valuePrefix(std::string domain, ids::TokenKind key, ValuePrefixFn fn);
@@ -197,104 +197,66 @@ class ParserRegistry {
         depthLimit_ = limit;
     }
 
-    registry::RegisterStatus rule(std::string domain, std::string key, ParseFn fn);
-
     /**
-     * @brief Registers a direct parse rule using a typed domain identifier.
+     * Register a rule in a domain returning T (AST by default).
+     * The first typed registration fixes the domain type. Direct rules take
+     * priority over Pratt parsing. Only a direct epsilon rule may succeed
+     * without consuming input, apart from the existing AST convention at EOF.
+     * A fallback may return std::nullopt to backtrack, even after consuming
+     * tokens. A null AST pointer retains its historical rejection semantics.
      */
-    registry::RegisterStatus rule(const ids::ParseDomain &domain, std::string key, ParseFn fn);
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus rule(DomainName domain, RuleKey key, RuleFn<T> fn, bool epsilon = false) {
+        return installRule(domain.value, key, eraseRule<T>(std::move(fn)), epsilon, typeid(T));
+    }
 
-    /**
-     * @brief Registers a fallback parse rule.
-     *
-     * Fallbacks are tried in registration order when no direct or Pratt rule
-     * can parse the current token. Returning nullptr rejects the fallback and
-     * restores the parser position before the next fallback is attempted.
-     *
-     * Returning a node commits all tokens consumed by the fallback.
-     *
-     * @param domain Parse domain receiving the fallback.
-     * @param fn Fallback parsing function.
-     * @return Registration result.
-     */
-    registry::RegisterStatus fallback(std::string domain, ParseFn fn);
+    /** Try these callbacks in insertion order after direct and Pratt parsing. */
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus fallback(DomainName domain, RuleFn<T> fn) {
+        return installFallback(domain.value, eraseRule<T>(std::move(fn)), typeid(T));
+    }
 
-    /**
-     * @brief Registers a fallback using a typed domain identifier.
-     */
-    registry::RegisterStatus fallback(const ids::ParseDomain &domain, ParseFn fn);
+    /** Parse the first operand of a Pratt expression. */
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus prefix(DomainName domain, RuleKey key, RuleFn<T> fn) {
+        return installPrefix(domain.value, key, eraseRule<T>(std::move(fn)), typeid(T));
+    }
 
-    /**
-     * @brief Registers a Pratt prefix rule.
-     *
-     * Prefix rules are responsible for creating the first expression before
-     * infix and postfix operators are processed.
-     *
-     * @param domain Parse domain receiving the rule.
-     * @param key Token key or token text matched by the rule.
-     * @param fn Prefix parsing function.
-     * @return Registration result.
-     */
-    registry::RegisterStatus prefix(std::string domain, std::string key, PrefixFn fn);
+    /** Try a speculative prefix before the primary prefix for this key. */
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus prefixFallback(DomainName domain, RuleKey key, RuleFn<T> fn) {
+        return installPrefixFallback(domain.value, key, eraseRule<T>(std::move(fn)), typeid(T));
+    }
 
-    /**
-     * @brief Registers a Pratt prefix rule using a typed domain identifier.
-     */
-    registry::RegisterStatus prefix(const ids::ParseDomain &domain, std::string key, PrefixFn fn);
+    /** Combine two T operands. Higher precedence binds more tightly. */
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus infix(DomainName domain, RuleKey op, int precedence, BinaryFn<T> fn) {
+        return infix<T>(std::move(domain), std::move(op), precedence, Associativity::Left, std::move(fn));
+    }
 
-    /**
-     * @brief Registers a transactional Pratt prefix fallback.
-     *
-     * Prefix fallbacks are tried in registration order before the primary prefix
-     * rule for the same token. Returning nullptr rejects the candidate and restores
-     * the parser position before the next candidate or primary prefix is attempted.
-     */
-    registry::RegisterStatus prefixFallback(std::string domain, std::string key, PrefixFn fn);
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus infix(DomainName domain, RuleKey op, int precedence,
+                                   Associativity associativity, BinaryFn<T> fn) {
+        ValueInfixFn erased;
+        if (fn)
+            erased = [fn = std::move(fn)](ParserContext &c, SemanticValue a, const token::Token &t,
+                                         SemanticValue b) -> SemanticValue {
+                return fn(c, semanticAs<T>(std::move(a)), t, semanticAs<T>(std::move(b)));
+            };
+        return installInfix(domain.value, op, precedence, associativity, std::move(erased), typeid(T));
+    }
 
-    /** @brief Registers a transactional Pratt prefix fallback using a typed domain. */
-    registry::RegisterStatus prefixFallback(const ids::ParseDomain &domain, std::string key, PrefixFn fn);
-
-    /**
-     * @brief Registers a left-associative infix operator.
-     *
-     * This overload uses Associativity::Left by default.
-     */
-    registry::RegisterStatus infix(std::string domain, std::string op, int precedence, InfixFn fn);
-
-    /**
-     * @brief Registers an infix operator with explicit associativity.
-     *
-     * During Pratt parsing, the precedence decides whether the operator belongs
-     * to the current expression or must be handled by an outer parse call.
-     */
-    registry::RegisterStatus infix(std::string domain, std::string op, int precedence,
-                                   Associativity associativity, InfixFn fn);
-
-    /**
-     * @brief Registers a left-associative infix operator using a typed domain identifier.
-     */
-    registry::RegisterStatus infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                   InfixFn fn);
-
-    /**
-     * @brief Registers an infix operator using a typed domain identifier.
-     */
-    registry::RegisterStatus infix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                   Associativity associativity, InfixFn fn);
-
-    /**
-     * @brief Registers a postfix operator rule.
-     *
-     * Postfix rules are applied after an expression has already been parsed on
-     * the left, such as a function call or postfix increment.
-     */
-    registry::RegisterStatus postfix(std::string domain, std::string op, int precedence, PostfixFn fn);
-
-    /**
-     * @brief Registers a postfix operator using a typed domain identifier.
-     */
-    registry::RegisterStatus postfix(const ids::ParseDomain &domain, std::string op, int precedence,
-                                     PostfixFn fn);
+    /** Apply an operator to its preceding T operand. */
+    template <DomainValue T = ast::NodePtr>
+    registry::RegisterStatus postfix(DomainName domain, RuleKey op, int precedence, UnaryFn<T> fn) {
+        ValuePostfixFn erased;
+        if (fn)
+            erased = [fn = std::move(fn)](ParserContext &c, SemanticValue a,
+                                         const token::Token &t) -> SemanticValue {
+                return fn(c, semanticAs<T>(std::move(a)), t);
+            };
+        return installPostfix(domain.value, op, precedence, std::move(erased), typeid(T));
+    }
 
     /**
      * @brief Parses according to a registered domain.
@@ -366,8 +328,37 @@ class ParserRegistry {
 
     void ensureMutable() const;
     mutable std::size_t activeParses_{};
-    ParseDomain &legacyDomain(const std::string &);
-    ParseDomain &genericDomain(const std::string &);
+
+    template <DomainValue T> static ValueParseFn eraseRule(RuleFn<T> fn) {
+        if (!fn)
+            return {};
+        return [fn = std::move(fn)](ParserContext &c) -> ParseResult {
+            auto result = fn(c);
+            if (!result)
+                return std::nullopt;
+            if constexpr (std::same_as<T, ast::NodePtr>) {
+                if (!*result)
+                    return std::nullopt;
+            }
+            return SemanticValue{std::move(*result)};
+        };
+    }
+
+    // An erased callback has no static result type and needs a declared domain.
+    using ResultType = std::optional<std::type_index>;
+    ParseDomain &domainFor(const std::string &name, ResultType type);
+    registry::RegisterStatus installRule(const std::string &, const RuleKey &, ValueParseFn,
+                                          bool epsilon, ResultType = {});
+    registry::RegisterStatus installPrefix(const std::string &, const RuleKey &, ValuePrefixFn,
+                                            ResultType = {});
+    registry::RegisterStatus installPrefixFallback(const std::string &, const RuleKey &, ValuePrefixFn,
+                                                    ResultType = {});
+    registry::RegisterStatus installFallback(const std::string &, ValueParseFn, ResultType = {});
+    registry::RegisterStatus installInfix(const std::string &, const RuleKey &, int, Associativity,
+                                           ValueInfixFn, ResultType = {});
+    registry::RegisterStatus installPostfix(const std::string &, const RuleKey &, int, ValuePostfixFn,
+                                             ResultType = {});
+
     std::size_t depthLimit_{512};
     std::unordered_map<std::string, ParseDomain> domains_;
     registry::DuplicatePolicy duplicatePolicy_;
