@@ -1,28 +1,23 @@
-#include "../../tester.hpp"
-#include "novac/engine/execution/Runtime.hpp"
+/**
+ * @file runtime_environment_tests.cpp
+ * @brief Déclaration, recherche et modification de variables locales ou héritées.
+ */
+#include "novac/engine/execution/Environment.hpp"
+#include "RuntimeTestSupport.hpp"
 
-#include <stdexcept>
+#include <deque>
+#include <string>
+#include <utility>
 
 namespace {
 
 using novac::runtime::Environment;
 using novac::runtime::Value;
-
-template <typename Fn>
-bool throwsRuntimeError(Fn &&fn) {
-    try {
-        fn();
-    } catch (const std::runtime_error &) {
-        return true;
-    } catch (...) {
-        return false;
-    }
-
-    return false;
-}
+using novac::runtime::test::throwsRuntimeError;
 
 } // namespace
 
+/// @brief Retrouve la valeur d’une déclaration locale.
 TEST(Environment, DefinesAndResolvesValue) {
     Environment env{};
 
@@ -34,12 +29,14 @@ TEST(Environment, DefinesAndResolvesValue) {
     CHECK(value->asInt() == 42);
 }
 
+/// @brief Refuse une déclaration anonyme.
 TEST(Environment, RejectsEmptyDefinitionName) {
     Environment env{};
 
-    CHECK(throwsRuntimeError([&]() { env.define("", Value::integer(1)); }));
+    CHECK(throwsRuntimeError([&] { env.define("", Value::integer(1)); }));
 }
 
+/// @brief Conserve la valeur initiale après une déclaration en double.
 TEST(Environment, DoesNotRedefineExistingLocalBinding) {
     Environment env{};
 
@@ -51,12 +48,14 @@ TEST(Environment, DoesNotRedefineExistingLocalBinding) {
     CHECK(value->asInt() == 1);
 }
 
+/// @brief Signale l’absence d’une variable sans l’insérer.
 TEST(Environment, ReturnsNullForMissingBinding) {
     Environment env{};
 
     CHECK(env.resolve("missing") == nullptr);
 }
 
+/// @brief Modifie la variable de la portée courante.
 TEST(Environment, AssignsExistingLocalBinding) {
     Environment env{};
     env.define("x", Value::integer(1));
@@ -68,6 +67,7 @@ TEST(Environment, AssignsExistingLocalBinding) {
     CHECK(value->asInt() == 99);
 }
 
+/// @brief Vérifie qu’une affectation inconnue ne déclare aucune variable.
 TEST(Environment, DoesNotAssignMissingBinding) {
     Environment env{};
 
@@ -75,6 +75,7 @@ TEST(Environment, DoesNotAssignMissingBinding) {
     CHECK(env.resolve("missing") == nullptr);
 }
 
+/// @brief Retrouve la variable empruntée à une portée englobante.
 TEST(Environment, ResolvesParentBinding) {
     Environment parent{};
     parent.define("x", Value::integer(10));
@@ -87,6 +88,7 @@ TEST(Environment, ResolvesParentBinding) {
     CHECK(value->asInt() == 10);
 }
 
+/// @brief Autorise le masquage d’un nom sans écraser sa valeur externe.
 TEST(Environment, LocalBindingShadowsParent) {
     Environment parent{};
     parent.define("x", Value::integer(10));
@@ -98,6 +100,7 @@ TEST(Environment, LocalBindingShadowsParent) {
     CHECK(parent.resolve("x")->asInt() == 10);
 }
 
+/// @brief Propage une affectation vers le parent propriétaire.
 TEST(Environment, AssignUpdatesParentBindingWhenNoLocalBindingExists) {
     Environment parent{};
     parent.define("x", Value::integer(10));
@@ -109,6 +112,7 @@ TEST(Environment, AssignUpdatesParentBindingWhenNoLocalBindingExists) {
     CHECK(child.resolve("x")->asInt() == 30);
 }
 
+/// @brief Résout une variable depuis un environnement en lecture seule.
 TEST(Environment, ConstResolveFindsValues) {
     Environment env{};
     env.define("x", Value::integer(5));
@@ -118,4 +122,50 @@ TEST(Environment, ConstResolveFindsValues) {
 
     CHECK(value != nullptr);
     CHECK(value->asInt() == 5);
+}
+
+/// @brief Une affectation atteint le parent visible le plus proche, y compris après masquage.
+TEST(Environment, AssignStopsAtNearestBinding) {
+    Environment root;
+    Environment parent{&root};
+    Environment local{&parent};
+    CHECK(root.define("x", Value::integer(1)));
+    CHECK(parent.define("x", Value::integer(2)));
+    CHECK(local.assign("x", Value::integer(3)));
+    CHECK_EQ(local.resolve("x"), parent.resolve("x"));
+    CHECK_EQ(std::as_const(local).resolve("x"), parent.resolve("x"));
+    CHECK_EQ(parent.resolve("x")->asInt(), 3);
+    CHECK_EQ(root.resolve("x")->asInt(), 1);
+}
+
+/// @brief Les nouvelles insertions, les doublons et les affectations préservent l’adresse de la case.
+TEST(Environment, BindingSurvivesRehashAndAssignment) {
+    Environment scope;
+    CHECK(scope.define("key", Value::integer(7)));
+    Value *const slot = scope.resolve("key");
+    REQUIRE(slot != nullptr);
+    for (int i = 0; i < 2048; ++i) {
+        CHECK(scope.define(std::to_string(i), Value::integer(i)));
+    }
+    CHECK(!scope.define("key", Value::integer(8)));
+    CHECK(scope.resolve("key") == slot);
+    CHECK_EQ(slot->asInt(), 7);
+    CHECK(scope.assign("key", Value::string("ok")));
+    CHECK(scope.resolve("key") == slot);
+    CHECK_EQ(slot->toString(), "ok");
+}
+
+/// @brief Exerce la recherche réussie et infructueuse à grande profondeur dans les deux modes d’accès.
+TEST(Environment, DeepParentChain) {
+    std::deque<Environment> chain;
+    chain.emplace_back().define("root", Value::integer(1));
+    for (int i = 0; i < 16384; ++i) {
+        chain.emplace_back(&chain.back());
+    }
+    auto &leaf = chain.back();
+    CHECK(leaf.assign("root", Value::integer(42)));
+    CHECK_EQ(std::as_const(leaf).resolve("root"), chain.front().resolve("root"));
+    CHECK_EQ(chain.front().resolve("root")->asInt(), 42);
+    CHECK(leaf.resolve("unknown") == nullptr);
+    CHECK(std::as_const(leaf).resolve("unknown") == nullptr);
 }

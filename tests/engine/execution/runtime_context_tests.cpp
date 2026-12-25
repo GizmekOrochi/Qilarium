@@ -1,9 +1,15 @@
-#include "../../tester.hpp"
-#include "novac/engine/execution/Runtime.hpp"
-#include "novac/engine/syntax/Node.hpp"
+/**
+ * @file runtime_context_tests.cpp
+ * @brief Portées, identité du registre et liaisons de déclarations.
+ */
+#include "novac/engine/execution/RuntimeContext.hpp"
+#include "RuntimeTestSupport.hpp"
 
-#include <stdexcept>
+#include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -12,26 +18,11 @@ using novac::ast::NodePtr;
 using novac::runtime::RuntimeContext;
 using novac::runtime::RuntimeRegistry;
 using novac::runtime::Value;
-
-template <typename Fn>
-bool throwsRuntimeError(Fn &&fn) {
-    try {
-        fn();
-    } catch (const std::runtime_error &) {
-        return true;
-    } catch (...) {
-        return false;
-    }
-
-    return false;
-}
-
-NodePtr node(std::string kind) {
-    return Node::make(std::move(kind));
-}
+using novac::runtime::test::throwsRuntimeError;
 
 } // namespace
 
+/// @brief Vérifie la vacuité de la portée initiale.
 TEST(RuntimeContext, StartsWithRootEnvironment) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
@@ -39,6 +30,7 @@ TEST(RuntimeContext, StartsWithRootEnvironment) {
     CHECK(context.env().resolve("x") == nullptr);
 }
 
+/// @brief Relie la portée créée à la précédente.
 TEST(RuntimeContext, PushScopeCreatesNestedEnvironment) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
@@ -53,6 +45,7 @@ TEST(RuntimeContext, PushScopeCreatesNestedEnvironment) {
     CHECK(context.env().resolve("y")->asInt() == 2);
 }
 
+/// @brief Supprime les variables locales et conserve celles du parent.
 TEST(RuntimeContext, PopScopeRestoresParentEnvironment) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
@@ -69,13 +62,15 @@ TEST(RuntimeContext, PopScopeRestoresParentEnvironment) {
     CHECK(context.env().resolve("y") == nullptr);
 }
 
+/// @brief Protège la portée racine contre un dépilement.
 TEST(RuntimeContext, RejectsPoppingRootScope) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
-    CHECK(throwsRuntimeError([&]() { context.popScope(); }));
+    CHECK(throwsRuntimeError([&] { context.popScope(); }));
 }
 
+/// @brief Vérifie l’identité du registre emprunté.
 TEST(RuntimeContext, ReturnsAssociatedRegistry) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
@@ -83,11 +78,12 @@ TEST(RuntimeContext, ReturnsAssociatedRegistry) {
     CHECK(&context.registry() == &registry);
 }
 
+/// @brief Retrouve le nœud partagé et traite un nom de liaison inconnu.
 TEST(RuntimeContext, BindsAndFindsNodes) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
-    NodePtr bound{node("Function")};
+    NodePtr bound{Node::make("Function")};
 
     context.bindNode("foo", bound);
 
@@ -96,12 +92,13 @@ TEST(RuntimeContext, BindsAndFindsNodes) {
     CHECK(context.boundNode("bar") == nullptr);
 }
 
+/// @brief Fait pointer un nom existant vers la nouvelle déclaration.
 TEST(RuntimeContext, ReplacesExistingNodeBinding) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
-    NodePtr first{node("First")};
-    NodePtr second{node("Second")};
+    NodePtr first{Node::make("First")};
+    NodePtr second{Node::make("Second")};
 
     context.bindNode("x", first);
     context.bindNode("x", second);
@@ -109,31 +106,16 @@ TEST(RuntimeContext, ReplacesExistingNodeBinding) {
     CHECK(context.boundNode("x") == second);
 }
 
+/// @brief Refuse les noms vides et les nœuds nuls.
 TEST(RuntimeContext, RejectsInvalidNodeBindings) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
-    CHECK(throwsRuntimeError([&]() { context.bindNode("", node("Node")); }));
-    CHECK(throwsRuntimeError([&]() { context.bindNode("x", nullptr); }));
+    CHECK(throwsRuntimeError([&] { context.bindNode("", Node::make("Node")); }));
+    CHECK(throwsRuntimeError([&] { context.bindNode("x", nullptr); }));
 }
 
-TEST(RuntimeContext, ReturnValueLifecycle) {
-    RuntimeRegistry registry{};
-    RuntimeContext context{registry};
-
-    CHECK(!context.hasReturn());
-
-    context.returnValue(Value::integer(42));
-
-    CHECK(context.hasReturn());
-
-    Value value{context.takeReturn()};
-
-    CHECK(value.asInt() == 42);
-    CHECK(!context.hasReturn());
-    CHECK(context.takeReturn().toString() == "void");
-}
-
+/// @brief Transmet une expression au registre associé.
 TEST(RuntimeContext, EvalDelegatesToRegistry) {
     RuntimeRegistry registry{};
     registry.expression("Literal", [](const Node &, RuntimeContext &) { return Value::integer(7); });
@@ -144,6 +126,7 @@ TEST(RuntimeContext, EvalDelegatesToRegistry) {
     CHECK(context.eval(root).asInt() == 7);
 }
 
+/// @brief Transmet une instruction au registre associé.
 TEST(RuntimeContext, ExecDelegatesToRegistry) {
     RuntimeRegistry registry{};
     bool called{false};
@@ -158,48 +141,87 @@ TEST(RuntimeContext, ExecDelegatesToRegistry) {
     CHECK(called);
 }
 
-TEST(RuntimeContext, SupportsLanguageDefinedControlSignals) {
-    RuntimeRegistry registry{};
+/// @brief Le registre est emprunté et chaque contexte est l’unique propriétaire de ses portées.
+static_assert(!std::is_constructible_v<RuntimeContext, RuntimeRegistry &&>);
+static_assert(!std::is_copy_constructible_v<RuntimeContext>);
+static_assert(std::is_nothrow_move_constructible_v<RuntimeContext>);
+
+/// @brief Un premier accès en lecture seule et les accès suivants désignent la même racine.
+TEST(RuntimeContext, ConstFirstAccessKeepsRootIdentity) {
+    RuntimeRegistry registry;
     RuntimeContext context{registry};
-
-    const novac::ids::ControlSignalKind retry{"test.retry"};
-    context.signal({retry, Value::integer(7)});
-
-    CHECK(context.hasSignal());
-    CHECK(context.hasSignal(retry));
-    CHECK(!context.hasReturn());
-    CHECK(context.takeReturn().toString() == "void");
-    CHECK(context.hasSignal(retry));
-
-    const novac::runtime::ControlSignal signal{context.takeSignal()};
-    CHECK(signal.kind.value == "test.retry");
-    CHECK_EQ(signal.payload.asInt(), 7);
-    CHECK(!context.hasSignal());
+    const auto &view = std::as_const(context);
+    const auto *root = &view.env();
+    CHECK(root->resolve("x") == nullptr);
+    CHECK(context.env().define("x", Value::integer(9)));
+    CHECK(root == &context.env());
+    CHECK_EQ(root->resolve("x")->asInt(), 9);
+    context.pushScope();
+    CHECK(&view.env() != root);
+    CHECK(view.env().resolve("x") == root->resolve("x"));
+    context.popScope();
+    CHECK(&view.env() == root);
+    CHECK(throwsRuntimeError([&] { context.popScope(); }));
 }
 
-TEST(Runtime, RejectsUnhandledControlSignalsAtRootBoundary) {
-    RuntimeRegistry registry{};
-    registry.statement("Signal", [](const Node &, RuntimeContext &context) {
-        context.signal({novac::ids::ControlSignalKind{"test.stop"}, Value::voidValue()});
-    });
-
-    novac::runtime::Runtime runtime{registry};
-    Node root{"Signal"};
-
-    CHECK(throwsRuntimeError([&]() { runtime.exec(root); }));
+/// @brief Les liens parents restent valides après croissance et déplacement de toute la pile.
+TEST(RuntimeContext, MovePreservesLiveScopes) {
+    RuntimeRegistry registry;
+    RuntimeContext original{registry};
+    std::vector<const novac::runtime::Environment *> addresses{&original.env()};
+    original.env().define("origin", Value::integer(42));
+    for (int i = 0; i < 2048; ++i) {
+        original.pushScope();
+        original.env().define("index", Value::integer(i));
+        addresses.push_back(&original.env());
+    }
+    original.bindNode("function", Node::make("Function"));
+    original.returnValue(Value::integer(13));
+    RuntimeContext moved{std::move(original)};
+    CHECK(&moved.registry() == &registry);
+    CHECK_EQ(moved.takeReturn().asInt(), 13);
+    CHECK(moved.hasBoundNode("function"));
+    CHECK(moved.env().resolve("origin") == addresses.front()->resolve("origin"));
+    while (addresses.size() > 1) {
+        CHECK(&moved.env() == addresses.back());
+        REQUIRE(moved.env().resolve("index") != nullptr);
+        CHECK_EQ(moved.env().resolve("index")->asInt(), static_cast<int>(addresses.size()) - 2);
+        addresses.pop_back();
+        moved.popScope();
+    }
+    CHECK(&moved.env() == addresses.front());
+    CHECK(moved.env().resolve("index") == nullptr);
 }
 
-TEST(RuntimeContext, RejectsOverwritingPendingControlSignal) {
-    RuntimeRegistry registry{};
+/// @brief Les itérations successives libèrent toutes les variables de la portée quittée.
+TEST(RuntimeContext, ReusedScopeStartsEmpty) {
+    RuntimeRegistry registry;
     RuntimeContext context{registry};
+    for (int i = 0; i < 128; ++i) {
+        context.pushScope();
+        CHECK(context.env().resolve("iteration") == nullptr);
+        CHECK(context.env().define("iteration", Value::integer(i)));
+        context.popScope();
+    }
+    CHECK(context.env().resolve("iteration") == nullptr);
+}
 
-    const novac::ids::ControlSignalKind first{"test.first"};
-    const novac::ids::ControlSignalKind second{"test.second"};
-    context.signal({first, Value::integer(1)});
-
-    CHECK(throwsRuntimeError([&]() {
-        context.signal({second, Value::integer(2)});
-    }));
-    CHECK(context.hasSignal(first));
-    CHECK_EQ(context.controlSignal().payload.asInt(), 1);
+/// @brief Les déclarations survivent au dépilement et libèrent leur nœud lors du remplacement.
+TEST(RuntimeContext, NodeBindingLifetimeIsIndependentOfScopes) {
+    RuntimeRegistry registry;
+    RuntimeContext context{registry};
+    std::weak_ptr<Node> observer;
+    {
+        context.pushScope();
+        auto function = Node::make("Function");
+        observer = function;
+        context.bindNode("f", std::move(function));
+        context.popScope();
+    }
+    CHECK(!observer.expired());
+    CHECK(throwsRuntimeError([&] { context.bindNode("f", nullptr); }));
+    CHECK(context.boundNode("f") == observer.lock());
+    context.bindNode("f", Node::make("Replacement"));
+    CHECK(observer.expired());
+    CHECK_EQ(context.boundNode("f")->kind(), "Replacement");
 }

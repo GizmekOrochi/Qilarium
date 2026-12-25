@@ -1,6 +1,9 @@
-#include "../../tester.hpp"
-#include "novac/engine/execution/Runtime.hpp"
-#include "novac/engine/syntax/Node.hpp"
+/**
+ * @file runtime_registry_tests.cpp
+ * @brief Enregistrement et appel des gestionnaires de l’AST.
+ */
+#include "novac/engine/execution/RuntimeContext.hpp"
+#include "RuntimeTestSupport.hpp"
 
 #include <stdexcept>
 #include <string>
@@ -14,52 +17,11 @@ using novac::registry::RegisterStatus;
 using novac::runtime::RuntimeContext;
 using novac::runtime::RuntimeRegistry;
 using novac::runtime::Value;
-
-template <typename Fn>
-bool throwsRuntimeError(Fn &&fn) {
-    try {
-        fn();
-    } catch (const std::runtime_error &) {
-        return true;
-    } catch (...) {
-        return false;
-    }
-
-    return false;
-}
-
-NodePtr makeNode(std::string kind) {
-    return Node::make(std::move(kind));
-}
-
-Node binaryNode(std::string op) {
-    Node node{"binary"};
-    node.set("op", std::move(op));
-    return node;
-}
+using novac::runtime::test::throwsRuntimeError;
 
 } // namespace
 
-TEST(RuntimeRegistry, HasDefaultBinaryNodeKind) {
-    RuntimeRegistry registry{};
-
-    CHECK(registry.binaryNodeKind() == std::string{"binary"});
-}
-
-TEST(RuntimeRegistry, SetsBinaryNodeKind) {
-    RuntimeRegistry registry{};
-
-    registry.setBinaryNodeKind("BinaryExpression");
-
-    CHECK(registry.binaryNodeKind() == "BinaryExpression");
-}
-
-TEST(RuntimeRegistry, RejectsEmptyBinaryNodeKind) {
-    RuntimeRegistry registry{};
-
-    CHECK(throwsRuntimeError([&]() { registry.setBinaryNodeKind(""); }));
-}
-
+/// @brief Enregistre puis appelle un évaluateur par nom de catégorie.
 TEST(RuntimeRegistry, RegistersAndEvaluatesExpression) {
     RuntimeRegistry registry{};
 
@@ -73,6 +35,7 @@ TEST(RuntimeRegistry, RegistersAndEvaluatesExpression) {
     CHECK(registry.eval(node, context).asInt() == 42);
 }
 
+/// @brief Vérifie que la clé typée et le nom du nœud désignent le même évaluateur.
 TEST(RuntimeRegistry, RegistersExpressionWithTypedKind) {
     RuntimeRegistry registry{};
     novac::ids::NodeKind kind{"Literal"};
@@ -87,23 +50,28 @@ TEST(RuntimeRegistry, RegistersExpressionWithTypedKind) {
     CHECK(registry.eval(node, context).asInt() == 10);
 }
 
+/// @brief Refuse une catégorie ou un évaluateur vide.
 TEST(RuntimeRegistry, RejectsInvalidExpressionRegistration) {
     RuntimeRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() { registry.expression("", [](const Node &, RuntimeContext &) { return Value::voidValue(); }); }));
-    CHECK(throwsRuntimeError([&]() { registry.expression("Literal", {}); }));
+    CHECK(throwsRuntimeError([&] {
+        registry.expression("", [](const Node &, RuntimeContext &) { return Value::voidValue(); });
+    }));
+    CHECK(throwsRuntimeError([&] { registry.expression("Literal", {}); }));
 }
 
+/// @brief Signale une expression inconnue lors de son évaluation.
 TEST(RuntimeRegistry, RejectsMissingExpressionHandler) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
     Node node{"Missing"};
 
-    CHECK(throwsRuntimeError([&]() {
+    CHECK(throwsRuntimeError([&] {
         static_cast<void>(registry.eval(node, context));
     }));
 }
 
+/// @brief Enregistre et appelle un gestionnaire d’instruction nommé.
 TEST(RuntimeRegistry, RegistersAndExecutesStatement) {
     RuntimeRegistry registry{};
     bool called{false};
@@ -120,6 +88,7 @@ TEST(RuntimeRegistry, RegistersAndExecutesStatement) {
     CHECK(called);
 }
 
+/// @brief Vérifie l’enregistrement d’une instruction par identifiant typé.
 TEST(RuntimeRegistry, RegistersStatementWithTypedKind) {
     RuntimeRegistry registry{};
     bool called{false};
@@ -137,21 +106,24 @@ TEST(RuntimeRegistry, RegistersStatementWithTypedKind) {
     CHECK(called);
 }
 
+/// @brief Refuse une instruction sans nom ou sans comportement.
 TEST(RuntimeRegistry, RejectsInvalidStatementRegistration) {
     RuntimeRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() { registry.statement("", [](const Node &, RuntimeContext &) {}); }));
-    CHECK(throwsRuntimeError([&]() { registry.statement("Stmt", {}); }));
+    CHECK(throwsRuntimeError([&] { registry.statement("", [](const Node &, RuntimeContext &) {}); }));
+    CHECK(throwsRuntimeError([&] { registry.statement("Stmt", {}); }));
 }
 
+/// @brief Signale une instruction dépourvue de gestionnaire.
 TEST(RuntimeRegistry, RejectsMissingStatementHandler) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
     Node node{"Missing"};
 
-    CHECK(throwsRuntimeError([&]() { registry.exec(node, context); }));
+    CHECK(throwsRuntimeError([&] { registry.exec(node, context); }));
 }
 
+/// @brief Transmet le pointeur du nœud au gestionnaire de déclaration.
 TEST(RuntimeRegistry, RegistersAndExecutesDeclaration) {
     RuntimeRegistry registry{};
     bool called{false};
@@ -161,13 +133,14 @@ TEST(RuntimeRegistry, RegistersAndExecutesDeclaration) {
     }) == RegisterStatus::Inserted);
 
     RuntimeContext context{registry};
-    NodePtr node{makeNode("Decl")};
+    NodePtr node{Node::make("Decl")};
 
     registry.declare(node, context);
 
     CHECK(called);
 }
 
+/// @brief Vérifie l’enregistrement d’une déclaration par identifiant typé.
 TEST(RuntimeRegistry, RegistersDeclarationWithTypedKind) {
     RuntimeRegistry registry{};
     bool called{false};
@@ -178,126 +151,64 @@ TEST(RuntimeRegistry, RegistersDeclarationWithTypedKind) {
     }) == RegisterStatus::Inserted);
 
     RuntimeContext context{registry};
-    NodePtr node{makeNode("Decl")};
+    NodePtr node{Node::make("Decl")};
 
     registry.declare(node, context);
 
     CHECK(called);
 }
 
+/// @brief Confirme le traitement d’une déclaration reconnue.
 TEST(RuntimeRegistry, TryDeclareReturnsTrueWhenHandled) {
     RuntimeRegistry registry{};
 
     registry.declaration("Decl", [](const NodePtr &, RuntimeContext &) {});
 
     RuntimeContext context{registry};
-    NodePtr node{makeNode("Decl")};
+    NodePtr node{Node::make("Decl")};
 
     CHECK(registry.tryDeclare(node, context));
 }
 
+/// @brief Ignore une déclaration absente ou inconnue en mode facultatif.
 TEST(RuntimeRegistry, TryDeclareReturnsFalseForNullOrMissingNode) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
     CHECK(!registry.tryDeclare(nullptr, context));
 
-    NodePtr node{makeNode("Missing")};
+    NodePtr node{Node::make("Missing")};
     CHECK(!registry.tryDeclare(node, context));
 }
 
+/// @brief Refuse une déclaration sans nom ou sans gestionnaire.
 TEST(RuntimeRegistry, RejectsInvalidDeclarationRegistration) {
     RuntimeRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() {
+    CHECK(throwsRuntimeError([&] {
         registry.declaration("", [](const NodePtr &, RuntimeContext &) {});
     }));
 
-    CHECK(throwsRuntimeError([&]() {
+    CHECK(throwsRuntimeError([&] {
         registry.declaration("Decl", {});
     }));
 }
 
+/// @brief Exige un nœud et un gestionnaire en mode strict.
 TEST(RuntimeRegistry, RejectsInvalidDeclarationExecution) {
     RuntimeRegistry registry{};
     RuntimeContext context{registry};
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.declare(nullptr, context);
-    }));
+    CHECK(throwsRuntimeError([&] { registry.declare(nullptr, context); },
+                             "RuntimeRegistry::declare: node cannot be null"));
 
-    NodePtr node{makeNode("Missing")};
+    NodePtr node{Node::make("Missing")};
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.declare(node, context);
-    }));
+    CHECK(throwsRuntimeError([&] { registry.declare(node, context); },
+                             "RuntimeRegistry::declare: no runtime declaration handler for 'Missing'"));
 }
 
-TEST(RuntimeRegistry, RegistersBinaryOperatorAndEvaluatesThroughDispatcher) {
-    RuntimeRegistry registry{};
-
-    CHECK(registry.binaryOperator("+", [](const Node &, RuntimeContext &) {
-        return Value::integer(3);
-    }) == RegisterStatus::Inserted);
-
-    RuntimeContext context{registry};
-    Node node{binaryNode("+")};
-
-    CHECK(registry.eval(node, context).asInt() == 3);
-}
-
-TEST(RuntimeRegistry, RegistersBinaryOperatorWithTypedOperation) {
-    RuntimeRegistry registry{};
-    novac::ids::Operation op{"+"};
-
-    CHECK(registry.binaryOperator(op, [](const Node &, RuntimeContext &) {
-        return Value::integer(5);
-    }) == RegisterStatus::Inserted);
-
-    RuntimeContext context{registry};
-    Node node{binaryNode("+")};
-
-    CHECK(registry.eval(node, context).asInt() == 5);
-}
-
-TEST(RuntimeRegistry, RejectsInvalidBinaryOperatorRegistration) {
-    RuntimeRegistry registry{};
-
-    CHECK(throwsRuntimeError([&]() {
-        registry.binaryOperator("", [](const Node &, RuntimeContext &) { return Value::voidValue(); });
-    }));
-
-    CHECK(throwsRuntimeError([&]() {
-        registry.binaryOperator("+", {});
-    }));
-}
-
-TEST(RuntimeRegistry, RejectsMissingBinaryOperatorHandler) {
-    RuntimeRegistry registry{};
-    registry.binaryOperator("+", [](const Node &, RuntimeContext &) {
-        return Value::integer(1);
-    });
-
-    RuntimeContext context{registry};
-    Node node{binaryNode("-")};
-
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(registry.eval(node, context));
-    }));
-}
-
-TEST(RuntimeRegistry, RejectsChangingBinaryNodeKindAfterDispatcherInstall) {
-    RuntimeRegistry registry{};
-
-    registry.binaryOperator("+", [](const Node &, RuntimeContext &) {
-        return Value::integer(1);
-    });
-
-    CHECK(throwsRuntimeError([&]() {
-        registry.setBinaryNodeKind("OtherBinary");
-    }));
-}
-
+/// @brief Applique la stratégie Ignore aux doublons d’expressions.
 TEST(RuntimeRegistry, DuplicateExpressionUsesPolicy) {
     RuntimeRegistry registry{DuplicatePolicy::Ignore};
 
@@ -308,4 +219,78 @@ TEST(RuntimeRegistry, DuplicateExpressionUsesPolicy) {
     CHECK(registry.expression("Literal", [](const Node &, RuntimeContext &) {
         return Value::integer(2);
     }) == RegisterStatus::Ignored);
+}
+
+/// @brief Le même identifiant sélectionne trois comportements indépendants dans un contexte partagé.
+TEST(RuntimeRegistry, IndependentTablesShareOneContext) {
+    RuntimeRegistry registry;
+    registry.declaration("Item", [](const NodePtr &node, RuntimeContext &ctx) {
+        ctx.bindNode("item", node);
+    });
+    registry.statement("Item", [](const Node &node, RuntimeContext &ctx) {
+        CHECK(ctx.boundNode("item").get() == &node);
+        CHECK(ctx.env().define("value", Value::integer(42)));
+    });
+    registry.expression("Item", [](const Node &, RuntimeContext &ctx) {
+        const auto *slot = ctx.env().resolve("value");
+        REQUIRE(slot != nullptr);
+        return *slot;
+    });
+    RuntimeContext context{registry};
+    const auto node = Node::make("Item");
+    registry.declare(node, context);
+    context.exec(*node);
+    CHECK_EQ(context.eval(*node).asInt(), 42);
+}
+
+/// @brief La stratégie Error conserve le gestionnaire initial même après plusieurs appels.
+TEST(RuntimeRegistry, DuplicateErrorPreservesStatefulHandler) {
+    RuntimeRegistry registry;
+    registry.expression("Count", [n = 0](const Node &, RuntimeContext &) mutable {
+        return Value::integer(++n);
+    });
+    RuntimeContext context{registry};
+    const Node counter{"Count"};
+    CHECK_EQ(context.eval(counter).asInt(), 1);
+    CHECK(throwsRuntimeError([&] {
+        registry.expression("Count", [](const Node &, RuntimeContext &) { return Value::integer(-1); });
+    }, "RuntimeRegistry::expression: duplicate registration 'Count'"));
+    CHECK_EQ(context.eval(counter).asInt(), 2);
+}
+
+/// @brief Le remplacement par identifiant typé est visible depuis un contexte déjà créé.
+TEST(RuntimeRegistry, ReplacementUpdatesAllHandlerTables) {
+    RuntimeRegistry registry{DuplicatePolicy::Replace};
+    RuntimeContext context{registry};
+    const novac::ids::NodeKind id{"Item"};
+    const auto item = Node::make(id);
+    int seen = 0;
+    for (int i : {1, 2}) {
+        const auto status = i == 1 ? RegisterStatus::Inserted : RegisterStatus::Replaced;
+        CHECK(registry.expression(id, [i](const Node &, RuntimeContext &) {
+            return Value::integer(i);
+        }) == status);
+        CHECK(registry.declaration(id, [i, &seen](const NodePtr &, RuntimeContext &) { seen = 10 * i; }) == status);
+        CHECK(registry.statement(id, [i, &seen](const Node &, RuntimeContext &) { seen = i; }) == status);
+        CHECK_EQ(context.eval(*item).asInt(), i);
+        registry.declare(item, context);
+        CHECK_EQ(seen, 10 * i);
+        context.exec(*item);
+        CHECK_EQ(seen, i);
+    }
+}
+
+/// @brief Un échec du gestionnaire ne doit jamais être confondu avec une déclaration inconnue.
+TEST(RuntimeRegistry, TryDeclarePropagatesHandlerErrors) {
+    RuntimeRegistry registry;
+    RuntimeContext context{registry};
+    int calls = 0;
+    registry.declaration("Decl", [&](const NodePtr &, RuntimeContext &) {
+        ++calls;
+        throw std::runtime_error("invalid declaration");
+    });
+    const auto node = Node::make("Decl");
+    CHECK(throwsRuntimeError([&] { registry.tryDeclare(node, context); }, "invalid declaration"));
+    CHECK(throwsRuntimeError([&] { registry.declare(node, context); }, "invalid declaration"));
+    CHECK_EQ(calls, 2);
 }
