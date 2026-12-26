@@ -1,4 +1,5 @@
 #pragma once
+#include "novac/engine/foundation/Reflectable.hpp"
 #include <memory>
 #include <optional>
 
@@ -14,7 +15,10 @@
 #include "source/SourceController.hpp"
 #include "source/PreprocessorController.hpp"
 
+#include <any>
 #include <functional>
+#include <string_view>
+#include <type_traits>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -36,12 +40,15 @@ class EngineController;
  * Installer callbacks are executed in registration order when the feature is
  * installed.
  */
-class EngineFeature final {
+class EngineFeature : public reflection::Reflectable {
   public:
     /**
      * @brief Function used to install a feature into an engine.
      */
     using Installer = std::function<void(EngineController &)>;
+
+    /// @brief Installer which can read the definition being installed, including its properties.
+    using ConfiguredInstaller = std::function<void(EngineController &, const EngineFeature &)>;
 
     /**
      * @brief Creates a feature descriptor.
@@ -141,6 +148,18 @@ class EngineFeature final {
     EngineFeature &onInstall(Installer installer);
 
     /**
+     * @brief Registers an installer that reads this revision without capturing this.
+     * @param installer Callback receiving the destination and current definition.
+     * @return This descriptor for chaining.
+     */
+    template<class Fn>
+        requires (!std::is_invocable_v<Fn &, EngineController &> &&
+                  std::is_invocable_v<Fn &, EngineController &, const EngineFeature &>)
+    EngineFeature &onInstall(Fn installer) {
+        return addInstaller(std::move(installer));
+    }
+
+    /**
      * @brief Returns the feature name.
      *
      * @return Feature name.
@@ -204,8 +223,28 @@ class EngineFeature final {
     std::shared_ptr<const int> identity() const;
     bool sameDefinition(const EngineFeature &other) const;
 
+protected:
+    /**
+     * @brief Adds a named, owned setting to the descriptor.
+     * @param name Unique key, distinct from built-in metadata.
+     * @param initial Copyable initial value with the type required by set().
+     * @throws std::invalid_argument if the key is empty, already used or the value is absent.
+     *
+     * Use values rather than references into the subclass. The engine copies
+     * the base descriptor into dependencies, variants and installed definitions.
+     */
+    void property(std::string name, std::any initial);
+
+    /// @brief An edit separates the descriptor from its previous revision.
+    void changingProperty() final { touch(); }
+
+    /// @brief Describes the built-in metadata shared by all feature descriptors.
+    void reflect(Properties &fields) const final;
+
   private:
     friend class EngineController;
+    /// @brief Common registration path for both installer signatures.
+    EngineFeature &addInstaller(ConfiguredInstaller installer);
     void touch() {
         identity_ = std::make_shared<const int>(0);
     }
@@ -215,7 +254,7 @@ class EngineFeature final {
     std::vector<std::string> capabilities_;
     std::vector<std::string> requiredCapabilities_;
     std::vector<std::string> conflicts_;
-    std::vector<Installer> installers_;
+    std::vector<ConfiguredInstaller> installers_;
     std::vector<std::shared_ptr<const EngineFeature>> dependencies_;
     mutable std::shared_ptr<const int> identity_{std::make_shared<const int>(0)};
     std::optional<lexer::LexerRegistry> lexical_;
@@ -725,6 +764,14 @@ class EngineController final {
      * @return True if a feature with the name is installed.
      */
     bool hasFeature(const std::string &name) const;
+
+    /**
+     * @brief Gets the immutable definition captured during installation.
+     * @param name Installed feature identifier.
+     * @return An owning handle that remains valid after restore().
+     * @throws std::out_of_range if no such feature was installed.
+     */
+    [[nodiscard]] std::shared_ptr<const EngineFeature> feature(std::string_view name) const;
 
     /**
      * @brief Checks whether an installed feature provides a capability.

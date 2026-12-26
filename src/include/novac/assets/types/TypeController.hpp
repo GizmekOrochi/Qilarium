@@ -84,7 +84,7 @@ public:
         template <typename Representation, typename... Args>
         PrimitiveBuilder &representation(Args &&...args) {
             static_assert(std::is_base_of_v<PrimitiveRepresentation, Representation>, "Representation must derive from PrimitiveRepresentation");
-            type_.representation = std::make_shared<Representation>(std::forward<Args>(args)...);
+            type_.setRepresentation(std::make_shared<const Representation>(std::forward<Args>(args)...));
             return *this;
         }
 
@@ -97,7 +97,7 @@ public:
          */
         template <typename Extension, typename... Args>
         PrimitiveBuilder &extension(Args &&...args) {
-            type_.extensions.emplace<Extension>(std::forward<Args>(args)...);
+            type_.addExtension<Extension>(std::forward<Args>(args)...);
             return *this;
         }
 
@@ -111,7 +111,7 @@ public:
          */
         template <typename Capability, typename Implementation = Capability, typename... Args>
         PrimitiveBuilder &capability(Args &&...args) {
-            type_.capabilities.emplace<Capability, Implementation>(std::forward<Args>(args)...);
+            type_.addCapability<Capability, Implementation>(std::forward<Args>(args)...);
             return *this;
         }
 

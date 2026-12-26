@@ -13,7 +13,7 @@ namespace novac::assets::atomic::operations {
  * Evaluation short-circuits: the right operand is evaluated only when the left
  * operand is truthy.
  */
-class LogicalAndOperationAtomic final : public OperationFeature {
+class LogicalAndOperationAtomic final : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a logical AND operation.
@@ -45,8 +45,6 @@ public:
      */
     void install(AtomicController &controller) const override;
 
-private:
-    TokenPattern pattern_;
 };
 
 /**
@@ -58,7 +56,7 @@ private:
  * Evaluation short-circuits: the right operand is evaluated only when the left
  * operand is falsey.
  */
-class LogicalOrOperationAtomic final : public OperationFeature {
+class LogicalOrOperationAtomic final : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a logical OR operation.
@@ -90,8 +88,6 @@ public:
      */
     void install(AtomicController &controller) const override;
 
-private:
-    TokenPattern pattern_;
 };
 
 /**
@@ -100,7 +96,7 @@ private:
  * Logical NOT is a prefix unary operation that negates the runtime truthiness
  * of its operand and always produces a boolean value.
  */
-class LogicalNotOperationAtomic final : public OperationFeature {
+class LogicalNotOperationAtomic final : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a logical NOT operation.
@@ -133,8 +129,6 @@ public:
      */
     void install(AtomicController &controller) const override;
 
-private:
-    TokenPattern pattern_;
 };
 
 /**
@@ -147,7 +141,7 @@ private:
  * raises std::runtime_error instead of overflowing. If the operand is not an
  * integer, floating-point negation is attempted instead.
  */
-class NumericNegateOperationAtomic final : public OperationFeature {
+class NumericNegateOperationAtomic final : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a numeric negation operation.
@@ -180,8 +174,6 @@ public:
      */
     void install(AtomicController &controller) const override;
 
-private:
-    TokenPattern pattern_;
 };
 
 } // namespace novac::assets::atomic::operations

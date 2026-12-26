@@ -1,4 +1,5 @@
 #pragma once
+#include "novac/engine/foundation/Reflectable.hpp"
 
 #include <memory>
 #include <string>
@@ -72,7 +73,7 @@ struct EssentialInfo {
  *
  * Features may be installed by reference or owned by an EssentialsController.
  */
-class EssentialFeature {
+class EssentialFeature : public reflection::Reflectable {
 public:
     /**
      * @brief Virtual destructor.
@@ -98,6 +99,10 @@ public:
      * @param controller Controller receiving the feature registration.
      */
     virtual void install(EssentialsController &controller) const = 0;
+
+protected:
+    /// @brief Describes the properties available through get() and set().
+    void reflect(Properties &property) const override;
 };
 
 /**

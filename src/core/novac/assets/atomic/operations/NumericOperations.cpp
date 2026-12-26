@@ -4,6 +4,7 @@
 #include "novac/assets/atomic/operations/IntegerArithmetic.hpp"
 
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -51,7 +52,8 @@ std::string operatorKey(const OperationInfo &info) {
  * @param precedence Value supplied for `precedence`.
  */
 NumericBinaryOperationAtomic::NumericBinaryOperationAtomic(std::string id, std::string description, TokenPattern pattern, int precedence)
-    : id_{std::move(id)}, description_{std::move(description)}, pattern_{std::move(pattern)}, precedence_{precedence} {
+    : ConfigurableOperation(std::move(pattern), precedence, parser::Associativity::Left),
+      id_{std::move(id)}, description_{std::move(description)} {
     if (id_.empty()) {
         throw std::runtime_error("NumericBinaryOperationAtomic::NumericBinaryOperationAtomic: id cannot be empty");
     }
@@ -63,7 +65,7 @@ NumericBinaryOperationAtomic::NumericBinaryOperationAtomic(std::string id, std::
  * @return Value produced by the operation.
  */
 OperationInfo NumericBinaryOperationAtomic::info() const {
-    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, precedence_, parser::Associativity::Left, {"operation.numeric", "operation.binary"}, {"expression.atom"}
+    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.numeric", "operation.binary"}, {"expression.atom"}
     };
 }
 

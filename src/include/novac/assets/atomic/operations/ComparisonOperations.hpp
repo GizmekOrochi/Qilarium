@@ -19,7 +19,7 @@ namespace novac::assets::atomic::operations {
  *
  * Derived classes only define the concrete comparison semantics.
  */
-class NumericComparisonOperationAtomic : public OperationFeature {
+class NumericComparisonOperationAtomic : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a numeric comparison operation.
@@ -77,7 +77,6 @@ protected:
 private:
     std::string id_;
     std::string description_;
-    TokenPattern pattern_;
 };
 
 /**

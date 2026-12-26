@@ -33,7 +33,8 @@ std::string operatorKey(const OperationInfo &info) {
  * @param pattern Value supplied for `pattern`.
  */
 NumericComparisonOperationAtomic::NumericComparisonOperationAtomic(std::string id, std::string description, TokenPattern pattern)
-    : id_{std::move(id)}, description_{std::move(description)}, pattern_{std::move(pattern)} {
+    : ConfigurableOperation(std::move(pattern), 7, parser::Associativity::None),
+      id_{std::move(id)}, description_{std::move(description)} {
     if (id_.empty()) {
         throw std::runtime_error("NumericComparisonOperationAtomic::NumericComparisonOperationAtomic: id cannot be empty");
     }
@@ -45,7 +46,7 @@ NumericComparisonOperationAtomic::NumericComparisonOperationAtomic(std::string i
  * @return Value produced by the operation.
  */
 OperationInfo NumericComparisonOperationAtomic::info() const {
-    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, 7, parser::Associativity::None, {"operation.comparison", "operation.binary"}, {"expression.atom"}};
+    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.comparison", "operation.binary"}, {"expression.atom"}};
 }
 
 /**

@@ -73,4 +73,24 @@ void BooleanLiteralAtomic::install(AtomicController &controller) const {
     });
 }
 
+void BooleanLiteralAtomic::reflect(Properties &properties) const {
+    LiteralFeature::reflect(properties);
+    properties.bind<BooleanLiteralAtomic>("tokens", [](const auto &f) { return f.tokens_; },
+        [](auto &f, const auto &value) { f.setTokens(value); });
+}
+
+void BooleanLiteralAtomic::setTokens(BooleanLiteralTokens tokens) {
+    if (tokens.trueToken.empty() || tokens.falseToken.empty() || tokens.trueToken == tokens.falseToken)
+        throw std::invalid_argument("Boolean keywords must be nonempty and distinct");
+    tokens_ = std::move(tokens);
+}
+
+void BooleanLiteralAtomic::setPattern(const TokenPattern &pattern) {
+    if (pattern.mode != TokenPatternMode::Text || !pattern.keyword || !pattern.tokenKey.empty() ||
+        !pattern.suffix.empty() || !pattern.suffixPattern.empty())
+        throw std::invalid_argument("Boolean literals require a keyword");
+    setTokens({pattern.token, tokens_.falseToken});
+}
+
 } // namespace novac::assets::atomic::literals
+

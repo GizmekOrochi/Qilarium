@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+#include <unordered_set>
 
 namespace novac::assets::types::aggregate {
 namespace {
@@ -48,9 +49,41 @@ const CompositionCapability &requireComposition(const TypeDefinition &type, cons
  * @param id Value supplied for `id`.
  */
 StructType::StructType(TypeId id) : TypeDefinition{std::move(id)} {
-    capabilities.emplace<CompositionCapability, StructComposition>();
-    capabilities.emplace<LayoutCapability, NaturalStructLayout>();
-    capabilities.emplace<MemberCapability, NamedMemberAccess>();
+    addCapability<CompositionCapability, StructComposition>();
+    addCapability<LayoutCapability, NaturalStructLayout>();
+    addCapability<MemberCapability, NamedMemberAccess>();
+}
+
+void StructType::setFields(const std::vector<TypeComponent> &fields) {
+    checkWritable();
+    std::unordered_set<std::string_view> names;
+    names.reserve(fields.size());
+    for (const auto &field : fields) {
+        if (field.name.empty() || !field.type.valid())
+            throw std::invalid_argument("A struct field requires a name and a type");
+        if (!names.insert(field.name).second)
+            throw std::invalid_argument("Duplicate field '" + field.name + "'");
+    }
+    // A caller can keep a pointer into an rvalue vector. Copy its elements into
+    // private storage so such a pointer cannot mutate a frozen descriptor.
+    auto snapshot = fields;
+    fields_.swap(snapshot);
+}
+
+void StructType::validateFields(const TypeController &types) {
+    for (auto &field : fields_) {
+        auto resolved = types.canonical(field.type);
+        if (resolved != id && !types.isDeclared(resolved))
+            throw std::runtime_error("Unknown field type '" + field.type.name + "' for '" + field.name + "'");
+        if (resolved != field.type) {
+            checkWritable();
+            field.type = std::move(resolved);
+        }
+    }
+}
+
+void StructType::onFreeze() {
+    for (auto &field : fields_) field.extensions.freeze();
 }
 
 /**
@@ -129,6 +162,7 @@ StructBuilder::StructBuilder(TypeController &types, TypeId id) : types_{&types},
  * @return Value produced by the operation.
  */
 StructBuilder &StructBuilder::field(std::string name, TypeId type) {
+    if (type_.frozen()) throw std::logic_error("Cannot edit a frozen struct");
     if (name.empty())
         throw std::runtime_error("StructBuilder::field: field name cannot be empty");
     if (!type.valid())
@@ -147,13 +181,6 @@ StructBuilder &StructBuilder::field(std::string name, TypeId type) {
 registry::RegisterStatus StructBuilder::commit() {
     if (!types_)
         throw std::runtime_error("StructBuilder::commit: builder has no TypeController");
-
-    for (auto &field : type_.fields_) {
-        field.type = types_->canonical(std::move(field.type));
-        if (!(field.type == type_.id) && !types_->isDeclared(field.type))
-            throw std::runtime_error("StructBuilder::commit: field '" + field.name + "' references unknown type '" + field.type.name + "'");
-        field.extensions.freeze();
-    }
 
     return types_->registerType(std::make_unique<StructType>(std::move(type_)));
 }

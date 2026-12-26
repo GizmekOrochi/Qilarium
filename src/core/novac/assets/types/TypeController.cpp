@@ -1,4 +1,5 @@
 #include "novac/assets/types/TypeController.hpp"
+#include "novac/assets/types/aggregate/StructType.hpp"
 
 #include "novac/assets/atomic/LiteralFeature.hpp"
 #include "novac/assets/atomic/OperationFeature.hpp"
@@ -66,7 +67,7 @@ TypeController::PrimitiveBuilder::PrimitiveBuilder(TypeController &controller, T
  * @return Value produced by the operation.
  */
 TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::bits(size_t bits) {
-    type_.bits = bits;
+    type_.setBits(bits);
     return *this;
 }
 
@@ -77,7 +78,7 @@ TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::bits(size_t 
  * @return Value produced by the operation.
  */
 TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::alignmentBits(size_t alignmentBits) {
-    type_.alignmentBits = alignmentBits;
+    type_.setAlignmentBits(alignmentBits);
     return *this;
 }
 
@@ -101,7 +102,7 @@ TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::alignmentByt
  * @return Value produced by the operation.
  */
 TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::signedness(PrimitiveSignedness value) {
-    type_.signedness = value;
+    type_.setSignedness(value);
     return *this;
 }
 
@@ -222,6 +223,10 @@ registry::RegisterStatus TypeController::registerType(std::unique_ptr<TypeDefini
     if (!type)
         throw std::runtime_error("TypeController::registerType: type cannot be null");
     validateTypeDefinition(*type);
+    if (const auto *primitive = dynamic_cast<const PrimitiveType *>(type.get()))
+        validatePrimitive(*primitive);
+    if (auto *structure = dynamic_cast<aggregate::StructType *>(type.get()))
+        structure->validateFields(*this);
 
     const TypeId id{type->id};
     if (hasAlias(id))

@@ -10,6 +10,7 @@
 #include "novac/engine/foundation/Diagnostic.hpp"
 #include "novac/engine/foundation/Ids.hpp"
 #include "novac/engine/foundation/Metadata.hpp"
+#include "novac/engine/foundation/Reflectable.hpp"
 #include "novac/engine/foundation/registry/Registry.hpp"
 #include "novac/engine/foundation/registry/RegistryHelpers.hpp"
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "novac/engine/foundation/Reflectable.hpp"
 
 #include "novac/assets/atomic/AtomicPattern.hpp"
 #include "novac/engine/EngineController.hpp"
@@ -121,7 +122,7 @@ class AtomicController;
  * Implementations are installed through an AtomicController and are not owned
  * by the controller.
  */
-class OperationFeature {
+class OperationFeature : public reflection::Reflectable {
 public:
     /**
      * @brief Virtual destructor.
@@ -151,6 +152,47 @@ public:
      * @param controller Controller receiving the operation registration.
      */
     virtual void install(AtomicController &controller) const = 0;
+
+protected:
+    /// @brief Describes the properties available through get() and set().
+    void reflect(Properties &property) const override;
+
+    /// @brief Fixed features keep their token binding read-only.
+    virtual void setPattern(const TokenPattern &) {
+        throw std::logic_error("Read-only property 'pattern'");
+    }
+
+    /// @brief Fixed features keep their grouping policy read-only.
+    virtual void setAssociativity(parser::Associativity) {
+        throw std::logic_error("Read-only property 'associativity'");
+    }
+
+    /// @brief Override only when precedence is a configurable part of this feature.
+    virtual void setPrecedence(int) {
+        throw std::logic_error("Read-only property 'precedence'");
+    }
+};
+
+/**
+ * @brief Shared syntax for built-in operations whose parser bindings are configurable.
+ *
+ * The settings are consumed at installation. An installed parser owns its copy.
+ */
+class ConfigurableOperation : public OperationFeature {
+protected:
+    /// @brief Initializes a pattern, binding power and grouping policy.
+    ConfigurableOperation(TokenPattern pattern, int precedence, parser::Associativity associativity);
+    TokenPattern pattern_;
+    int precedence_;
+    parser::Associativity associativity_;
+
+private:
+    /// @brief Accepts token text or a parser key. Infix rules do not consume suffixes.
+    void setPattern(const TokenPattern &pattern) override;
+    /// @brief Rejects binding powers outside the parser's supported range.
+    void setPrecedence(int precedence) override;
+    /// @brief Changes grouping for binary operators only.
+    void setAssociativity(parser::Associativity value) override;
 };
 
 } // namespace novac::assets::atomic

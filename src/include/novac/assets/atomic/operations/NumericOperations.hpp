@@ -20,7 +20,7 @@ namespace novac::assets::atomic::operations {
  * Derived classes only need to create an independent evaluator defining the
  * actual arithmetic behavior.
  */
-class NumericBinaryOperationAtomic : public OperationFeature {
+class NumericBinaryOperationAtomic : public ConfigurableOperation {
 public:
     /**
      * @brief Creates a binary numeric operation.
@@ -83,8 +83,6 @@ protected:
 private:
     std::string id_;
     std::string description_;
-    TokenPattern pattern_;
-    int precedence_;
 };
 
 /**

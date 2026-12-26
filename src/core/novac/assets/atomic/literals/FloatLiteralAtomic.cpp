@@ -19,7 +19,7 @@ namespace novac::assets::atomic::literals {
  * @param pattern Value supplied for `pattern`.
  */
 FloatLiteralAtomic::FloatLiteralAtomic(std::string nodeKind, TokenPattern pattern)
-    : nodeKind_{std::move(nodeKind)}, pattern_{std::move(pattern)} {
+    : PatternLiteralFeature(std::move(pattern)), nodeKind_{std::move(nodeKind)} {
     if (nodeKind_.empty())
         throw std::runtime_error("FloatLiteralAtomic::FloatLiteralAtomic: node kind cannot be empty");
 }

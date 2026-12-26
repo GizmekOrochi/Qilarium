@@ -450,7 +450,7 @@ TEST(TypeController, DiagnosticExplainsInvalidArityAndUnknownOperand) {
 TEST(TypeController, CustomTypeFreezeHookCannotBypassBaseFreeze) {
     types::TypeController controller;
     auto custom = std::make_unique<FreezingType>(TypeId{"Frozen"});
-    custom->extensions.emplace<Marker>(Marker{12});
+    custom->addExtension<Marker>(Marker{12});
     controller.registerType(std::move(custom));
     const auto &stored = dynamic_cast<const FreezingType &>(controller.requireType(TypeId{"Frozen"}));
     CHECK(stored.hookCalled);

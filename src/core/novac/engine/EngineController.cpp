@@ -7,6 +7,11 @@
 
 namespace novac::controllers {
 namespace {
+/// @brief Shares validation between the native and reflected version setters.
+void validateVersion(std::string_view value) {
+    if (value.empty()) throw std::runtime_error("EngineFeature::version: version cannot be empty");
+}
+
 // Callback-driven nested installation may be useful for legacy extensions, but
 // the same feature may not reenter its own installer on the same engine.
 thread_local std::vector<std::pair<const EngineController *, std::string>> activeInstallers;
@@ -26,6 +31,27 @@ class InstallerScope {
 };
 } // namespace
 
+void EngineFeature::property(std::string name, std::any initial) {
+    // reflect() is final here and safe to call from a subclass constructor.
+    if (declares(name))
+        throw std::invalid_argument("Duplicate feature property '" + name + "'");
+    Reflectable::property(std::move(name), std::move(initial));
+}
+
+void EngineFeature::reflect(Properties &property) const {
+    // Registry keys and dependency lists are changed through their domain operations.
+    property.bind<EngineFeature>("name", [](const auto &f) -> const auto & { return f.name_; });
+    property.bind<EngineFeature>("version", [](const auto &f) -> const auto & { return f.version_; },
+        [](auto &f, const auto &v) {
+            validateVersion(v);
+            f.version_ = v;
+        });
+    property("description", &EngineFeature::description_);
+    property.bind<EngineFeature>("capabilities", [](const auto &f) -> const auto & { return f.capabilities_; });
+    property.bind<EngineFeature>("requiredCapabilities", [](const auto &f) -> const auto & { return f.requiredCapabilities_; });
+    property.bind<EngineFeature>("conflicts", [](const auto &f) -> const auto & { return f.conflicts_; });
+}
+
 EngineFeature::EngineFeature(std::string name)
     : name_{std::move(name)}, version_{"0.1.0"}, description_{}, capabilities_{}, requiredCapabilities_{},
       conflicts_{}, installers_{} {
@@ -35,9 +61,10 @@ EngineFeature::EngineFeature(std::string name)
 }
 
 EngineFeature::EngineFeature(const EngineFeature &other)
-    : name_(other.name_), version_(other.version_), description_(other.description_),
+    : Reflectable(other), name_(other.name_), version_(other.version_), description_(other.description_),
       capabilities_(other.capabilities_), requiredCapabilities_(other.requiredCapabilities_),
-      conflicts_(other.conflicts_), installers_(other.installers_), dependencies_(other.dependencies_),
+      conflicts_(other.conflicts_),
+      installers_(other.installers_), dependencies_(other.dependencies_),
       identity_(other.identity()), lexical_(other.lexical_), grammar_(other.grammar_),
       observedGrammar_(other.observedGrammar_), observedLexical_(other.observedLexical_) {
 }
@@ -53,6 +80,7 @@ EngineFeature &EngineFeature::operator=(const EngineFeature &other) {
     swap(capabilities_, copy.capabilities_);
     swap(requiredCapabilities_, copy.requiredCapabilities_);
     swap(conflicts_, copy.conflicts_);
+    swapProperties(copy);
     swap(installers_, copy.installers_);
     swap(dependencies_, copy.dependencies_);
     swap(identity_, copy.identity_);
@@ -78,20 +106,15 @@ std::shared_ptr<const int> EngineFeature::identity() const {
 }
 
 EngineFeature &EngineFeature::version(std::string value) {
-    if (value.empty()) {
-        throw std::runtime_error("EngineFeature::version: version cannot be empty");
-    }
-
+    validateVersion(value);
     touch();
     version_ = std::move(value);
-
     return *this;
 }
 
 EngineFeature &EngineFeature::description(std::string value) {
     touch();
     description_ = std::move(value);
-
     return *this;
 }
 
@@ -137,6 +160,14 @@ EngineFeature &EngineFeature::onInstall(Installer installer) {
         throw std::runtime_error("EngineFeature::onInstall: installer cannot be empty");
     }
 
+    return addInstaller([fn = std::move(installer)](EngineController &engine, const EngineFeature &) {
+        fn(engine);
+    });
+}
+
+EngineFeature &EngineFeature::addInstaller(ConfiguredInstaller installer) {
+    if (!installer)
+        throw std::runtime_error("EngineFeature::onInstall: installer cannot be empty");
     touch();
     installers_.push_back(std::move(installer));
 
@@ -177,8 +208,8 @@ void EngineFeature::install(EngineController &engine) const {
     // A native callback may retain an alias to this feature. Freeze its list
     // before invoking any callback so edits cannot invalidate the iteration.
     const auto installers = installers_;
-    for (const Installer &installer : installers)
-        installer(engine);
+    for (const auto &installer : installers)
+        installer(engine, *this);
 }
 
 EngineController::EngineController(EngineControllerOptions options)
@@ -580,7 +611,7 @@ void EngineController::installFeatures(const std::vector<EngineFeature> &roots) 
             }
             const auto installers = f.installers_;
             for (const auto &installer : installers)
-                installer(*this);
+                installer(*this, f);
             rememberFeature(f);
             active.erase(f.name());
             done.insert(f.name());
@@ -689,6 +720,14 @@ void EngineController::restore(const EngineController &snapshot) {
 bool EngineController::hasFeature(const std::string &name) const {
     return std::any_of(features_.begin(), features_.end(),
                        [&](const InstalledFeature &feature) { return feature.name == name; });
+}
+
+std::shared_ptr<const EngineFeature> EngineController::feature(std::string_view name) const {
+    const auto found = std::find_if(features_.begin(), features_.end(),
+                                    [name](const auto &f) { return f.name == name; });
+    if (found == features_.end())
+        throw std::out_of_range("Unknown installed feature '" + std::string(name) + "'");
+    return found->definition;
 }
 
 bool EngineController::hasCapability(const std::string &capability) const {

@@ -1,8 +1,10 @@
 #pragma once
+#include "novac/engine/foundation/Reflectable.hpp"
 
 #include "novac/assets/atomic/AtomicPattern.hpp"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace novac::assets::atomic {
@@ -76,7 +78,7 @@ struct LiteralInfo {
  * Implementations are installed through an AtomicController and are not owned
  * by the controller.
  */
-class LiteralFeature {
+class LiteralFeature : public reflection::Reflectable {
 public:
     /**
      * @brief Virtual destructor.
@@ -105,6 +107,32 @@ public:
      * @param controller Controller receiving the feature registration.
      */
     virtual void install(AtomicController &controller) const = 0;
+
+protected:
+    /// @brief Describes the properties available through get() and set().
+    void reflect(Properties &property) const override;
+
+    /// @brief Fixed features keep their token binding read-only.
+    virtual void setPattern(const TokenPattern &) {
+        throw std::logic_error("Read-only property 'pattern'");
+    }
+
+    /// @brief Override only when nodeKind is a configurable part of this feature.
+    virtual void setNodeKind(const std::string &) {
+        throw std::logic_error("Read-only property 'nodeKind'");
+    }
+};
+
+/// @brief Shared token and suffix binding for typed literals.
+class PatternLiteralFeature : public LiteralFeature {
+protected:
+    /// @brief Keeps the initial pattern for this literal.
+    explicit PatternLiteralFeature(TokenPattern pattern) : pattern_(std::move(pattern)) {}
+    TokenPattern pattern_;
+
+private:
+    /// @brief Validates the pattern, including a suffix expression, before replacement.
+    void setPattern(const TokenPattern &pattern) override;
 };
 
 } // namespace novac::assets::atomic

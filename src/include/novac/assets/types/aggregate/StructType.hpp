@@ -18,6 +18,16 @@ public:
      */
     explicit StructType(TypeId id);
 
+    /// @brief Copies field storage even for rvalues, preserving a frozen source.
+    StructType(const StructType &) = default;
+
+    /**
+     * @brief Replaces a draft's complete ordered composition after validation.
+     * @throws std::invalid_argument for empty names, invalid ids or duplicate names.
+     * @details Type references are resolved against the destination registry on commit.
+     */
+    void setFields(const std::vector<TypeComponent> &fields);
+
     /**
      * @brief Returns the value exposed by `fields`.
      *
@@ -25,8 +35,21 @@ public:
      */
     std::span<const TypeComponent> fields() const noexcept { return fields_; }
 
+protected:
+    /// @brief Field descriptions are returned by value, never as a mutable view.
+    void reflect(Properties &property) const override {
+        TypeDefinition::reflect(property);
+        property.bind<StructType>("fields", [](const auto &t) -> const auto & { return t.fields_; },
+            [](auto &t, const auto &fields) { t.setFields(fields); });
+    }
+
 private:
     friend class StructBuilder;
+    friend class novac::assets::types::TypeController;
+    /// @brief Resolves aliases and checks declared field types before publication.
+    void validateFields(const TypeController &types);
+    /// @brief Seals field metadata even if a draft is frozen outside a builder.
+    void onFreeze() override;
     std::vector<TypeComponent> fields_{};
 };
 
@@ -103,7 +126,7 @@ public:
      */
     template <typename Extension, typename... Args>
     StructBuilder &extension(Args &&...args) {
-        type_.extensions.emplace<Extension>(std::forward<Args>(args)...);
+        type_.addExtension<Extension>(std::forward<Args>(args)...);
         return *this;
     }
 
@@ -133,7 +156,7 @@ public:
      */
     template <typename Capability, typename Implementation = Capability, typename... Args>
     StructBuilder &capability(Args &&...args) {
-        type_.capabilities.emplace<Capability, Implementation>(std::forward<Args>(args)...);
+        type_.addCapability<Capability, Implementation>(std::forward<Args>(args)...);
         return *this;
     }
 
@@ -143,6 +166,8 @@ public:
      * @return Value produced by the operation.
      */
     const StructType &definition() const noexcept { return type_; }
+    /// @brief Provides editable draft access before commit.
+    StructType &definition() noexcept { return type_; }
     /**
      * @brief Performs the `commit` operation.
      *

@@ -9,6 +9,16 @@ namespace novac::assets::essentials {
  */
 EssentialFeature::~EssentialFeature() = default;
 
+void EssentialFeature::reflect(Properties &property) const {
+    property.bind<EssentialFeature>("id", [](const auto &f) { return f.info().id; });
+    property.bind<EssentialFeature>("version", [](const auto &f) { return f.info().version; });
+    property.bind<EssentialFeature>("description", [](const auto &f) { return f.info().description; });
+    property.bind<EssentialFeature>("nodeKinds", [](const auto &f) { return f.info().nodeKinds; });
+    property.bind<EssentialFeature>("traits", [](const auto &f) { return f.info().traits; });
+    property.bind<EssentialFeature>("capabilities", [](const auto &f) { return f.info().capabilities; });
+    property.bind<EssentialFeature>("requirements", [](const auto &f) { return f.info().requirements; });
+}
+
 /**
  * @brief Adds the supplied behavior through `merge`.
  *

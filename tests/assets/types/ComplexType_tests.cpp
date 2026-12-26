@@ -278,7 +278,7 @@ TEST(ComplexTypes, MemberLookupKeepsComponentMetadata) {
 TEST(ComplexTypes, CustomTypeCanProvideCompletelyCustomLayoutBehavior) {
     TypeController types;
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
-    weird->capabilities.emplace<LayoutCapability, WeirdLayout>();
+    weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
 
     LayoutController layouts{types};
@@ -330,7 +330,7 @@ TEST(ComplexTypes, PrimitiveCustomLayoutCannotChangeDeclaredBitSize) {
 TEST(ComplexTypes, CapabilitiesFreezeWithRegisteredType) {
     TypeController types;
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
-    weird->capabilities.emplace<LayoutCapability, WeirdLayout>();
+    weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
 
     const TypeDefinition &stored{types.requireType(TypeId{"weird"})};
@@ -413,7 +413,7 @@ TEST(ComplexTypes, NaturalStructLayoutConsumesCustomNestedLayouts) {
     types.definePrimitive("u8").bits(8).alignmentBytes(1).commit();
 
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
-    weird->capabilities.emplace<LayoutCapability, WeirdLayout>();
+    weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
 
     defineStruct(types, "Container")
@@ -448,7 +448,7 @@ TEST(ComplexTypes, LayoutResolutionCachesRepeatedNestedTypesPerComputation) {
     TypeController types;
     const auto calls{std::make_shared<std::size_t>(0)};
     auto counted{std::make_unique<WeirdType>(TypeId{"counted"})};
-    counted->capabilities.emplace<LayoutCapability, CountingLayout>(calls);
+    counted->addCapability<LayoutCapability, CountingLayout>(calls);
     types.registerType(std::move(counted));
 
     defineStruct(types, "Repeated")
@@ -577,7 +577,7 @@ TEST(ComplexTypes, StorageOperationSharesOneLayoutResolutionSession) {
     const auto calls{std::make_shared<std::size_t>(0)};
 
     auto counted{std::make_unique<WeirdType>(TypeId{"counted"})};
-    counted->capabilities.emplace<LayoutCapability, CountingLayout>(calls);
+    counted->addCapability<LayoutCapability, CountingLayout>(calls);
     types.registerType(std::move(counted));
 
     types.definePrimitive("querying2")

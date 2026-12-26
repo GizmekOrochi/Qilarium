@@ -16,7 +16,7 @@ namespace novac::assets::atomic::literals {
  * "value". The supplied TokenPattern controls parser matching and may
  * optionally require an exact suffix or a suffix matching a regular expression.
  */
-class IntegerLiteralAtomic final : public LiteralFeature {
+class IntegerLiteralAtomic final : public PatternLiteralFeature {
 public:
     /**
      * @brief Creates an integer literal feature.
@@ -59,8 +59,13 @@ public:
     void install(AtomicController &controller) const override;
 
 private:
+    /// @brief Changes the node produced on the next installation.
+    void setNodeKind(const std::string &name) override {
+        if (name.empty()) throw std::invalid_argument("Empty node kind");
+        nodeKind_ = name;
+    }
+
     std::string nodeKind_;
-    TokenPattern pattern_;
 };
 
 } // namespace novac::assets::atomic::literals
