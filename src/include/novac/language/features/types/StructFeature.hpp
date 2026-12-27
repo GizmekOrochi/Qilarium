@@ -1,10 +1,9 @@
-// Creates the Struct language contribution using engine and asset APIs.
+/// @file StructFeature.hpp
+/// @brief Publish a nominal structure with a computed field layout.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Struct language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature structFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

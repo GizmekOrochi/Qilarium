@@ -1,10 +1,9 @@
-// Creates the String language contribution using engine and asset APIs.
+/// @file StringFeature.hpp
+/// @brief Define the storage of a managed string handle.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the String language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature stringFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

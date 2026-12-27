@@ -1,10 +1,9 @@
-// Creates the Set language contribution using engine and asset APIs.
+/// @file SetFeature.hpp
+/// @brief Write a checked program cell or publish a changed descriptor.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Set language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature setFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

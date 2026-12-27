@@ -1,10 +1,9 @@
-// Creates the Boolean language contribution using engine and asset APIs.
+/// @file BooleanFeature.hpp
+/// @brief Define byte-sized boolean storage.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Boolean language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature booleanFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

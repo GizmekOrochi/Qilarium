@@ -1,10 +1,9 @@
-// Creates the IntegerLiteral language contribution using engine and asset APIs.
+/// @file IntegerLiteralFeature.hpp
+/// @brief Read a integer literal in the active expression domain.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the IntegerLiteral language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature integerLiteralFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

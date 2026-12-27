@@ -1,10 +1,9 @@
-// Creates the Constant language contribution using engine and asset APIs.
+/// @file ConstantFeature.hpp
+/// @brief Require initialization and protect the binding and its subobjects.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Constant language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature constantFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

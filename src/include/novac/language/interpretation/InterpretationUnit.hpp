@@ -1,4 +1,5 @@
-// Retains unparsed source ranges for contextual interpretation.
+/// @file InterpretationUnit.hpp
+/// @brief Retains unparsed source ranges for contextual interpretation.
 #pragma once
 #include <novac/engine/source/Source.hpp>
 #include <memory>

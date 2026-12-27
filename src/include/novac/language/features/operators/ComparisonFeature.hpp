@@ -1,10 +1,9 @@
-// Creates the Comparison language contribution using engine and asset APIs.
+/// @file ComparisonFeature.hpp
+/// @brief Install ordered and equality comparisons.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Comparison language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature comparisonFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

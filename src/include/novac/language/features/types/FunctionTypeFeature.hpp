@@ -1,10 +1,9 @@
-// Creates the FunctionType language contribution using engine and asset APIs.
+/// @file FunctionTypeFeature.hpp
+/// @brief Allow a function to be stored and called through a variable.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the FunctionType language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature functionTypeFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

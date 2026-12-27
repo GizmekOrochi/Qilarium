@@ -1,10 +1,9 @@
-// Creates the Continue language contribution using engine and asset APIs.
+/// @file ContinueFeature.hpp
+/// @brief Advance the nearest loop and run the for step if present.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Continue language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature continueFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

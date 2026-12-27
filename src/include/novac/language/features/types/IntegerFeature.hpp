@@ -1,10 +1,9 @@
-// Creates the Integer language contribution using engine and asset APIs.
+/// @file IntegerFeature.hpp
+/// @brief Define the signed integer layout, initially 32 bits.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Integer language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature integerFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

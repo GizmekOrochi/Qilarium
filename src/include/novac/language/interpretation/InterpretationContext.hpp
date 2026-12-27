@@ -1,4 +1,5 @@
-// Carries the active revision and execution state for an interpretation.
+/// @file InterpretationContext.hpp
+/// @brief Carries the active revision and execution state for an interpretation.
 #pragma once
 #include "InterpretationTree.hpp"
 #include "../versioning/VersionHistory.hpp"
@@ -11,11 +12,15 @@ namespace novac::language {
 class InterpretationContext {
 public:
     InterpretationContext(std::shared_ptr<VersionHistory> history, ProgramState& state, std::shared_ptr<const PreparedLanguage> pinned, runtime::RuntimeContext& runtime);
+    /// Return the selected successor revision.
     VersionId version() const noexcept;
     ProgramState& program() noexcept;
+    /// Return the immutable rules currently executing.
     const PreparedLanguage& pinned() const noexcept;
     VersionHistory& history() noexcept;
+    /// Return the runtime bound to the pinned registry.
     runtime::RuntimeContext& runtime() noexcept;
+    /// Set the next revision without rebinding the current runtime.
     void activate(VersionId version);
 private:
     friend class Interpreter;

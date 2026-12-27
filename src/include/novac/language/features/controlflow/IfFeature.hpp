@@ -1,10 +1,9 @@
-// Creates the If language contribution using engine and asset APIs.
+/// @file IfFeature.hpp
+/// @brief Select a deferred body and its optional alternative.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the If language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature ifFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

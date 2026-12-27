@@ -1,10 +1,9 @@
-// Creates the BooleanLiteral language contribution using engine and asset APIs.
+/// @file BooleanLiteralFeature.hpp
+/// @brief Read a boolean literal in the active expression domain.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the BooleanLiteral language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature booleanLiteralFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

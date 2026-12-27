@@ -1,10 +1,9 @@
-// Creates the Return language contribution using engine and asset APIs.
+/// @file ReturnFeature.hpp
+/// @brief Transfer a result to the enclosing function or source entry.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Return language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature returnFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

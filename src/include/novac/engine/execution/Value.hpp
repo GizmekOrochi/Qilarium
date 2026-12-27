@@ -5,6 +5,8 @@
 #pragma once
 
 #include <stdexcept>
+#include <cstdint>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -31,7 +33,7 @@ using Object = std::unordered_map<std::string, Value>;
 class Value {
 public:
     /// @brief Stockage public des valeurs. La première alternative représente @c void.
-    using Data = std::variant<std::monostate, int, double, bool, std::string, Array, Object>;
+    using Data = std::variant<std::monostate, int, double, bool, std::string, Array, Object, std::int64_t>;
 
     /// @brief Construit la valeur @c void.
     Value() noexcept = default;
@@ -49,6 +51,19 @@ public:
      */
     static Value integer(int value) noexcept { return Value{std::in_place, value}; }
 
+    /// Keep narrow values compatible with all existing integer handlers.
+    static Value integer64(std::int64_t value) noexcept {
+        if (value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max())
+            return integer(static_cast<int>(value));
+        return Value{std::in_place, value};
+    }
+    /// Read either integer representation without a narrowing conversion.
+    std::int64_t asInt64() const {
+        if (const auto* n = std::get_if<std::int64_t>(&data_)) return *n;
+        return asInt();
+    }
+    /// Non-owning access for language bindings. Invalidated by reassignment.
+    const Data& data() const noexcept { return data_; }
     /**
      * @brief Construit un flottant en double précision.
      * @param value Nombre à conserver, y compris une valeur non finie.
@@ -94,6 +109,7 @@ public:
      * @throws std::runtime_error Si la valeur n’est ni un entier ni un flottant.
      */
     double asFloat() const {
+        if (auto* n = std::get_if<std::int64_t>(&data_)) return static_cast<double>(*n);
         if (const auto *value = std::get_if<double>(&data_)) {
             return *value;
         }
@@ -122,6 +138,7 @@ public:
      *         Les collections, même vides, et les flottants NaN sont vrais.
      */
     bool truthy() const noexcept {
+        if (auto* n = std::get_if<std::int64_t>(&data_)) return *n != 0;
         if (const auto *value = std::get_if<bool>(&data_)) {
             return *value;
         }

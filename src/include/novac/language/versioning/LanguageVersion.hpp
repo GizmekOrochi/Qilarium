@@ -1,4 +1,5 @@
-// Identifies an immutable language revision and its delta.
+/// @file LanguageVersion.hpp
+/// @brief Identifies an immutable language revision and its delta.
 #pragma once
 #include "../definition/LanguageDefinition.hpp"
 #include <cstdint>

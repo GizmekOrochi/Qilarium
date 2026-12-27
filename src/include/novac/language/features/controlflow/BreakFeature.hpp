@@ -1,10 +1,9 @@
-// Creates the Break language contribution using engine and asset APIs.
+/// @file BreakFeature.hpp
+/// @brief Exit the nearest loop or switch in the current call.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Break language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature breakFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

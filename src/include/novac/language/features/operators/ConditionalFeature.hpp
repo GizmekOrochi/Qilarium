@@ -1,10 +1,9 @@
-// Creates the Conditional language contribution using engine and asset APIs.
+/// @file ConditionalFeature.hpp
+/// @brief Select one of two deferred expression branches.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Conditional language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature conditionalFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

@@ -1,10 +1,9 @@
-// Creates the Get language contribution using engine and asset APIs.
+/// @file GetFeature.hpp
+/// @brief List property names or read an individual property.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Get language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature getFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

@@ -1,10 +1,9 @@
-// Creates the Scope language contribution using engine and asset APIs.
+/// @file ScopeFeature.hpp
+/// @brief Install the expression domain, grouping and block delimiters.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Scope language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature scopeFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

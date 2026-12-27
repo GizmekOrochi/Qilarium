@@ -10,7 +10,7 @@ INCLUDES := -Isrc/include
 
 SRC := $(shell find src/core -name '*.cpp' | sort)
 OBJ := $(patsubst src/%.cpp,build/%.o,$(SRC))
-APP_OBJ := build/app/main.o build/app/legacy.o
+APP_OBJ := build/app/main.o
 TEST_SRC := $(shell find tests -name '*.cpp' | sort)
 TEST_OBJ := $(patsubst tests/%.cpp,build/tests/%.o,$(TEST_SRC))
 LIB := lib/libNovaC.a
@@ -18,9 +18,11 @@ LIB := lib/libNovaC.a
 .DEFAULT_GOAL := bin/novac
 .PHONY: test clean
 
-test: bin/tests bin/novac
-	./bin/tests
-	sh tests/cli.sh ./bin/novac
+export FILTER
+test: bin/novac $(if $(filter cli,$(FILTER)),,bin/tests)
+	sh tests/layout.sh
+	@if [ "$$FILTER" != cli ]; then ./bin/tests "$$FILTER"; fi
+	@if [ -z "$$FILTER" ] || [ "$$FILTER" = cli ]; then sh tests/cli/commands.sh ./bin/novac; fi
 
 clean:
 	rm -rf build lib bin
@@ -38,7 +40,7 @@ build/tests/%.o: tests/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -Itests -MMD -MP -c $< -o $@
 
-build/app/%.o: app/%.cpp
+build/%.o: %.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -MMD -MP -c $< -o $@
 

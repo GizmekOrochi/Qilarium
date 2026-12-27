@@ -1,10 +1,9 @@
-// Creates the Reflect language contribution using engine and asset APIs.
+/// @file ReflectFeature.hpp
+/// @brief Expose a non-owning reflection handle to a program binding.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Reflect language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature reflectFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

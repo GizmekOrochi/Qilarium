@@ -1,10 +1,9 @@
-// Creates the Function language contribution using engine and asset APIs.
+/// @file FunctionFeature.hpp
+/// @brief Preserve function bodies as source ranges for later interpretation.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Function language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature functionFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

@@ -1,10 +1,9 @@
-// Creates the Logical language contribution using engine and asset APIs.
+/// @file LogicalFeature.hpp
+/// @brief Register short-circuit boolean operations.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Logical language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature logicalFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

@@ -170,7 +170,7 @@ bool AddressRange::contains(const AddressRange &other) const {
  * @return Value produced by the operation.
  */
 bool AddressRange::overlaps(const AddressRange &other) const {
-    if (!(other.begin.space == begin.space))
+    if (empty() || other.empty() || !(other.begin.space == begin.space))
         return false;
     return begin.bitOffset < other.endBitOffset() && other.begin.bitOffset < endBitOffset();
 }

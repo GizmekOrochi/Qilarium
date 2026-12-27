@@ -1,10 +1,9 @@
-// Creates the FeatureDefinition language contribution using engine and asset APIs.
+/// @file FeatureDefinitionFeature.hpp
+/// @brief Create, replace or remove a language contribution.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the FeatureDefinition language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature featureDefinitionFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

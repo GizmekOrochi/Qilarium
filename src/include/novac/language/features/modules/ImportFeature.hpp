@@ -1,10 +1,9 @@
-// Creates the Import language contribution using engine and asset APIs.
+/// @file ImportFeature.hpp
+/// @brief Resolve a module and bind its explicit exports once per scope.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Import language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature importFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

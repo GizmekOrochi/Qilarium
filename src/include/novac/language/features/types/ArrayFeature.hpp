@@ -1,10 +1,9 @@
-// Creates the Array language contribution using engine and asset APIs.
+/// @file ArrayFeature.hpp
+/// @brief Enable homogeneous arrays with checked element access.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Array language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature arrayFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

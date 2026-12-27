@@ -1,4 +1,5 @@
-// Describes a language contribution using the existing engine feature identity.
+/// @file Feature.hpp
+/// @brief Describes a language contribution using the existing engine feature identity.
 #pragma once
 #include <novac/engine/EngineController.hpp>
 #include <functional>

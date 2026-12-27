@@ -1,4 +1,5 @@
-// Owns installed rules for a pinned language revision.
+/// @file PreparedLanguage.hpp
+/// @brief Owns installed rules for a pinned language revision.
 #pragma once
 #include "BuildContext.hpp"
 #include "../versioning/LanguageVersion.hpp"
@@ -10,6 +11,8 @@ public:
     const BuildContext& rules() const noexcept;
 private:
     VersionId version_;
-    std::unique_ptr<BuildContext> rules_;
+    std::shared_ptr<const BuildContext> rules_;
+    friend class VersionHistory;
+    PreparedLanguage(VersionId id, const PreparedLanguage& source) : version_(id), rules_(source.rules_) {}
 };
 }

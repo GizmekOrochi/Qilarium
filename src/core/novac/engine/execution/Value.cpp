@@ -27,6 +27,8 @@ void Value::appendTo(std::string &output) const {
         char digits[std::numeric_limits<int>::digits10 + 2];
         const auto end = std::to_chars(digits, digits + sizeof digits, *number).ptr;
         output.append(digits, end);
+    } else if (const auto *wide = std::get_if<std::int64_t>(&data_)) {
+        output += std::to_string(*wide);
     } else if (const auto *decimal = std::get_if<double>(&data_)) {
         output += std::to_string(*decimal);
     } else if (const auto *flag = std::get_if<bool>(&data_)) {

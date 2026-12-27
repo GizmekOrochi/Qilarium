@@ -1,10 +1,9 @@
-// Creates the Enum language contribution using engine and asset APIs.
+/// @file EnumFeature.hpp
+/// @brief Bind enumeration constants using the active integer layout.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Enum language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature enumFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

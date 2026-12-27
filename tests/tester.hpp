@@ -32,6 +32,7 @@ struct TestCase {
     std::string suite;
     std::string name;
     void (*function)();
+    std::string file;
 };
 
 inline std::vector<TestCase>& registry() {
@@ -40,8 +41,8 @@ inline std::vector<TestCase>& registry() {
 }
 
 struct Registrar {
-    Registrar(const char* suite, const char* name, void (*function)()) {
-        registry().push_back({suite, name, function});
+    Registrar(const char* suite, const char* name, void (*function)(), const char* file) {
+        registry().push_back({suite, name, function, file});
     }
 };
 
@@ -93,8 +94,19 @@ inline void fail_near(const A& actual, const B& expected, double eps, const char
     throw Failure{oss.str()};
 }
 
-inline int run_all_tests() {
-    auto& tests = registry();
+inline int run_all_tests(std::string_view filter = {}, bool list = false) {
+    std::vector<TestCase> tests;
+    for (const auto& test : registry())
+        if (test.file.find(filter) != std::string::npos || full_name(test).find(filter) != std::string::npos)
+            tests.push_back(test);
+    if (tests.empty()) {
+        std::cerr << "No tests matching '" << filter << "'\n";
+        return 2;
+    }
+    if (list) {
+        for (const auto& test : tests) std::cout << test.file << "  " << full_name(test) << '\n';
+        return 0;
+    }
 
     std::vector<std::string> failed_tests;
     int passed = 0;
@@ -155,7 +167,7 @@ inline int run_all_tests() {
 #define TEST(SUITE, NAME)                                                        \
     static void tester_test_##SUITE##_##NAME();                                  \
     static ::tester::Registrar tester_registrar_##SUITE##_##NAME(                \
-        #SUITE, #NAME, &tester_test_##SUITE##_##NAME                             \
+        #SUITE, #NAME, &tester_test_##SUITE##_##NAME, __FILE__                   \
     );                                                                           \
     static void tester_test_##SUITE##_##NAME()
 

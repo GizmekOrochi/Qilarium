@@ -1,10 +1,9 @@
-// Creates the Address language contribution using engine and asset APIs.
+/// @file AddressFeature.hpp
+/// @brief Register unary address-of and checked pointer dereferencing.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Address language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature addressFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

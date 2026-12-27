@@ -1,10 +1,9 @@
-// Creates the ConversionDefinition language contribution using engine and asset APIs.
+/// @file ConversionDefinitionFeature.hpp
+/// @brief Register a direct conversion between two type revisions.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the ConversionDefinition language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature conversionDefinitionFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

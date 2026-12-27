@@ -1,10 +1,9 @@
-// Creates the Increment language contribution using engine and asset APIs.
+/// @file IncrementFeature.hpp
+/// @brief Install prefix and postfix increment and decrement.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Increment language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature incrementFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

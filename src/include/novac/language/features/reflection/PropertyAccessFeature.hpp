@@ -1,10 +1,9 @@
-// Creates the PropertyAccess language contribution using engine and asset APIs.
+/// @file PropertyAccessFeature.hpp
+/// @brief Access reflected values with member syntax.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the PropertyAccess language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature propertyAccessFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

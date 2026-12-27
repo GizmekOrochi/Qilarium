@@ -1,10 +1,9 @@
-// Creates the Switch language contribution using engine and asset APIs.
+/// @file SwitchFeature.hpp
+/// @brief Read a switch literal in the active expression domain.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Switch language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature switchFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

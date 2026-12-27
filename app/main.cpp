@@ -1,635 +1,289 @@
-#include "legacy.hpp"
+/// @file main.cpp
+/// @brief NovaC's command line. All UI, option handling and process status live here.
 #include <NovaC.hpp>
-
+#include <novac/language/interpretation/Inspection.hpp>
 #include <algorithm>
-#include <any>
-#include <cctype>
-#include <charconv>
-#include <chrono>
-#include <cstddef>
-#include <exception>
+#include <array>
+#include <filesystem>
 #include <fstream>
-#include <functional>
+#include <iomanip>
 #include <iostream>
 #include <iterator>
-#include <limits>
 #include <map>
-#include <optional>
-#include <stdexcept>
-#include <string>
+#include <memory>
+#include <sstream>
 #include <string_view>
-#include <system_error>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 
-// Generic syntax demonstrations
-namespace generic_demo {
-
-using Engine = novac::controllers::EngineController;
-using novac::controllers::EngineControllerOptions;
-using novac::controllers::EngineFeature;
-using novac::controllers::PreprocessMode;
-using novac::ids::TokenKind;
-using novac::lexer::Lexer;
-using novac::lexer::LexerDefaults;
-using novac::lexer::LexerRegistry;
-using novac::lexer::ModeTransition;
-using novac::lexer::SelectionPolicy;
-using novac::lexer::TokenRuleMatch;
-using novac::parser::Associativity;
-using novac::parser::Captures;
-using novac::parser::GrammarSymbol;
-using novac::parser::Parser;
-using novac::parser::ParserContext;
-using novac::parser::ParserRegistry;
-using novac::parser::Production;
-using novac::token::Token;
 
 namespace {
+namespace fs = std::filesystem;
+using namespace novac::language;
+using novac::source::Source;
+using View = std::string_view;
 
-// Keep demo checks enabled in release builds as well.
-void require(bool condition, std::string_view message) {
-    if (!condition)
-        throw std::runtime_error(std::string(message));
-}
-
-LexerRegistry emptyLexer() {
-    return LexerRegistry{
-        novac::registry::DuplicatePolicy::Error,
-        LexerDefaults::Empty,
-        SelectionPolicy::LongestMatch
-    };
-}
-
-EngineControllerOptions engineOptions(std::string domain) {
-    return {
-        .duplicatePolicy = novac::registry::DuplicatePolicy::Error,
-        .startDomain = std::move(domain),
-        .lexerDefaults = LexerDefaults::Empty,
-        .selectionPolicy = SelectionPolicy::LongestMatch,
-        .preprocessMode = PreprocessMode::Disabled
-    };
-}
-
-// Lexical rules, fragments, custom recognizers and modes.
-void lexicalDemo() {
-    auto rules{emptyLexer()};
-
-    rules.pattern("LETTER", "[a-z]");
-    rules.regex("name", TokenKind{"NAME"}, "{LETTER}+");
-    rules.literal("keyword", TokenKind{"IF"}, "if", 1);
-    rules.skipRegex("spaces", "[ \\t\\n]+");
-
-    rules.recognize("hex", TokenKind{"HEX"}, [](std::string_view input) -> std::optional<TokenRuleMatch> {
-        if (!input.starts_with("0x"))
-            return std::nullopt;
-
-        std::size_t length{2};
-        while (length < input.size() && std::isxdigit(static_cast<unsigned char>(input[length])))
-            ++length;
-
-        if (length == 2)
-            return std::nullopt;
-
-        return TokenRuleMatch{length};
-    });
-
-    // Quotes change lexical mode without emitting tokens.
-    rules.mode("STRING");
-    rules.skipLiteral("open", "\"");
-    rules.setMode("open", "DEFAULT", ModeTransition::Push, "STRING");
-    rules.regex("content", TokenKind{"TEXT"}, "[^\"]+");
-    rules.setMode("content", "STRING");
-    rules.skipLiteral("close", "\"");
-    rules.setMode("close", "STRING", ModeTransition::Pop);
-    const auto tokens{Lexer{rules}.tokenize("if name 0x2a \"hello\"")};
-    require(tokens.size() == 5 && tokens[0].tag == "IF" && tokens[3].rawText == "hello",
-            "Unexpected lexical demo result");
-    std::cout << "A: ";
-    for (const auto& token : tokens) {
-        if (token.kind != novac::token::Kind::End)
-            std::cout << token.tag << '=' << token.rawText << ' ';
-    }
-    std::cout << '\n';
-}
-// Calculator features contribute to the same expression domain.
-EngineFeature numbersFeature() {
-    EngineFeature feature{"Numbers"};
-    feature.lexicalContributions().regex("integer", TokenKind{"N"}, "[0-9]+");
-
-    auto& grammar{feature.grammarContributions()};
-    grammar.domain<int>("expression");
-    grammar.terminals.insert("N");
-    grammar.productions.push_back({
-        .id = "integer",
-        .domain = "expression",
-        .symbols = {GrammarSymbol::terminal("N", "number")},
-        .action = [](const Captures& captures) {
-            return std::stoi(std::any_cast<const Token&>(captures.at("number")).text);
-        }
-    });
-    return feature;
-}
-
-EngineFeature operationFeature(const EngineFeature& numbers, std::string name, std::string symbol, int precedence, std::function<int(int, int)> operation) {
-    EngineFeature feature{name};
-    feature.include(numbers);
-    feature.lexicalContributions().literal(name, TokenKind{name}, symbol);
-
-    auto& grammar{feature.grammarContributions()};
-    grammar.terminals.insert(name);
-    grammar.productions.push_back({
-        .id = name,
-        .domain = "expression",
-        .symbols = {
-            GrammarSymbol::nonterminal("expression", "left"),
-            GrammarSymbol::terminal(name),
-            GrammarSymbol::nonterminal("expression", "right")
-        },
-        .action = [operation = std::move(operation)](const Captures& captures) {
-            return operation(std::any_cast<int>(captures.at("left")), std::any_cast<int>(captures.at("right")));
-        },
-        .op = Production::Operator::Infix,
-        .precedence = precedence,
-        .associativity = Associativity::Left
-    });
-    return feature;
-}
-
-EngineFeature groupingFeature() {
-    EngineFeature feature{"Syntax"};
-    auto& lexer{feature.lexicalContributions()};
-    lexer.skipRegex("space", "[ \\n\\t]+");
-    lexer.literal("left", TokenKind{"LP"}, "(");
-    lexer.literal("right", TokenKind{"RP"}, ")");
-
-    auto& grammar{feature.grammarContributions()};
-    grammar.terminals = {"LP", "RP"};
-    grammar.productions.push_back({
-        .id = "group",
-        .domain = "expression",
-        .symbols = {
-            GrammarSymbol::terminal("LP"),
-            GrammarSymbol::nonterminal("expression", "inner"),
-            GrammarSymbol::terminal("RP")
-        },
-        .action = [](const Captures& captures) {
-            return captures.at("inner");
-        }
-    });
-    return feature;
-}
-
-void calculatorAndFeatures() {
-    const auto numbers{numbersFeature()};
-    const auto addition{operationFeature(numbers, "ADD", "+", 10, std::plus<int>{})};
-    const auto multiplication{operationFeature(numbers, "MUL", "*", 20, std::multiplies<int>{})};
-    const auto grouping{groupingFeature()};
-
-    Engine calculator{engineOptions("expression")};
-    calculator.installFeatures({addition, multiplication, grouping});
-    const int result{calculator.parseAs<int>("2 + 10 * 4")};
-    require(calculator.hasFeature("Numbers"), "Missing shared Numbers dependency");
-    require(result == 42 && calculator.parseAs<int>("(2 + 10) * 4") == 48, "Incorrect calculator precedence");
-    std::cout << "B: " << result << '\n';
-
-    // Shared dependencies must work across separate installations.
-    Engine progressive{engineOptions("expression")};
-    progressive.installFeatures({numbers});
-    progressive.installFeatures({addition});
-    progressive.installFeatures({multiplication});
-    progressive.installFeatures({grouping});
-    require(progressive.parseAs<int>("(2 + 10) * 4") == 48,
-            "Progressive feature installation failed");
-
-    // Change the spelling while preserving the inherited token category.
-    auto wordAddition{addition.derived("WordAddition")};
-    auto& lexer{wordAddition.lexicalContributions()};
-    auto replacement{lexer.tokenRules().front()};
-    replacement.expression = "plus";
-    lexer.replaceRule("ADD", replacement);
-
-    Engine wordCalculator{engineOptions("expression")};
-    wordCalculator.installFeatures({wordAddition, multiplication, grouping});
-    require(wordCalculator.parseAs<int>("2 plus 10 * 4") == 42 && calculator.parseAs<int>("2 + 10 * 4") == 42, "Derived feature changed its parent");
-
-    EngineFeature invalid{"Invalid"};
-    invalid.lexicalContributions().regex("bad", TokenKind{"BAD"}, "x*");
-    bool rejected{false};
-    try {
-        wordCalculator.installFeatures({invalid});
-    } catch (const std::exception&) {
-        rejected = true;
-    }
-    require(rejected && !wordCalculator.hasFeature("Invalid") && wordCalculator.diagnostics().hasErrors(),
-            "Invalid feature installation was not rolled back");
-    require(wordCalculator.parseAs<int>("2 plus 10 * 4") == 42,
-            "Rollback damaged existing features");
-    std::cout << "E: feature diamond, inherited token category, independent engines and rollback OK\n";
-}
-
-// A parser can return a collection directly instead of an AST.
-void dataDemo() {
-    auto lexer{emptyLexer()};
-    lexer.regex("number", TokenKind{"N"}, "[0-9]+");
-    lexer.skipRegex("separators", "[ ,\\n]+");
-
-    ParserRegistry parser;
-    parser.rule<int>("integer", TokenKind{"N"}, [](ParserContext& context) {
-        return std::stoi(context.advance().text);
-    });
-    parser.fallback<std::vector<int>>("row", [](ParserContext& context) {
-        std::vector<int> row;
-        while (!context.end())
-            row.push_back(context.parseAs<int>("integer"));
-        return row;
-    });
-
-    const auto row{Parser{parser, "row"}.parseAs<std::vector<int>>(Lexer{lexer}.tokenize("10,20,30"))};
-    require(row == std::vector<int>{10, 20, 30}, "Unexpected data parser result");
-    std::cout << "C: " << row.size() << " integers, last=" << row.back() << '\n';
-}
-
-// AST-free guest language. The parser builds owned closures; execution uses
-// an independent integer environment with one global scope.
-namespace guest {
-
-using State = std::unordered_map<std::string, int>;
-using Expression = std::function<int(State&)>;
-using Statement = std::function<void(State&)>;
-using novac::diagnostics::SourceSpan;
-
-[[noreturn]] void fail(const SourceSpan& span, std::string code, std::string message) {
-    throw novac::diagnostics::DiagnosticException({
-        novac::diagnostics::DiagnosticSeverity::Error, std::move(message), span, std::move(code)
-    });
-}
-
-// Keep the name and location alive after parsing. Look up the variable only
-// when the expression or assignment actually executes.
-struct Variable {
-    std::string name;
-    SourceSpan span;
-
-    explicit Variable(const Token& token) : name{token.text}, span{token.span} {}
-
-    int& lookup(State& state) const {
-        const auto it = state.find(name);
-        if (it == state.end())
-            fail(span, "guest.unknown-variable", "Unknown variable '" + name + "'");
-        return it->second;
-    }
+enum class Mode { Run, Eval, Check, Tokens, Ast, Trace, Repl, Version, Help };
+struct Command {
+    Mode mode;
+    View name, alias, operand, description;
 };
 
-int checkedAdd(int left, int right, const SourceSpan& span) {
-    if ((right > 0 && left > std::numeric_limits<int>::max() - right) ||
-        (right < 0 && left < std::numeric_limits<int>::min() - right))
-        fail(span, "guest.integer-overflow", "Integer overflow in addition");
-    return left + right;
+/// One table drives help, aliases and arity validation.
+constexpr Command commands[] = {
+    {Mode::Run, "run", "--language", "FILE", "Execute NovaC (also the default for a file)"},
+    {Mode::Eval, "eval", "--eval", "CODE", "Evaluate inline code and display its result (-e)"},
+    {Mode::Check, "check", "", "FILE", "Check static syntax without running the program"},
+    {Mode::Tokens, "tokens", "", "FILE", "List V0 tokens with line and column"},
+    {Mode::Ast, "ast", "", "FILE", "Show the static syntax tree and deferred regions"},
+    {Mode::Trace, "trace", "", "FILE", "Execute and trace units and language revisions to stderr"},
+    {Mode::Repl, "repl", "", "", "Open an interactive session"},
+    {Mode::Version, "--version", "-v", "", "Print the project version"},
+    {Mode::Help, "--help", "-h", "", "Show this help"},
+};
+
+void help(std::ostream& out) {
+    out << "NovaC " << novac::Version << "\n\nUsage: novac FILE | novac COMMAND [ARG]\n\n";
+    for (auto& command : commands) {
+        std::string usage(command.name);
+        if (!command.alias.empty()) usage += ", " + std::string(command.alias);
+        if (!command.operand.empty()) usage += " " + std::string(command.operand);
+        out << "  " << std::left << std::setw(26) << usage << command.description << '\n';
+    }
+    out << "\nUse - for stdin or -- FILE for a filename starting with a dash.\n"
+           "Exit codes: 0 success, 1 input or language error, 2 usage, 3 incomplete check.\n"
+           "Examples:\n  novac main.nc\n  novac -e '6 * 7'\n  novac trace main.nc\n";
 }
 
-Statement sequence(std::vector<Statement> statements) {
-    return [statements = std::move(statements)](State& state) {
-        for (const auto& statement : statements)
-            statement(state);
-    };
+struct UsageError : std::invalid_argument { using std::invalid_argument::invalid_argument; };
+struct Invocation { Mode mode; std::string argument{}; };
+Invocation parse(int count, char** args) {
+    if (count == 1) return {Mode::Help};
+    View name(args[1]);
+    if (name == "help") name = "--help";
+    if (name == "-e") name = "eval";
+    if (name == "--" && count == 3) return {Mode::Run, args[2]};
+    for (auto& command : commands) {
+        if (name != command.name && (command.alias.empty() || name != command.alias)) continue;
+        int offset = count >= 3 && View(args[2]) == "--" && !command.operand.empty() ? 3 : 2;
+        if (count != offset + static_cast<int>(!command.operand.empty()))
+            throw UsageError("usage: novac " + std::string(command.name) + " " + std::string(command.operand));
+        return {command.mode, command.operand.empty() ? "" : args[offset]};
+    }
+    if (name.starts_with('-') && name != "-") throw UsageError("unknown option " + std::string(name));
+    if (count != 2 || name.empty()) throw UsageError("expected one file or a command");
+    return {Mode::Run, args[1]};
 }
 
-LexerRegistry makeLexer() {
-    auto lexer{emptyLexer()};
-    lexer.literal("set", TokenKind{"SET"}, "set");
-    lexer.literal("while", TokenKind{"WHILE"}, "while");
-    lexer.literal("if", TokenKind{"IF"}, "if");
-    lexer.literal("else", TokenKind{"ELSE"}, "else");
-
-    lexer.literal("lt", TokenKind{"LT"}, "<");
-    lexer.literal("plus", TokenKind{"PLUS"}, "+");
-    lexer.literal("assign", TokenKind{"ASSIGN"}, "=");
-    lexer.literal("left-brace", TokenKind{"LB"}, "{");
-    lexer.literal("right-brace", TokenKind{"RB"}, "}");
-    lexer.literal("left-paren", TokenKind{"LP"}, "(");
-    lexer.literal("right-paren", TokenKind{"RP"}, ")");
-    lexer.literal("semicolon", TokenKind{"SEMI"}, ";");
-
-    lexer.regex("id", TokenKind{"ID"}, "[a-z][a-z0-9_]*");
-    lexer.regex("num", TokenKind{"N"}, "[0-9]+");
-
-    lexer.skipRegex("ws", "[ \\t\\r\\n]+");
-    lexer.skipRegex("line-comment", "//[^\\r\\n]*");
-
-    return lexer;
+Source readFile(const fs::path& path) {
+    if (!fs::is_regular_file(path)) throw std::runtime_error("cannot open file " + path.string());
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw std::runtime_error("cannot read file " + path.string());
+    std::string text{std::istreambuf_iterator<char>(in), {}};
+    if (in.bad()) throw std::runtime_error("read failed for " + path.string());
+    return {fs::canonical(path).string(), path.string(), std::move(text)};
 }
 
-void installExpressions(ParserRegistry& parser) {
-    parser.prefix<Expression>("expr", TokenKind{"N"}, [](ParserContext& context) {
-        const auto& token = context.advance();
-        const auto* end = token.text.data() + token.text.size();
-        int number{};
-        const auto [pos, error] = std::from_chars(token.text.data(), end, number);
-        if (error != std::errc{} || pos != end)
-            fail(token.span, "guest.integer-literal", "Integer literal is out of range");
-        return Expression{[number](State&) { return number; }};
-    });
+Source readSource(const std::string& path) {
+    if (path != "-") return readFile(path);
+    return {"<stdin>", "<stdin>", std::string(std::istreambuf_iterator<char>(std::cin), {})};
+}
 
-    parser.prefix<Expression>("expr", TokenKind{"ID"}, [](ParserContext& context) {
-        return Expression{[variable = Variable{context.advance()}](State& state) {
-            return variable.lookup(state);
-        }};
-    });
-
-    parser.prefix<Expression>("expr", TokenKind{"LP"}, [](ParserContext& context) {
-        context.advance();
-        auto expression{context.parseAs<Expression>("expr")};
-        context.consumeKind(TokenKind{"RP"});
-        return expression;
-    });
-
-    parser.infix<Expression>("expr", TokenKind{"LT"}, 5, Associativity::None,
-        [](ParserContext&, Expression left, const Token&, Expression right) {
-            return Expression{[left = std::move(left), right = std::move(right)](State& state) {
-                const int a{left(state)};
-                const int b{right(state)};
-                return static_cast<int>(a < b);
-            }};
+/// Only file execution gets an import resolver. Resolve symlinks before the root check.
+LanguageDefinition withImports(const Source& entry) {
+    if (entry.id.starts_with('<')) return standardLanguage();
+    auto root = fs::path(entry.id).parent_path();
+    auto files = std::make_shared<novac::controllers::EngineFeature>("cli.modules");
+    files->onInstall([root](novac::controllers::EngineController& engine) {
+        engine.sources().resolver("local", [root](const novac::source::SourceRequest& request) {
+            auto from = fs::path(request.importer).parent_path();
+            auto file = fs::canonical((from.empty() ? root : from) / request.specifier);
+            auto relative = file.lexically_relative(root);
+            if (relative.empty() || *relative.begin() == "..")
+                throw std::runtime_error("import outside program directory");
+            return readFile(file);
         });
-
-    parser.infix<Expression>("expr", TokenKind{"PLUS"}, 10, Associativity::Left,
-        [](ParserContext&, Expression left, const Token& op, Expression right) {
-            return Expression{[left = std::move(left), right = std::move(right), span = op.span](State& state) {
-                const int a{left(state)};
-                const int b{right(state)};
-                return checkedAdd(a, b, span);
-            }};
-        });
+    });
+    auto features = standardLanguage().features();
+    features.emplace(files->name(), Feature{files, {}, {}});
+    return LanguageDefinition(std::move(features));
 }
 
-void installVariables(ParserRegistry& parser) {
-    parser.rule<Statement>("statement", TokenKind{"SET"}, [](ParserContext& context) {
-        context.advance();
-        Variable variable{context.consumeKind(TokenKind{"ID"})};
-        context.consumeKind(TokenKind{"ASSIGN"});
-        auto value{context.parseAs<Expression>("expr")};
-        context.consumeKind(TokenKind{"SEMI"});
-
-        return Statement{[variable = std::move(variable), value = std::move(value)](State& state) {
-            const int initial{value(state)};
-            if (!state.emplace(variable.name, initial).second)
-                fail(variable.span, "guest.duplicate-variable", "Variable already declared: '" + variable.name + "'");
-        }};
-    });
-
-    parser.rule<Statement>("statement", TokenKind{"ID"}, [](ParserContext& context) {
-        Variable variable{context.advance()};
-        context.consumeKind(TokenKind{"ASSIGN"});
-        auto value{context.parseAs<Expression>("expr")};
-        context.consumeKind(TokenKind{"SEMI"});
-
-        return Statement{[variable = std::move(variable), value = std::move(value)](State& state) {
-            variable.lookup(state) = value(state);
-        }};
-    });
-}
-
-Expression parseCondition(ParserContext& context) {
-    context.consumeKind(TokenKind{"LP"});
-    auto condition{context.parseAs<Expression>("expr")};
-    context.consumeKind(TokenKind{"RP"});
-    return condition;
-}
-
-void installControlFlow(ParserRegistry& parser) {
-    parser.rule<Statement>("statement", TokenKind{"WHILE"}, [](ParserContext& context) {
-        context.advance();
-        auto condition{parseCondition(context)};
-        auto body{context.parseAs<Statement>("block")};
-
-        // Re-evaluate the condition for each iteration.
-        return Statement{[condition = std::move(condition), body = std::move(body)](State& state) {
-            while (condition(state))
-                body(state);
-        }};
-    });
-
-    parser.rule<Statement>("statement", TokenKind{"IF"}, [](ParserContext& context) {
-        context.advance();
-        auto condition{parseCondition(context)};
-        auto thenBranch{context.parseAs<Statement>("block")};
-        Statement elseBranch{[](State&) {}};
-
-        if (context.checkKind(TokenKind{"ELSE"})) {
-            context.advance();
-            elseBranch = context.parseAs<Statement>("block");
+std::string escaped(View text) {
+    std::ostringstream result;
+    result << '"';
+    for (unsigned char ch : text) {
+        switch (ch) {
+        case '\n': result << "\\n"; break;
+        case '\r': result << "\\r"; break;
+        case '\t': result << "\\t"; break;
+        case '"': case '\\': result << '\\' << ch; break;
+        default:
+            if (ch < 32 || ch == 127)
+                result << "\\x" << std::hex << std::setw(2) << std::setfill('0') << unsigned(ch);
+            else result << ch;
         }
-
-        return Statement{[condition = std::move(condition), thenBranch = std::move(thenBranch), elseBranch = std::move(elseBranch)](State& state) {
-            if (condition(state))
-                thenBranch(state);
-            else
-                elseBranch(state);
-        }};
-    });
+    }
+    return result.str() + '"';
 }
 
-void installBlocks(ParserRegistry& parser) {
-    parser.rule<Statement>("statement", TokenKind{"LB"}, [](ParserContext& context) {
-        return context.parseAs<Statement>("block");
-    });
-
-    parser.rule<Statement>("block", TokenKind{"LB"}, [](ParserContext& context) {
-        context.advance();
-        std::vector<Statement> statements;
-        while (!context.end() && !context.checkKind(TokenKind{"RB"}))
-            statements.push_back(context.parseAs<Statement>("statement"));
-        context.consumeKind(TokenKind{"RB"});
-        return sequence(std::move(statements));
-    });
+void dumpTokens(const Source& source, const PreparedLanguage& rules) {
+    static constexpr std::array names{"Identifier", "Keyword", "Symbol", "Integer", "Float", "String", "End", "Custom"};
+    auto tokens = rules.rules().engine().tokenizeSource(source);
+    for (auto& token : tokens) {
+        auto kind = token.tag.empty() ? names.at(static_cast<std::size_t>(token.kind)) : token.tag;
+        std::cout << token.line << ':' << token.column << "  " << kind << "  "
+                  << escaped(token.rawText.empty() ? token.text : token.rawText) << '\n';
+    }
 }
 
-ParserRegistry makeParser() {
-    ParserRegistry parser;
-    installExpressions(parser);
-    installVariables(parser);
-    installBlocks(parser);
-    installControlFlow(parser);
-
-    // The empty program can succeed without consuming a token.
-    parser.rule<Statement>("program", TokenKind{"$end"}, [](ParserContext&) { return sequence({}); }, true);
-    parser.fallback<Statement>("program", [](ParserContext& context) {
-        std::vector<Statement> statements;
-        while (!context.end())
-            statements.push_back(context.parseAs<Statement>("statement"));
-        return sequence(std::move(statements));
-    });
-    return parser;
+void dumpTree(const SyntaxNode& node, unsigned depth = 0) {
+    std::cout << std::string(depth * 2, ' ') << node.kind;
+    if (!node.value.empty()) std::cout << ' ' << escaped(node.value);
+    std::cout << '\n';
+    for (auto& child : node.children) dumpTree(child, depth + 1);
 }
 
-std::string readSource(const std::string& path) {
-    std::ifstream input{path, std::ios::binary};
-    if (!input)
-        throw std::runtime_error("Cannot open source: " + path);
-    std::string text((std::istreambuf_iterator<char>(input)), {});
-    if (input.bad())
-        throw std::runtime_error("Cannot read source: " + path);
-    return text;
+int analyze(Mode mode, const Source& source) {
+    VersionHistory history(standardLanguage());
+    auto rules = history.prepare(history.root());
+    if (mode == Mode::Tokens) {
+        dumpTokens(source, *rules);
+        return 0;
+    }
+    auto report = inspect(source, *rules);
+    if (mode == Mode::Ast) dumpTree(report.root);
+    if (report.deferred) {
+        std::cerr << source.name << ": partial V0 analysis, " << report.deferred
+                  << " region(s) require runtime syntax\n";
+        return mode == Mode::Check ? 3 : 0;
+    }
+    if (mode == Mode::Check) std::cout << source.name << ": syntax OK (V0)\n";
+    return 0;
 }
 
-void verifyParsing(Lexer& lexer, const Parser& parser) {
-    State untouched;
-    for (const auto* invalid : {"set x = 0; x = ;", "set x = 0; while (x < 3) { x = x + 1;"}) {
-        bool rejected{false};
+/// Revisions and executed units are separate graphs. Keep both off the program's stdout.
+void history(std::ostream& out, const VersionHistory& versions) {
+    out << "Language history\nV0  standard\n";
+    for (VersionId i = 1; i < versions.size(); ++i) {
+        auto& version = versions.get(i);
+        out << 'V' << i << " <-";
+        for (auto parent : version.parents) out << " V" << parent;
+        if (version.parents.size() > 1) out << "  merge";
+        else if (version.delta.empty()) out << "  fork";
+        for (auto& change : version.delta)
+            out << "  " << (change.replacement ? "+" : "-") << change.id;
+        out << '\n';
+    }
+}
+
+void trace(const Interpreter& vm, const VersionHistory& versions) {
+    history(std::cerr, versions);
+    auto& tree = vm.tree();
+    std::cerr << "Execution (" << tree.size() << " units)\n";
+    std::map<const Source*, std::vector<std::size_t>> lines;
+    for (InterpretationId i = 0; i < tree.size(); ++i) {
+        auto& record = tree.get(i);
+        auto& unit = record.unit;
+        auto& starts = lines[unit.source.get()];
+        if (starts.empty()) {
+            starts.push_back(0);
+            auto& text = unit.source->text;
+            for (std::size_t pos = 0; pos < text.size(); ++pos)
+                if (text[pos] == '\n') starts.push_back(pos + 1);
+        }
+        auto line = std::upper_bound(starts.begin(), starts.end(), unit.begin) - starts.begin();
+        std::cerr << '#' << i;
+        if (record.parent) std::cerr << " parent=#" << *record.parent;
+        std::cerr << " V" << record.entryVersion << " -> V" << record.exitVersion << "  "
+                  << unit.source->name << ':' << line << ' '
+                  << escaped(View(unit.source->text).substr(unit.begin, std::min<std::size_t>(80, unit.end - unit.begin)))
+                  << (unit.end - unit.begin > 80 ? "..." : "") << '\n';
+    }
+    std::cerr << "Active V" << vm.version() << '\n';
+}
+
+void display(const novac::runtime::Value& value) {
+    if (!std::holds_alternative<std::monostate>(value.data())) std::cout << value.toString() << '\n';
+}
+
+void diagnose(const std::exception& error) {
+    if (auto* e = dynamic_cast<const novac::diagnostics::DiagnosticException*>(&error)) {
+        novac::diagnostics::DiagnosticEngine diagnostics;
+        diagnostics.report(e->diagnostic());
+        std::cerr << "NovaC: " << diagnostics.format();
+    } else std::cerr << "NovaC: " << error.what() << '\n';
+}
+
+/// A failed evaluation discards its pending text and leaves the session alive.
+int repl() {
+    Language language(standardLanguage());
+    auto vm = language.interpreter();
+    std::string buffer, line;
+    std::cout << "NovaC " << novac::Version << "  (:help for commands)\n";
+    while (true) {
+        std::cout << (buffer.empty() ? "nc> " : "... ") << std::flush;
+        if (!std::getline(std::cin, line)) {
+            if (buffer.empty()) return 0;
+            std::cerr << "NovaC: incomplete input\n";
+            return 1;
+        }
+        if (line == ":cancel") { buffer.clear(); continue; }
+        if (buffer.empty() && line.starts_with(':')) {
+            if (line == ":quit" || line == ":q" || line == ":exit") break;
+            if (line == ":help") std::cout << ":version  :history  :reset  :cancel  :quit\n";
+            else if (line == ":version") std::cout << "V" << vm->version() << '\n';
+            else if (line == ":history") history(std::cout, language.history());
+            else if (line == ":reset") {
+                vm.reset();
+                language = Language(standardLanguage());
+                vm = language.interpreter();
+            } else std::cerr << "Unknown REPL command. Try :help\n";
+            continue;
+        }
+        if (buffer.empty() && line.find_first_not_of(" \t\r") == std::string::npos) continue;
+        buffer += line + '\n';
         try {
-            parser.parseAs<Statement>(lexer.tokenize(invalid))(untouched);
-        } catch (const novac::diagnostics::DiagnosticException&) {
-            rejected = true;
-        }
-        require(rejected && untouched.empty(), "Invalid program executed before parsing completed");
+            auto state = inputState(buffer);
+            if (state == InputState::Incomplete) continue;
+            if (state == InputState::NeedsTerminator) buffer += ';';
+            display(vm->run({"<repl>", "<repl>", buffer}));
+        } catch (const std::exception& e) { diagnose(e); }
+        buffer.clear();
     }
-    parser.parseAs<Statement>(lexer.tokenize(""))(untouched);
-    require(untouched.empty(), "Empty program changed state");
+    return 0;
 }
 
-Statement parseProgram(const std::string& path, bool selfTest) {
-    const auto sourceText{readSource(path)};
-    const auto lexicalRules{makeLexer()};
-    const auto syntaxRules{makeParser()};
-    Lexer lexer{lexicalRules};
-    const Parser parser{syntaxRules, "program"};
-    auto program{parser.parseAs<Statement>(lexer.tokenize(sourceText, path))};
-    if (selfTest)
-        verifyParsing(lexer, parser);
-
-    // The returned closures own their data, so the registries can be destroyed.
-    return program;
-}
-
-} // namespace guest
-
-void runProgram(const std::string& path, bool selfTest) {
-    const auto program{guest::parseProgram(path, selfTest)};
-    guest::State state;
-    program(state);
-    if (selfTest) {
-        guest::State second;
-        program(second);
-        require(state.contains("x") && state.contains("total") &&
-                state.at("x") == 5 && state.at("total") == 42 && state == second, "Unexpected generic demo result");
-        std::cout << "D: x=5, total=42; blocks, branches, loop, parse-before-execute and independent executions OK\n";
-        return;
+int dispatch(Invocation request) {
+    auto& [mode, arg] = request;
+    switch (mode) {
+    case Mode::Help: help(std::cout); return 0;
+    case Mode::Version: std::cout << "NovaC " << novac::Version << '\n'; return 0;
+    case Mode::Repl: return repl();
+    case Mode::Check: case Mode::Tokens: case Mode::Ast: return analyze(mode, readSource(arg));
+    case Mode::Run: case Mode::Eval: case Mode::Trace: break;
     }
-    const std::map<std::string, int> ordered(state.begin(), state.end());
-    for (const auto& [name, value] : ordered)
-        std::cout << name << " = " << value << '\n';
-}
-
-} // namespace
-
-void runAll(const std::string& path) {
-    lexicalDemo();
-    calculatorAndFeatures();
-    dataDemo();
-    runProgram(path, true);
-}
-
-void run(const std::string& path) {
-    runProgram(path, false);
-}
-
-} // namespace generic_demo
-
-// Lexer benchmark.
-namespace benchmark_demo {
-using novac::ids::TokenKind;
-using novac::lexer::Lexer;
-using novac::lexer::LexerRegistry;
-using novac::lexer::LexerDefaults;
-using novac::lexer::SelectionPolicy;
-
-namespace {
-LexerRegistry emptyRegistry() {
-    return LexerRegistry{
-        novac::registry::DuplicatePolicy::Error,
-        LexerDefaults::Empty,
-        SelectionPolicy::LongestMatch
-    };
-}
-
-// Validate outside the timed interval: the benchmark measures scanning, not compilation.
-void measure(const std::string& name, const LexerRegistry& registry, const std::string& source, std::size_t expectedTokens) {
-    registry.validate();
-    Lexer lexer{registry};
-    std::vector<double> samples;
-    constexpr int repetitions{7};
-    samples.reserve(repetitions);
-
-    for (int repetition{}; repetition < repetitions; ++repetition) {
-        const auto start = std::chrono::steady_clock::now();
-        const auto tokens = lexer.tokenize(source);
-        const auto stop = std::chrono::steady_clock::now();
-        if (tokens.size() != expectedTokens || tokens.back().span.begin.offset != source.size())
-            throw std::runtime_error("Unexpected benchmark result: " + name);
-        samples.push_back(std::chrono::duration<double, std::milli>(stop - start).count());
+    if (mode == Mode::Eval && inputState(arg) == InputState::NeedsTerminator) arg += "\n;";
+    auto source = mode == Mode::Eval ? Source{"<eval>", "<eval>", arg} : readSource(arg);
+    Language language(withImports(source));
+    auto vm = language.interpreter();
+    try {
+        auto result = vm->run(source);
+        if (mode == Mode::Eval) display(result);
+    } catch (...) {
+        if (mode == Mode::Trace) trace(*vm, language.history());
+        throw;
     }
-    std::sort(samples.begin(), samples.end());
-    std::cout << name << '\t' << source.size() << '\t' << samples[samples.size() / 2] << " ms\n";
+    if (mode == Mode::Trace) trace(*vm, language.history());
+    return 0;
 }
 } // namespace
-
-void run() {
-    auto large{emptyRegistry()};
-    large.regex("long", TokenKind{"LONG"}, "a+|b{1000}");
-    measure("sparse NFA, long token", large, std::string(200000, 'a'), 2);
-
-    auto words{emptyRegistry()};
-    words.regex("word", TokenKind{"WORD"}, "[a-z]+");
-    words.literal("if", TokenKind{"IF"}, "if");
-    words.skipRegex("spaces", "[ ]+");
-    std::string text;
-    text.reserve(70000);
-    for (int n{}; n < 10000; ++n)
-        text += "if ifx ";
-    measure("many short tokens", words, text, 20001);
-
-    auto retry{emptyRegistry()};
-    retry.regex("missing terminator", TokenKind{"LONG"}, "a*b");
-    retry.literal("single", TokenKind{"A"}, "a");
-    for (const std::size_t length : {1000u, 2000u, 10000u, 20000u})
-        measure("failed lookahead, N=" + std::to_string(length), retry, std::string(length, 'a'), length + 1);
-}
-
-} // namespace benchmark_demo
 
 int main(int argc, char** argv) {
-    try {
-        const std::string_view argument{argc > 1 ? argv[1] : ""};
-
-        if (argc == 2 && argument == "--lexer-benchmark") {
-            benchmark_demo::run();
-            return 0;
-        }
-        if (argc == 3 && argument == "--generic-demo") {
-            generic_demo::runAll(argv[2]);
-            return 0;
-        }
-        if (argc == 3 && argument == "--legacy") {
-            return runLegacy(argv[2]);
-        }
-        if (argc == 2 && !argument.starts_with("--")) {
-            generic_demo::run(argv[1]);
-            return 0;
-        }
-        std::cerr << "Usage: novac <source.nc>\n"
-                  << "       novac --generic-demo <source.nc>\n"
-                  << "       novac --legacy <source.nc>\n"
-                  << "       novac --lexer-benchmark\n";
+    try { return dispatch(parse(argc, argv)); }
+    catch (const UsageError& error) {
+        std::cerr << "NovaC: " << error.what() << "\nTry 'novac --help'.\n";
         return 2;
-    } catch (const novac::diagnostics::DiagnosticException& ex) {
-        novac::diagnostics::DiagnosticEngine diagnostics;
-        diagnostics.report(ex.diagnostic());
-        std::cerr << "NovaC: " << diagnostics.format();
-        return 1;
-    } catch (const std::exception& ex) {
-        std::cerr << "NovaC: " << ex.what() << '\n';
+    } catch (const std::exception& error) {
+        diagnose(error);
         return 1;
     }
 }

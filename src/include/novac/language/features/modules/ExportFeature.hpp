@@ -1,10 +1,9 @@
-// Creates the Export language contribution using engine and asset APIs.
+/// @file ExportFeature.hpp
+/// @brief Publish a named module binding while retaining private dependencies.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Export language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature exportFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

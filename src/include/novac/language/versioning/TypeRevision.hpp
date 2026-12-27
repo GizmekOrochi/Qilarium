@@ -1,4 +1,5 @@
-// Identifies a type definition independently of its short name.
+/// @file TypeRevision.hpp
+/// @brief Identifies a type definition independently of its short name.
 #pragma once
 #include "LanguageVersion.hpp"
 #include <compare>

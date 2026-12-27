@@ -1,10 +1,9 @@
-// Creates the Variable language contribution using engine and asset APIs.
+/// @file VariableFeature.hpp
+/// @brief Enable typed local bindings and inferred declarations.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Variable language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature variableFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

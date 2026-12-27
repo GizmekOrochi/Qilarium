@@ -1,8 +1,7 @@
 #pragma once
 
 // NovaC intentionally exposes one public umbrella header. Individual novac/...
-// headers remain available internally and for advanced builds. <NovaC.hpp> intentionally exposes only
-// the supported language engine.
+// headers remain available internally and for advanced builds.
 
 #include "novac/Version.hpp"
 
@@ -92,3 +91,9 @@
 #include "novac/assets/essentials/functions/ReturnStatements.hpp"
 
 #include "novac/engine/syntax/Grammar.hpp"
+
+// Versioned language and optional C-like feature factories
+#include "novac/language/Language.hpp"
+#include "novac/language/Features.hpp"
+#include "novac/language/versioning/DependencyGraph.hpp"
+#include "novac/language/interpretation/Inspection.hpp"

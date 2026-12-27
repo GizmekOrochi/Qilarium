@@ -1,10 +1,9 @@
-// Creates the DoWhile language contribution using engine and asset APIs.
+/// @file DoWhileFeature.hpp
+/// @brief Evaluate the condition after each iteration, including continue.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the DoWhile language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature doWhileFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

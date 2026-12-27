@@ -1,10 +1,9 @@
-// Creates the Pointer language contribution using engine and asset APIs.
+/// @file PointerFeature.hpp
+/// @brief Describe the storage of a checked reference to a program cell.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the Pointer language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature pointerFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

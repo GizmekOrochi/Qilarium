@@ -1,4 +1,5 @@
-// Records execution branches separately from language revision history.
+/// @file InterpretationTree.hpp
+/// @brief Records execution branches separately from language revision history.
 #pragma once
 #include <map>
 #include "InterpretationUnit.hpp"
@@ -16,9 +17,13 @@ struct InterpretationRecord {
 };
 class InterpretationTree {
 public:
+    /// Open a record under an existing parent or at the root.
     InterpretationId enter(std::optional<InterpretationId> parent, VersionId version, InterpretationUnit unit);
+    /// Record the revision selected upon exiting a unit.
     void leave(InterpretationId id, VersionId version);
+    /// Inspect a retained source range and its entry and exit revisions.
     const InterpretationRecord& get(InterpretationId id) const;
+    std::size_t size() const noexcept { return records_.size(); }
 private:
     std::map<InterpretationId, InterpretationRecord> records_;
     InterpretationId next_{};

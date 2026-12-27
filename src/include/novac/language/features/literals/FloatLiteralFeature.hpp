@@ -1,10 +1,9 @@
-// Creates the FloatLiteral language contribution using engine and asset APIs.
+/// @file FloatLiteralFeature.hpp
+/// @brief Read a float literal in the active expression domain.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the FloatLiteral language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature floatLiteralFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features

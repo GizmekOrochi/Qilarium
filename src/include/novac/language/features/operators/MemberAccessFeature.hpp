@@ -1,10 +1,9 @@
-// Creates the MemberAccess language contribution using engine and asset APIs.
+/// @file MemberAccessFeature.hpp
+/// @brief Read named members through values and pointers.
 #pragma once
 #include "../../definition/Feature.hpp"
 
-namespace novac::language {
-/// Creates the MemberAccess language contribution using engine and asset APIs.
-namespace features {
+namespace novac::language::features {
+/// @return An independent descriptor and its installation dependencies.
 Feature memberAccessFeature();
-}
-} // namespace novac::language
+} // namespace novac::language::features
