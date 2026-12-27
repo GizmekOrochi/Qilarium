@@ -7,21 +7,27 @@
 
 **A programming language you can change while it runs.**
 
-[![Language status: V1 preview](https://img.shields.io/badge/language-V1%20preview-8B46D9)](#build-and-run)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20-6252B8)](./src/include/NovaC.hpp)
-[![MIT license](https://img.shields.io/badge/license-MIT-377D73)](./LICENSE)
+---
+
+[![linux-gcc](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-gcc.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-gcc.yml)
+[![linux-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml)
+[![macos-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml)
+[![win32-msvc](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml)
 
 NovaC is a modular C++20 framework for building programming languages. Its own C-like language lets you inspect values, define operators and extend the grammar from inside a program. Each change to the language creates a new revision, so earlier definitions stay accessible.
 
+[![MIT license](https://img.shields.io/badge/license-MIT-377D73)](./LICENSE)
+
 ## Build and run
 
-You'll need Git, GNU Make and a C++20 compiler such as GCC or Clang.
+You'll need Git, CMake 3.20+ and a C++20 compiler such as GCC or Clang.
 
 ```sh
 git clone https://github.com/GizmekOrochi/NovaC.git
 cd NovaC
-make -j4
-./bin/novac repl
+cmake -S . -B build
+cmake --build build --parallel
+./build/bin/novac repl
 ```
 
 At the prompt, add a new loop to the grammar and use it on the next line.
@@ -31,4 +37,6 @@ language.grammar.add("repeat");
 repeat 3 times { print("Hello, NovaC!"); }
 ```
 
-Type `:quit` to exit. Run a file with `./bin/novac main.nc` or run the test suite with `make test`.
+Type `:quit` to exit. Run a file with `./build/bin/novac main.nc` or run the test suite with `ctest --test-dir build -C Release --output-on-failure`.
+
+On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/novac.exe`. Git Bash is required for CLI integration tests.

@@ -2,6 +2,7 @@
 /// @brief Parse one statement header and keep bodies as source ranges.
 #include "Execution.hpp"
 #include <algorithm>
+#include <limits>
 #include <novac/assets/types/aggregate/StructType.hpp>
 
 namespace novac::language::detail {
@@ -161,7 +162,8 @@ Datum Execution::defineType(const std::string& action, Text tail) {
                 if (item.starts_with('=')) next = evaluate(item.substr(1)).raw.asInt64();
                 else finish(item);
                 enumerators.emplace_back(name, next);
-                if (__builtin_add_overflow(next, 1, &next)) throw std::overflow_error("Enum overflow");
+                if (next == std::numeric_limits<decltype(next)>::max()) throw std::overflow_error("Enum overflow");
+                ++next;
             }
         }
     }

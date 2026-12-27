@@ -17,10 +17,15 @@ template<class T> bool compare(const std::string& op, const T& a, const T& b) {
 }
 /// Avoid undefined signed overflow even when the language is configured for 64 bits.
 std::int64_t checked(const std::string& op, std::int64_t a, std::int64_t b) {
-    std::int64_t n = 0;
-    if (op == "+" && !__builtin_add_overflow(a, b, &n)) return n;
-    if (op == "-" && !__builtin_sub_overflow(a, b, &n)) return n;
-    if (op == "*" && !__builtin_mul_overflow(a, b, &n)) return n;
+    constexpr auto lo = std::numeric_limits<std::int64_t>::min();
+    constexpr auto hi = std::numeric_limits<std::int64_t>::max();
+    if (op == "+" && !(b > 0 ? a > hi - b : b < 0 && a < lo - b)) return a + b;
+    if (op == "-" && !(b > 0 ? a < lo + b : b < 0 && a > hi + b)) return a - b;
+    if (op == "*") {
+        if (a == 0 || b == 0) return 0;
+        if (a > 0 ? (b > 0 ? a <= hi / b : b >= lo / a)
+                  : (b > 0 ? a >= lo / b : a >= hi / b)) return a * b;
+    }
     if (op == "/" || op == "%") {
         if (!b) throw std::domain_error("Division by zero");
         if (a == std::numeric_limits<std::int64_t>::min() && b == -1) throw std::overflow_error("Division overflow");
