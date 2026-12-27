@@ -198,7 +198,7 @@ private:
     void evaluate(std::string_view name, std::any &value, Reflectable *target) const;
 
     std::unique_ptr<Owned> owned_;
-    mutable std::atomic<std::shared_ptr<const Table>> table_{};
+    mutable std::shared_ptr<const Table> table_{};
 };
 
 } // namespace novac::reflection

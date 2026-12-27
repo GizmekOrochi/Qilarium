@@ -14,3 +14,7 @@ if(NOVAC_SHELL)
 else()
   message(WARNING "CLI tests require Bash or sh")
 endif()
+
+if(MSVC)
+  target_link_options(novac_tests PRIVATE /STACK:8388608)
+endif()

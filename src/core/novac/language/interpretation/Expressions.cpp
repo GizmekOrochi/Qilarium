@@ -3,13 +3,25 @@
 #include "Execution.hpp"
 #include <charconv>
 #include <limits>
+#include <sstream>
+#include <locale>
+#include <cmath>
+#include <type_traits>
 
 namespace novac::language::detail {
 namespace {
 template<class T> T parseNumber(const std::string& text) {
     T n{};
-    auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), n);
-    if (error != std::errc{} || end != text.data() + text.size()) throw std::invalid_argument("Invalid number " + text);
+    if constexpr (std::is_floating_point_v<T>) {
+        std::istringstream input(text);
+        input.imbue(std::locale::classic());
+        input >> std::noskipws >> n;
+        if (!input || input.peek() != std::char_traits<char>::eof() || !std::isfinite(n))
+            throw std::invalid_argument("Invalid number " + text);
+    } else {
+        auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), n);
+        if (error != std::errc{} || end != text.data() + text.size()) throw std::invalid_argument("Invalid number " + text);
+    }
     return n;
 }
 bool assignment(Text op) {

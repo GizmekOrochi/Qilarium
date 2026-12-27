@@ -4,6 +4,9 @@
 #include "novac/engine/syntax/Token.hpp"
 
 #include <charconv>
+#include <sstream>
+#include <locale>
+#include <cmath>
 #include <memory>
 #include <regex>
 #include <stdexcept>
@@ -85,14 +88,11 @@ inline int parseInteger(const std::string &text, const std::string &owner) {
  */
 inline double parseFloat(const std::string &text, const std::string &owner) {
     double value{};
-    const char *first{text.data()};
-    const char *last{first + text.size()};
-    const auto [ptr, ec]{std::from_chars(first, last, value, std::chars_format::general)};
-    if(ec == std::errc::result_out_of_range)
-        throw std::runtime_error(owner + ": floating-point literal out of range: '" + text + "'");
-
-    if(ec != std::errc{} || ptr != last)
-        throw std::runtime_error(owner + ": invalid floating-point literal: '" + text + "'");
+    std::istringstream input(text);
+    input.imbue(std::locale::classic());
+    input >> std::noskipws >> value;
+    if (!input || input.peek() != std::char_traits<char>::eof() || !std::isfinite(value))
+        throw std::runtime_error(owner + ": invalid or out of range floating-point literal: '" + text + "'");
 
     return value;
 }

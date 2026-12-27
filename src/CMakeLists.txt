@@ -36,3 +36,7 @@ install(DIRECTORY include/
     DESTINATION include
     FILES_MATCHING PATTERN "*.hpp"
 )
+
+if(MSVC)
+  target_link_options(novac PRIVATE /STACK:8388608)
+endif()
