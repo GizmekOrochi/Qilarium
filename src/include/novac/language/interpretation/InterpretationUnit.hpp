@@ -1,0 +1,13 @@
+// Retains unparsed source ranges for contextual interpretation.
+#pragma once
+#include <novac/engine/source/Source.hpp>
+#include <memory>
+
+namespace novac::language {
+/// Retains unparsed source ranges for contextual interpretation.
+struct InterpretationUnit {
+    std::shared_ptr<const source::Source> source;
+    std::size_t begin{};
+    std::size_t end{};
+};
+} // namespace novac::language
