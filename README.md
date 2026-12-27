@@ -28,13 +28,4 @@ cmake --build build --parallel
 ./build/bin/novac repl
 ```
 
-At the prompt, add a new loop to the grammar and use it on the next line.
-
-```cpp
-language.grammar.add("repeat");
-repeat 3 times { print("Hello, NovaC!"); }
-```
-
-Type `:quit` to exit. Run a file with `./build/bin/novac main.nc` or run the test suite with `ctest --test-dir build -C Release --output-on-failure`.
-
 On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/novac.exe`. Git Bash is required for CLI integration tests.
