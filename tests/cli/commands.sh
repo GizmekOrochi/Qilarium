@@ -219,10 +219,14 @@ output 10
 printf '%s' 'import "../math.nc";' > "$work/project/main.nc"
 invoke 1 "$work/project/main.nc"
 diagnostic 'outside program directory'
-ln -s ../math.nc "$work/project/link.nc"
-printf '%s' 'import "link.nc";' > "$work/project/main.nc"
-invoke 1 "$work/project/main.nc"
-diagnostic 'outside program directory'
+if ln -s ../math.nc "$work/project/link.nc" &&
+   [ -L "$work/project/link.nc" ]; then
+    printf '%s' 'import "link.nc";' > "$work/project/main.nc"
+    invoke 1 "$work/project/main.nc"
+    diagnostic 'outside program directory'
+else
+    echo "SKIP: symbolic links unavailable"
+fi
 feed 'import "math.nc";'
 invoke 1 -
 diagnostic 'unable to resolve'

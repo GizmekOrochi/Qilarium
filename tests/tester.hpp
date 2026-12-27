@@ -116,7 +116,7 @@ inline int run_all_tests(std::string_view filter = {}, bool list = false) {
     for (const auto& test : tests) {
         const std::string name = full_name(test);
 
-        std::cout << "[ RUN      ] " << name << '\n';
+        std::cout << "[ RUN      ] " << name << std::endl;
         const auto start = std::chrono::steady_clock::now();
 
         try {
