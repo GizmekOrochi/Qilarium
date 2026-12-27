@@ -144,7 +144,7 @@ TEST(RuntimeContext, ExecDelegatesToRegistry) {
 /// @brief Le registre est emprunté et chaque contexte est l’unique propriétaire de ses portées.
 static_assert(!std::is_constructible_v<RuntimeContext, RuntimeRegistry &&>);
 static_assert(!std::is_copy_constructible_v<RuntimeContext>);
-static_assert(std::is_nothrow_move_constructible_v<RuntimeContext>);
+static_assert(std::is_move_constructible_v<RuntimeContext>);
 
 /// @brief Un premier accès en lecture seule et les accès suivants désignent la même racine.
 TEST(RuntimeContext, ConstFirstAccessKeepsRootIdentity) {

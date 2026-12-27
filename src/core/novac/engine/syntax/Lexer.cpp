@@ -86,7 +86,7 @@ struct PatternReader {
                     config("invalid hex escape");
                 n = n * 16 + (h <= '9' ? h - '0' : std::tolower(static_cast<unsigned char>(h)) - 'a' + 10);
             }
-            return n;
+            return static_cast<unsigned char>(n);
         }
         if (std::isalnum(static_cast<unsigned char>(c)))
             config("unsupported regex escape");

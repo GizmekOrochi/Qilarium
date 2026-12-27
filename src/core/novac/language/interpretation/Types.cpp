@@ -50,8 +50,8 @@ Type Execution::type(std::string name, std::optional<VersionId> revision) const 
     if (name.ends_with('*') || name.ends_with("[]")) {
         bool pointer = name.ends_with('*');
         auto base = type(name.substr(0, name.size() - (pointer ? 1 : 2)), id);
-        auto revision = history.revision(id, pointer ? "pointer" : "array");
-        result = {std::max(base.introducedIn, revision.introducedIn), base.definition, name};
+        auto containerRevision = history.revision(id, pointer ? "pointer" : "array");
+        result = {std::max(base.introducedIn, containerRevision.introducedIn), base.definition, name};
     } else if (name == "list" || name == "null" || name == "void") result = {0, name, name};
     else {
         auto prepared = id == version ? nullptr : history.prepare(id);
