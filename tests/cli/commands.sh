@@ -53,7 +53,10 @@ invoke() {
     "$novac" "$@" < "$work/stdin" > "$work/out" 2> "$work/err" || status=$?
     [ "$status" -eq "$want" ] || fail "$* exited $status, expected $want"
 }
-output() { [ "$(cat "$work/out")" = "$1" ] || fail "expected stdout '$1'"; }
+output() {
+    [ "$(tr -d '\r' < "$work/out")" = "$1" ] ||
+        fail "expected stdout '$1'"
+}
 contains() { grep -Fq -- "$1" "$work/out" || fail "missing stdout '$1'"; }
 diagnostic() { grep -Fq -- "$1" "$work/err" || fail "missing stderr '$1'"; }
 quiet() { [ ! -s "$work/err" ] || fail "unexpected stderr"; }
