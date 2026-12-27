@@ -8,9 +8,9 @@ AR ?= ar
 CXXFLAGS ?= -std=c++20 -Wall -Wextra
 INCLUDES := -Isrc/include
 
-SRC := $(shell find src/core -name '*.cpp' | sort)
+SRC := $(shell find src/core -name '*.cpp' ! -path 'src/core/main.cpp' | sort)
 OBJ := $(patsubst src/%.cpp,build/%.o,$(SRC))
-APP_OBJ := build/app/main.o
+APP_OBJ := build/core/main.o
 TEST_SRC := $(shell find tests -name '*.cpp' | sort)
 TEST_OBJ := $(patsubst tests/%.cpp,build/tests/%.o,$(TEST_SRC))
 LIB := lib/libNovaC.a

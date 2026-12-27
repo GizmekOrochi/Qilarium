@@ -2,10 +2,10 @@
 
 #include <string_view>
 
-#define NOVAC_VERSION_MAJOR 2
-#define NOVAC_VERSION_MINOR 0
-#define NOVAC_VERSION_PATCH 0
-#define NOVAC_VERSION_STRING "2.0.0"
+#define NOVAC_VERSION_MAJOR 1
+#define NOVAC_VERSION_MINOR 7
+#define NOVAC_VERSION_PATCH 2
+#define NOVAC_VERSION_STRING "1.7.2"
 
 namespace novac {
 
