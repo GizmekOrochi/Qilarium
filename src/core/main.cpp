@@ -1,7 +1,7 @@
 /// @file main.cpp
-/// @brief NovaC's command line. All UI, option handling and process status live here.
-#include <NovaC.hpp>
-#include <novac/language/interpretation/Inspection.hpp>
+/// @brief Qilarium's command line. All UI, option handling and process status live here.
+#include <Qilarium.hpp>
+#include <qilarium/language/interpretation/Inspection.hpp>
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -17,8 +17,8 @@
 
 namespace {
 namespace fs = std::filesystem;
-using namespace novac::language;
-using novac::source::Source;
+using namespace qilarium::language;
+using qilarium::source::Source;
 using View = std::string_view;
 
 enum class Mode { Run, Eval, Check, Tokens, Ast, Trace, Repl, Version, Help };
@@ -29,7 +29,7 @@ struct Command {
 
 /// One table drives help, aliases and arity validation.
 constexpr Command commands[] = {
-    {Mode::Run, "run", "--language", "FILE", "Execute NovaC (also the default for a file)"},
+    {Mode::Run, "run", "--language", "FILE", "Execute Qilarium (also the default for a file)"},
     {Mode::Eval, "eval", "--eval", "CODE", "Evaluate inline code and display its result (-e)"},
     {Mode::Check, "check", "", "FILE", "Check static syntax without running the program"},
     {Mode::Tokens, "tokens", "", "FILE", "List V0 tokens with line and column"},
@@ -41,7 +41,7 @@ constexpr Command commands[] = {
 };
 
 void help(std::ostream& out) {
-    out << "NovaC " << novac::Version << "\n\nUsage: novac FILE | novac COMMAND [ARG]\n\n";
+    out << "Qilarium " << qilarium::Version << "\n\nUsage: qilarium FILE | qilarium COMMAND [ARG]\n\n";
     for (auto& command : commands) {
         std::string usage(command.name);
         if (!command.alias.empty()) usage += ", " + std::string(command.alias);
@@ -50,7 +50,7 @@ void help(std::ostream& out) {
     }
     out << "\nUse - for stdin or -- FILE for a filename starting with a dash.\n"
            "Exit codes: 0 success, 1 input or language error, 2 usage, 3 incomplete check.\n"
-           "Examples:\n  novac main.nc\n  novac -e '6 * 7'\n  novac trace main.nc\n";
+           "Examples:\n  qilarium main.qlm\n  qilarium -e '6 * 7'\n  qilarium trace main.qlm\n";
 }
 
 struct UsageError : std::invalid_argument { using std::invalid_argument::invalid_argument; };
@@ -65,7 +65,7 @@ Invocation parse(int count, char** args) {
         if (name != command.name && (command.alias.empty() || name != command.alias)) continue;
         int offset = count >= 3 && View(args[2]) == "--" && !command.operand.empty() ? 3 : 2;
         if (count != offset + static_cast<int>(!command.operand.empty()))
-            throw UsageError("usage: novac " + std::string(command.name) + " " + std::string(command.operand));
+            throw UsageError("usage: qilarium " + std::string(command.name) + " " + std::string(command.operand));
         return {command.mode, command.operand.empty() ? "" : args[offset]};
     }
     if (name.starts_with('-') && name != "-") throw UsageError("unknown option " + std::string(name));
@@ -91,9 +91,9 @@ Source readSource(const std::string& path) {
 LanguageDefinition withImports(const Source& entry) {
     if (entry.id.starts_with('<')) return standardLanguage();
     auto root = fs::path(entry.id).parent_path();
-    auto files = std::make_shared<novac::controllers::EngineFeature>("cli.modules");
-    files->onInstall([root](novac::controllers::EngineController& engine) {
-        engine.sources().resolver("local", [root](const novac::source::SourceRequest& request) {
+    auto files = std::make_shared<qilarium::controllers::EngineFeature>("cli.modules");
+    files->onInstall([root](qilarium::controllers::EngineController& engine) {
+        engine.sources().resolver("local", [root](const qilarium::source::SourceRequest& request) {
             auto from = fs::path(request.importer).parent_path();
             auto file = fs::canonical((from.empty() ? root : from) / request.specifier);
             auto relative = file.lexically_relative(root);
@@ -201,16 +201,16 @@ void trace(const Interpreter& vm, const VersionHistory& versions) {
     std::cerr << "Active V" << vm.version() << '\n';
 }
 
-void display(const novac::runtime::Value& value) {
+void display(const qilarium::runtime::Value& value) {
     if (!std::holds_alternative<std::monostate>(value.data())) std::cout << value.toString() << '\n';
 }
 
 void diagnose(const std::exception& error) {
-    if (auto* e = dynamic_cast<const novac::diagnostics::DiagnosticException*>(&error)) {
-        novac::diagnostics::DiagnosticEngine diagnostics;
+    if (auto* e = dynamic_cast<const qilarium::diagnostics::DiagnosticException*>(&error)) {
+        qilarium::diagnostics::DiagnosticEngine diagnostics;
         diagnostics.report(e->diagnostic());
-        std::cerr << "NovaC: " << diagnostics.format();
-    } else std::cerr << "NovaC: " << error.what() << '\n';
+        std::cerr << "Qilarium: " << diagnostics.format();
+    } else std::cerr << "Qilarium: " << error.what() << '\n';
 }
 
 /// A failed evaluation discards its pending text and leaves the session alive.
@@ -218,12 +218,12 @@ int repl() {
     Language language(standardLanguage());
     auto vm = language.interpreter();
     std::string buffer, line;
-    std::cout << "NovaC " << novac::Version << "  (:help for commands)\n";
+    std::cout << "Qilarium " << qilarium::Version << "  (:help for commands)\n";
     while (true) {
         std::cout << (buffer.empty() ? "nc> " : "... ") << std::flush;
         if (!std::getline(std::cin, line)) {
             if (buffer.empty()) return 0;
-            std::cerr << "NovaC: incomplete input\n";
+            std::cerr << "Qilarium: incomplete input\n";
             return 1;
         }
         if (line == ":cancel") { buffer.clear(); continue; }
@@ -256,7 +256,7 @@ int dispatch(Invocation request) {
     auto& [mode, arg] = request;
     switch (mode) {
     case Mode::Help: help(std::cout); return 0;
-    case Mode::Version: std::cout << "NovaC " << novac::Version << '\n'; return 0;
+    case Mode::Version: std::cout << "Qilarium " << qilarium::Version << '\n'; return 0;
     case Mode::Repl: return repl();
     case Mode::Check: case Mode::Tokens: case Mode::Ast: return analyze(mode, readSource(arg));
     case Mode::Run: case Mode::Eval: case Mode::Trace: break;
@@ -280,7 +280,7 @@ int dispatch(Invocation request) {
 int main(int argc, char** argv) {
     try { return dispatch(parse(argc, argv)); }
     catch (const UsageError& error) {
-        std::cerr << "NovaC: " << error.what() << "\nTry 'novac --help'.\n";
+        std::cerr << "Qilarium: " << error.what() << "\nTry 'qilarium --help'.\n";
         return 2;
     } catch (const std::exception& error) {
         diagnose(error);

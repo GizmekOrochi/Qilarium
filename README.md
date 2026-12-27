@@ -1,18 +1,17 @@
 <p>
-  <img src="./docs/NovaC_Logo.webp" alt="NovaC" width="68" align="middle">
-  <strong>NovaC</strong>
+  <strong>Qilarium</strong>
 </p>
 
 **A programming language you can change while it runs.**
 
 ---
 
-[![linux-gcc](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-gcc.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-gcc.yml)
-[![linux-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml)
-[![macos-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml)
-[![win32-msvc](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml)
+[![linux-gcc](https://github.com/GizmekOrochi/Qilarium/actions/workflows/linux-gcc.yml/badge.svg)](https://github.com/GizmekOrochi/Qilarium/actions/workflows/linux-gcc.yml)
+[![linux-clang](https://github.com/GizmekOrochi/Qilarium/actions/workflows/linux-clang.yml/badge.svg)](https://github.com/GizmekOrochi/Qilarium/actions/workflows/linux-clang.yml)
+[![macos-clang](https://github.com/GizmekOrochi/Qilarium/actions/workflows/macos-clang.yml/badge.svg)](https://github.com/GizmekOrochi/Qilarium/actions/workflows/macos-clang.yml)
+[![win32-msvc](https://github.com/GizmekOrochi/Qilarium/actions/workflows/win32-msvc.yml/badge.svg)](https://github.com/GizmekOrochi/Qilarium/actions/workflows/win32-msvc.yml)
 
-NovaC is a modular C++20 framework for building programming languages. Its own C-like language lets you inspect values, define operators and extend the grammar from inside a program. Each change to the language creates a new revision, so earlier definitions stay accessible.
+Qilarium is a reflective, self-extensible programming language that can redefine its own syntax, type system, and semantics at runtime while preserving access to previous language revisions.
 
 [![MIT license](https://img.shields.io/badge/license-MIT-377D73)](./LICENSE)
 
@@ -21,11 +20,11 @@ NovaC is a modular C++20 framework for building programming languages. Its own C
 You'll need Git, CMake 3.20+ and a C++20 compiler such as GCC or Clang.
 
 ```sh
-git clone https://github.com/GizmekOrochi/NovaC.git
-cd NovaC
+git clone https://github.com/GizmekOrochi/Qilarium.git
+cd Qilarium
 cmake -S . -B build
 cmake --build build --parallel
-./build/bin/novac repl
+./build/bin/qilarium repl
 ```
 
-On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/novac.exe`. Git Bash is required for CLI integration tests.
+On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/qilarium.exe`. Git Bash is required for CLI integration tests.

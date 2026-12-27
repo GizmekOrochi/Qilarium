@@ -1,23 +1,23 @@
-file(GLOB_RECURSE sources CONFIGURE_DEPENDS core/novac/*.cpp)
+file(GLOB_RECURSE sources CONFIGURE_DEPENDS core/qilarium/*.cpp)
 
-add_library(novac_core STATIC ${sources})
-add_library(NovaC::NovaC ALIAS novac_core)
+add_library(qilarium_core STATIC ${sources})
+add_library(Qilarium::Qilarium ALIAS qilarium_core)
 
-target_include_directories(novac_core PUBLIC
+target_include_directories(qilarium_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(novac_core PUBLIC Threads::Threads)
+target_link_libraries(qilarium_core PUBLIC Threads::Threads)
 
-add_executable(novac core/main.cpp)
-target_link_libraries(novac PRIVATE NovaC::NovaC)
+add_executable(qilarium core/main.cpp)
+target_link_libraries(qilarium PRIVATE Qilarium::Qilarium)
 
-set_target_properties(novac PROPERTIES
+set_target_properties(qilarium PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
-foreach(t novac_core novac)
+foreach(t qilarium_core qilarium)
     if(MSVC)
         target_compile_options(${t} PRIVATE
             /W4 /bigobj /utf-8 /Zc:__cplusplus
@@ -27,7 +27,7 @@ foreach(t novac_core novac)
     endif()
 endforeach()
 
-install(TARGETS novac_core novac
+install(TARGETS qilarium_core qilarium
     ARCHIVE DESTINATION lib
     RUNTIME DESTINATION bin
 )
@@ -38,5 +38,5 @@ install(DIRECTORY include/
 )
 
 if(MSVC)
-  target_link_options(novac PRIVATE /STACK:8388608)
+  target_link_options(qilarium PRIVATE /STACK:8388608)
 endif()

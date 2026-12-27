@@ -10,7 +10,7 @@
 #include <string_view>
 #include <utility>
 
-namespace novac::runtime::test {
+namespace qilarium::runtime::test {
 
 /**
  * @brief Exécute une action et reconnaît exclusivement les erreurs du runtime.
@@ -30,4 +30,4 @@ bool throwsRuntimeError(Action &&action, std::string_view expected = {}) {
     return false;
 }
 
-} // namespace novac::runtime::test
+} // namespace qilarium::runtime::test

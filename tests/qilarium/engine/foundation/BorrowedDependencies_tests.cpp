@@ -1,0 +1,38 @@
+#include "tester.hpp"
+#include "Qilarium.hpp"
+
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using namespace qilarium;
+
+template <class Borrower, class Dependency, class... OtherArgs>
+constexpr bool safeOneDependency =
+    std::is_constructible_v<Borrower, Dependency &, OtherArgs...> &&
+    std::is_constructible_v<Borrower, const Dependency &, OtherArgs...> &&
+    !std::is_constructible_v<Borrower, Dependency &&, OtherArgs...> &&
+    !std::is_constructible_v<Borrower, const Dependency &&, OtherArgs...>;
+
+static_assert(safeOneDependency<lexer::Lexer, lexer::LexerRegistry>);
+static_assert(std::is_constructible_v<parser::ParserContext, std::vector<token::Token>, parser::ParserRegistry &>);
+static_assert(std::is_constructible_v<parser::ParserContext, std::vector<token::Token>, const parser::ParserRegistry &>);
+static_assert(!std::is_constructible_v<parser::ParserContext, std::vector<token::Token>, parser::ParserRegistry &&>);
+static_assert(!std::is_constructible_v<parser::ParserContext, std::vector<token::Token>, const parser::ParserRegistry &&>);
+
+// Check both parser entry-point overloads: textual and typed parse domains.
+static_assert(safeOneDependency<parser::Parser, parser::ParserRegistry, std::string>);
+static_assert(safeOneDependency<parser::Parser, parser::ParserRegistry, const ids::ParseDomain &>);
+static_assert(safeOneDependency<runtime::Runtime, runtime::RuntimeRegistry>);
+static_assert(safeOneDependency<runtime::RuntimeContext, runtime::RuntimeRegistry>);
+static_assert(safeOneDependency<semantics::SymbolTable, semantics::ScopeGraph>);
+TEST(Lifetime, BorrowedDependenciesRejectTemporaryObjectsAtCompileTime) {
+    // The static_asserts above are the regression test. This entry ensures the
+    // build-time coverage is visible in the normal test report.
+    CHECK(true);
+}
+
+} // namespace

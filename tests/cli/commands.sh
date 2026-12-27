@@ -1,12 +1,12 @@
 #!/bin/sh
 # Exercise the compiled CLI, including exit status, output and diagnostics.
 set -eu
-novac=${1:-./bin/novac}
+qilarium=${1:-./bin/qilarium}
 mkdir -p build
-work=$(mktemp -d build/novac-cli.XXXXXXXX)
+work=$(mktemp -d build/qilarium-cli.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
-source_file="$work/input.nc"
+source_file="$work/input.qlm"
 count=0
 
 fail() {
@@ -23,7 +23,7 @@ run_case() {
     printf '%s' "$2" > "$source_file"
     shift 2
     status=0
-    "$novac" "$@" "$source_file" > "$work/out" 2> "$work/err" || status=$?
+    "$qilarium" "$@" "$source_file" > "$work/out" 2> "$work/err" || status=$?
     [ "$status" -eq "$expected_status" ] || fail "exit $status, expected $expected_status"
     if [ "$status" -eq 0 ]; then
         [ ! -s "$work/err" ] || fail 'unexpected stderr'
@@ -36,11 +36,11 @@ run_case 0 'void install(){language.grammar.add("repeat");} install(); repeat 2 
 [ "$(grep -c "^ok$" "$work/out")" = 2 ] || fail 'deferred grammar'
 run_case 1 'int a=1;language.types.int.size=8;int b=2;a+b;' --language
 grep -Fq 'V0::int + V1::int' "$work/err" || fail 'mixed revision diagnostic'
-printf '%s' 'export int f(){return 42;}' > "$work/math.nc"
-run_case 0 'import "math.nc";print(f());' --language
+printf '%s' 'export int f(){return 42;}' > "$work/math.qlm"
+run_case 0 'import "math.qlm";print(f());' --language
 [ "$(cat "$work/out")" = '42' ] || fail 'local import'
 count=$((count + 1))
-[ "$("$novac" --eval 'int n=6; n*7;')" = '42' ] || fail 'inline program'
+[ "$("$qilarium" --eval 'int n=6; n*7;')" = '42' ] || fail 'inline program'
 
 
 # All commands below receive a fixed input stream, including those which must
@@ -50,7 +50,7 @@ invoke() {
     want=$1
     shift
     status=0
-    "$novac" "$@" < "$work/stdin" > "$work/out" 2> "$work/err" || status=$?
+    "$qilarium" "$@" < "$work/stdin" > "$work/out" 2> "$work/err" || status=$?
     [ "$status" -eq "$want" ] || fail "$* exited $status, expected $want"
 }
 output() {
@@ -64,7 +64,7 @@ feed() { printf '%s\n' "$1" > "$work/stdin"; }
 
 : > "$work/stdin"
 invoke 0
-contains 'Usage: novac'
+contains 'Usage: qilarium'
 quiet
 for arg in help --help -h; do
     invoke 0 "$arg"
@@ -74,7 +74,7 @@ for arg in help --help -h; do
     quiet
 done
 invoke 0 --version
-grep -Eq '^NovaC [0-9]+\.[0-9]+\.[0-9]+$' "$work/out" || fail 'version format'
+grep -Eq '^Qilarium [0-9]+\.[0-9]+\.[0-9]+$' "$work/out" || fail 'version format'
 version=$(cat "$work/out")
 invoke 0 -v
 output "$version"
@@ -86,24 +86,24 @@ for cmd in run check tokens ast trace eval --language --eval -e; do
     diagnostic 'usage:'
     output ''
 done
-invoke 2 run a.nc b.nc
+invoke 2 run a.qlm b.qlm
 diagnostic 'usage:'
 invoke 2 --version extra
 diagnostic 'usage:'
 invoke 2 repl extra
 diagnostic 'usage:'
-invoke 2 a.nc b.nc
+invoke 2 a.qlm b.qlm
 diagnostic 'expected one file'
-invoke 1 "$work/missing.nc"
-diagnostic 'missing.nc'
+invoke 1 "$work/missing.qlm"
+diagnostic 'missing.qlm'
 invoke 1 "$work"
 diagnostic 'cannot open file'
 
 # File shorthand, explicit entry, paths with spaces, stdin and expression evaluation.
 run_case 0 'int main(){print(21*2);return 0;}'
 output 42
-cp "$source_file" "$work/with spaces.nc"
-invoke 0 run "$work/with spaces.nc"
+cp "$source_file" "$work/with spaces.qlm"
+invoke 0 run "$work/with spaces.qlm"
 output 42
 invoke 0 -- "$source_file"
 output 42
@@ -132,7 +132,7 @@ invoke 0 eval 'int a[2]={6,7};a[0]*a[1]'
 output 42
 
 # Static inspection cannot run code, load imports, prompt, or mutate the grammar.
-run_case 0 'input();print("SIDE EFFECT");int x=1/0;import "missing.nc";' check
+run_case 0 'input();print("SIDE EFFECT");int x=1/0;import "missing.qlm";' check
 output "$source_file: syntax OK (V0)"
 run_case 1 'void unused(){
   int n=;
@@ -211,23 +211,23 @@ diagnostic 'Active V0'
 
 # Imports are relative to the importer, bounded by the entry file's directory.
 mkdir -p "$work/project/sub"
-printf '%s' 'export int helper(){return 9;}' > "$work/project/sub/helper.nc"
-printf '%s' 'import "helper.nc";export int f(){return helper()+1;}' > "$work/project/sub/math.nc"
-printf '%s' 'import "sub/math.nc";print(f());' > "$work/project/main.nc"
-invoke 0 "$work/project/main.nc"
+printf '%s' 'export int helper(){return 9;}' > "$work/project/sub/helper.qlm"
+printf '%s' 'import "helper.qlm";export int f(){return helper()+1;}' > "$work/project/sub/math.qlm"
+printf '%s' 'import "sub/math.qlm";print(f());' > "$work/project/main.qlm"
+invoke 0 "$work/project/main.qlm"
 output 10
-printf '%s' 'import "../math.nc";' > "$work/project/main.nc"
-invoke 1 "$work/project/main.nc"
+printf '%s' 'import "../math.qlm";' > "$work/project/main.qlm"
+invoke 1 "$work/project/main.qlm"
 diagnostic 'outside program directory'
-if ln -s ../math.nc "$work/project/link.nc" &&
-   [ -L "$work/project/link.nc" ]; then
-    printf '%s' 'import "link.nc";' > "$work/project/main.nc"
-    invoke 1 "$work/project/main.nc"
+if ln -s ../math.qlm "$work/project/link.qlm" &&
+   [ -L "$work/project/link.qlm" ]; then
+    printf '%s' 'import "link.qlm";' > "$work/project/main.qlm"
+    invoke 1 "$work/project/main.qlm"
     diagnostic 'outside program directory'
 else
     echo "SKIP: symbolic links unavailable"
 fi
-feed 'import "math.nc";'
+feed 'import "math.qlm";'
 invoke 1 -
 diagnostic 'unable to resolve'
 

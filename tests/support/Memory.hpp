@@ -1,10 +1,10 @@
 /// @file Memory.hpp
 /// @brief Independent controllers with a small bit-addressed space for each test.
 #pragma once
-#include <novac/assets/memory/MemoryController.hpp>
+#include <qilarium/assets/memory/MemoryController.hpp>
 namespace memory_tests {
-using namespace novac::assets::types;
-using namespace novac::assets::memory;
+using namespace qilarium::assets::types;
+using namespace qilarium::assets::memory;
 struct Fixture {
     TypeController types;
     LayoutController layouts{types};
