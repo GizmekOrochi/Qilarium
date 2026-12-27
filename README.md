@@ -11,7 +11,6 @@
 [![linux-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/linux-clang.yml)
 [![macos-clang](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/macos-clang.yml)
 [![win32-msvc](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml/badge.svg)](https://github.com/GizmekOrochi/NovaC/actions/workflows/win32-msvc.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-377D73)](./LICENSE)
 
 NovaC is a modular C++20 framework for building programming languages. Its own C-like language lets you inspect values, define operators and extend the grammar from inside a program. Each change to the language creates a new revision, so earlier definitions stay accessible.
 
