@@ -6,7 +6,7 @@ TEST(StringFeature, EmptyDefault) {
 }
 
 TEST(StringFeature, Concatenation) {
-    programs::text(R"(string a="Nova"; a+="C"; a;)", "Qilarium");
+    programs::text(R"(string a="Qila"; a+="rium"; a;)", "Qilarium");
 }
 
 TEST(StringFeature, LexicalOrder) {

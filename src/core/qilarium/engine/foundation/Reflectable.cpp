@@ -54,6 +54,16 @@ struct Reflectable::Table : OrderedIndex<std::pair<Reader, Writer>> {
     std::type_index owner;
 };
 
+void Reflectable::clearTable() noexcept {
+    std::lock_guard lock(tableMutex_);
+    table_.reset();
+}
+
+std::shared_ptr<const Reflectable::Table> Reflectable::cachedTable() const {
+    std::lock_guard lock(tableMutex_);
+    return table_;
+}
+
 Reflectable::Reflectable() = default;
 Reflectable::~Reflectable() = default;
 
@@ -61,14 +71,14 @@ Reflectable::Reflectable(const Reflectable &other)
     : owned_(other.owned_ ? std::make_unique<Owned>(*other.owned_) : nullptr) {}
 
 Reflectable::Reflectable(Reflectable &&other) noexcept : owned_(std::move(other.owned_)) {
-    std::atomic_store(&other.table_, std::shared_ptr<const Table>{});
+    other.clearTable();
 }
 
 Reflectable &Reflectable::operator=(const Reflectable &other) {
     if (this != &other) {
         auto next = other.owned_ ? std::make_unique<Owned>(*other.owned_) : nullptr;
         owned_ = std::move(next);
-        std::atomic_store(&table_, std::shared_ptr<const Table>{});
+        clearTable();
     }
     return *this;
 }
@@ -76,16 +86,16 @@ Reflectable &Reflectable::operator=(const Reflectable &other) {
 Reflectable &Reflectable::operator=(Reflectable &&other) noexcept {
     if (this != &other) {
         owned_ = std::move(other.owned_);
-        std::atomic_store(&table_, std::shared_ptr<const Table>{});
-        std::atomic_store(&other.table_, std::shared_ptr<const Table>{});
+        clearTable();
+        other.clearTable();
     }
     return *this;
 }
 
 void Reflectable::swapProperties(Reflectable &other) noexcept {
     owned_.swap(other.owned_);
-    std::atomic_store(&table_, std::shared_ptr<const Table>{});
-    std::atomic_store(&other.table_, std::shared_ptr<const Table>{});
+    clearTable();
+    other.clearTable();
 }
 
 void Reflectable::Properties::add(std::string_view name, Reader read, Writer write) {
@@ -99,7 +109,7 @@ void Reflectable::Properties::deny(std::string_view name) {
 }
 
 std::shared_ptr<const Reflectable::Table> Reflectable::table() const {
-    auto current = std::atomic_load(&table_);
+    auto current = cachedTable();
     if (current && current->owner == typeid(*this)) return current;
     auto next = std::make_shared<Table>(typeid(*this));
     Properties declarations{*next};
@@ -110,7 +120,9 @@ std::shared_ptr<const Reflectable::Table> Reflectable::table() const {
                 throw std::logic_error("Duplicate property '" + name + "'");
     }
     // Only the winner publishes an index. Other readers use that same instance.
-    if (!std::atomic_compare_exchange_strong(&table_, &current, std::shared_ptr<const Table>{next})) return current;
+    std::lock_guard lock(tableMutex_);
+    if (table_ && table_->owner == next->owner) return table_;
+    table_ = next;
     return next;
 }
 
@@ -123,7 +135,7 @@ void Reflectable::property(std::string name, std::any initial) {
     if (name.empty() || !initial.has_value())
         throw std::invalid_argument("A property needs a name and a value");
     // Never invoke a virtual declaration while a base constructor is running.
-    const auto cache = std::atomic_load(&table_);
+    const auto cache = cachedTable();
     if (cache && cache->entries.contains(name))
         throw std::invalid_argument("Duplicate property '" + name + "'");
     if (!owned_) owned_ = std::make_unique<Owned>();

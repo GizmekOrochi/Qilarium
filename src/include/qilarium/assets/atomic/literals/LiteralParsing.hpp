@@ -92,7 +92,7 @@ inline double parseFloat(const std::string &text, const std::string &owner) {
     input.imbue(std::locale::classic());
     input >> std::noskipws >> value;
     if (!input || input.peek() != std::char_traits<char>::eof() || !std::isfinite(value))
-        throw std::runtime_error(owner + ": invalid or out of range floating-point literal: '" + text + "'");
+        throw std::runtime_error(owner + ": invalid floating-point literal or out of range: '" + text + "'");
 
     return value;
 }

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -198,7 +199,10 @@ private:
     void evaluate(std::string_view name, std::any &value, Reflectable *target) const;
 
     std::unique_ptr<Owned> owned_;
+    mutable std::mutex tableMutex_;
     mutable std::shared_ptr<const Table> table_{};
+    void clearTable() noexcept;
+    std::shared_ptr<const Table> cachedTable() const;
 };
 
 } // namespace qilarium::reflection

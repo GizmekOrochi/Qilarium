@@ -37,6 +37,11 @@ public:
 
     /// @brief Construit la valeur @c void.
     Value() noexcept = default;
+    ~Value();
+    Value(const Value &) = default;
+    Value(Value &&) = default;
+    Value &operator=(const Value &) = default;
+    Value &operator=(Value &&) = default;
 
     /**
      * @brief Prend possession d’une alternative, y compris d’une collection imbriquée.

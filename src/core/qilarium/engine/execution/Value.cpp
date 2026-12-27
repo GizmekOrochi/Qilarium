@@ -11,6 +11,8 @@
 namespace qilarium::runtime {
 
 /// @details Le type actif est celui du stockage fourni, sans conversion des collections.
+Value::~Value() = default;
+
 Value::Value(Data data) noexcept : data_{std::move(data)} {}
 
 /// @details Chaque appel possède son propre tampon. Aucun état de formatage n’est partagé.
