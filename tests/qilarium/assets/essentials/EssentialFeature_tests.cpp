@@ -27,18 +27,17 @@ public:
         return {};
     }
 
-    void install(qilarium::assets::essentials::EssentialsController &) const override {
-    }
+    void install(qilarium::assets::essentials::EssentialsController &) const override {}
 };
 
 class TestFeature final : public qilarium::assets::essentials::EssentialFeature {
 public:
     qilarium::assets::essentials::EssentialInfo info() const override {
-        return {"test.essential", "1.0.0", "Test essential feature", {"TestNode"}, {"test.trait"}, {"test.capability"}, {}};
+        return {
+            "test.essential", "1.0.0", "Test essential feature", {"TestNode"}, {"test.trait"}, {"test.capability"}, {}};
     }
 
-    void install(qilarium::assets::essentials::EssentialsController &) const override {
-    }
+    void install(qilarium::assets::essentials::EssentialsController &) const override {}
 };
 
 class RequiresCapabilityFeature final : public qilarium::assets::essentials::EssentialFeature {
@@ -47,18 +46,23 @@ public:
         return {"test.consumer", "1.0.0", "Capability consumer", {}, {}, {"test.consumer"}, {"test.capability"}};
     }
 
-    void install(qilarium::assets::essentials::EssentialsController &) const override {
-    }
+    void install(qilarium::assets::essentials::EssentialsController &) const override {}
 };
 
 class RequiresAtomicExpressionFeature final : public qilarium::assets::essentials::EssentialFeature {
 public:
     qilarium::assets::essentials::EssentialInfo info() const override {
-        return {"test.atomic-consumer", "1.0.0", "Atomic capability consumer", {}, {}, {"test.atomic-consumer"}, {"expression.atom"}};
+        return {
+            "test.atomic-consumer",
+            "1.0.0",
+            "Atomic capability consumer",
+            {},
+            {},
+            {"test.atomic-consumer"},
+            {"expression.atom"}};
     }
 
-    void install(qilarium::assets::essentials::EssentialsController &) const override {
-    }
+    void install(qilarium::assets::essentials::EssentialsController &) const override {}
 };
 
 class FailingTransactionalFeature final : public qilarium::assets::essentials::EssentialFeature {
@@ -71,19 +75,16 @@ public:
             {},
             {},
             {"test.transaction.failure"},
-            {}
-        };
+            {}};
     }
 
     void install(qilarium::assets::essentials::EssentialsController &controller) const override {
         controller.engine().keyword("transaction_keyword");
         controller.engine().registerCapability("test.transaction.engine");
         controller.functionRegistry().native(
-            "transaction_native",
-            [](const qilarium::ast::NodeList &, qilarium::runtime::RuntimeContext &) {
+            "transaction_native", [](const qilarium::ast::NodeList &, qilarium::runtime::RuntimeContext &) {
                 return qilarium::runtime::Value::integer(1);
-            }
-        );
+            });
         controller.own(std::make_unique<TestFeature>());
 
         throw std::runtime_error("FailingTransactionalFeature::install: intentional failure");
@@ -98,7 +99,7 @@ using qilarium::assets::essentials::EssentialsController;
 using qilarium::controllers::EngineController;
 
 TEST(EssentialFeature, InfoReturnsMetadata) {
-    test::TestFeature feature;
+    test::TestFeature feature{};
     EssentialInfo info{feature.info()};
 
     CHECK(info.id == "test.essential");
@@ -174,9 +175,7 @@ TEST(EssentialFeature, FailedOwnedInstallationRollsBackState) {
     EngineController engine{};
     EssentialsController controller{engine};
 
-    CHECK(throwsRuntimeError([&]() {
-        controller.own(std::make_unique<test::FailingTransactionalFeature>());
-    }));
+    CHECK(throwsRuntimeError([&]() { controller.own(std::make_unique<test::FailingTransactionalFeature>()); }));
 
     CHECK(controller.features().empty());
     CHECK(!controller.hasFeature("test.transaction.failure"));
@@ -213,7 +212,7 @@ TEST(EssentialFeature, EmptyIdIsRejectedByController) {
     EssentialsController controller{engine};
     test::EmptyIdFeature feature{};
 
-    CHECK(throwsRuntimeError([&]() {controller.use(feature);}));
+    CHECK(throwsRuntimeError([&]() { controller.use(feature); }));
 }
 
 TEST(EssentialFeature, DuplicateFeatureIsRejected) {
@@ -224,7 +223,7 @@ TEST(EssentialFeature, DuplicateFeatureIsRejected) {
 
     controller.use(first);
 
-    CHECK(throwsRuntimeError([&]() {controller.use(second);}));
+    CHECK(throwsRuntimeError([&]() { controller.use(second); }));
 }
 
 } // namespace

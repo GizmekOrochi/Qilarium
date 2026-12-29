@@ -1,4 +1,5 @@
 #pragma once
+
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
 #include <cstddef>
@@ -34,12 +35,16 @@ struct TypeId {
      * @brief Reports whether the identifier contains a non-empty name.
      * @return true when the identifier is valid.
      */
-    bool valid() const noexcept { return !name.empty(); }
+    bool valid() const noexcept {
+        return !name.empty();
+    }
 
     /**
      * @brief Boolean shorthand for valid().
      */
-    explicit operator bool() const noexcept { return valid(); }
+    explicit operator bool() const noexcept {
+        return valid();
+    }
 
     /** @brief Compares two type identifiers by name. */
     friend bool operator==(const TypeId &, const TypeId &) = default;
@@ -140,16 +145,24 @@ public:
     }
 
     /** @brief Prevents any further mutation of the extension set. */
-    void freeze() noexcept { frozen_ = true; }
+    void freeze() noexcept {
+        frozen_ = true;
+    }
 
     /** @brief Reports whether the set is immutable. */
-    bool frozen() const noexcept { return frozen_; }
+    bool frozen() const noexcept {
+        return frozen_;
+    }
 
     /** @brief Returns the number of stored extension types. */
-    std::size_t size() const noexcept { return values_.size(); }
+    std::size_t size() const noexcept {
+        return values_.size();
+    }
 
     /** @brief Reports whether no extensions are stored. */
-    bool empty() const noexcept { return values_.empty(); }
+    bool empty() const noexcept {
+        return values_.empty();
+    }
 
 private:
     /**
@@ -162,7 +175,7 @@ private:
     }
 
     std::unordered_map<std::type_index, std::shared_ptr<const void>> values_{};
-    bool frozen_{false};
+    bool frozen_{};
 };
 
 /**
@@ -252,37 +265,49 @@ public:
     /**
      * @brief Performs the `freeze` operation.
      */
-    void freeze() noexcept { frozen_ = true; }
+    void freeze() noexcept {
+        frozen_ = true;
+    }
+
     /**
      * @brief Performs the `frozen` operation.
      *
      * @return Value produced by the operation.
      */
-    bool frozen() const noexcept { return frozen_; }
+    bool frozen() const noexcept {
+        return frozen_;
+    }
+
     /**
      * @brief Performs the `size` operation.
      *
      * @return Value produced by the operation.
      */
-    std::size_t size() const noexcept { return values_.size(); }
+    std::size_t size() const noexcept {
+        return values_.size();
+    }
+
     /**
      * @brief Checks the condition represented by `empty`.
      *
      * @return Value produced by the operation.
      */
-    bool empty() const noexcept { return values_.empty(); }
+    bool empty() const noexcept {
+        return values_.empty();
+    }
 
 private:
     /**
      * @brief Ensures the invariant required by `ensureMutable`.
      */
     void ensureMutable() const {
-        if (frozen_)
+        if (frozen_) {
             throw std::runtime_error("TypeCapabilities: committed behavior is immutable");
+        }
     }
 
     std::unordered_map<std::type_index, std::shared_ptr<const TypeCapability>> values_{};
-    bool frozen_{false};
+    bool frozen_{};
 };
 
 /**
@@ -295,7 +320,7 @@ class TypeDefinition : public reflection::Reflectable {
 private:
     ExtensionSet extensions_{};
     TypeCapabilities capabilities_{};
-    bool frozen_{false};
+    bool frozen_{};
 
 public:
     /// @brief Constructs a draft with a stable registry key.
@@ -303,30 +328,33 @@ public:
 
     /// @brief Rebinds the read-only views to this copy and preserves its seal.
     TypeDefinition(const TypeDefinition &other)
-        : Reflectable(other), extensions_(other.extensions_), capabilities_(other.capabilities_),
-          frozen_(other.frozen_), id(other.id) {}
+        : Reflectable{other}, extensions_{other.extensions_}, capabilities_{other.capabilities_},
+          frozen_{other.frozen_}, id{other.id} {}
 
     /// @brief A whole-object assignment must never reset a published descriptor.
     TypeDefinition &operator=(const TypeDefinition &) = delete;
+
     /// @brief Releases custom descriptor state.
     ~TypeDefinition() override = default;
 
     /// @brief Stable type identifier.
-    const TypeId id;
+    const TypeId id{};
+
     /// @brief Read-only metadata view. No mutable reference escapes across freeze().
     const ExtensionSet &extensions{extensions_};
+
     /// @brief Read-only capability view.
     const TypeCapabilities &capabilities{capabilities_};
 
     /// @brief Constructs a metadata entry while the descriptor is editable.
-    template<class Extension, class... Args>
+    template <class Extension, class... Args>
     const Extension &addExtension(Args &&...args) {
         checkWritable();
         return extensions_.emplace<Extension>(std::forward<Args>(args)...);
     }
 
     /// @brief Adds or replaces a typed behavior on a draft.
-    template<class Capability, class Implementation = Capability, class... Args>
+    template <class Capability, class Implementation = Capability, class... Args>
     const Implementation &addCapability(Args &&...args) {
         checkWritable();
         return capabilities_.emplace<Capability, Implementation>(std::forward<Args>(args)...);
@@ -340,8 +368,9 @@ public:
      * immutable. Calling freeze() more than once is harmless.
      */
     void freeze() {
-        if (frozen_)
+        if (frozen_) {
             return;
+        }
         onFreeze();
         extensions_.freeze();
         capabilities_.freeze();
@@ -349,7 +378,9 @@ public:
     }
 
     /** @brief Reports whether the descriptor has been finalized. */
-    bool frozen() const noexcept { return frozen_; }
+    bool frozen() const noexcept {
+        return frozen_;
+    }
 
 protected:
     /// @brief Metadata remains inspectable after publication.
@@ -362,7 +393,9 @@ protected:
 
     /// @brief Enforces the same seal for custom fields as for built-in descriptors.
     void checkWritable() const final {
-        if (frozen_) throw std::logic_error("Cannot edit a frozen type");
+        if (frozen_) {
+            throw std::logic_error("Cannot edit a frozen type");
+        }
     }
 
     /**
@@ -398,12 +431,7 @@ enum class Endianness {
 /**
  * @brief Conventional integer value encodings.
  */
-enum class IntegerEncoding {
-    PureBinary,
-    TwosComplement,
-    OnesComplement,
-    SignMagnitude
-};
+enum class IntegerEncoding { PureBinary, TwosComplement, OnesComplement, SignMagnitude };
 
 /**
  * @brief Base class for optional primitive representation descriptors.
@@ -429,6 +457,7 @@ struct OpaqueRepresentation final : PrimitiveRepresentation {};
 struct IntegerRepresentation final : PrimitiveRepresentation {
     /** @brief Integer value encoding. */
     const IntegerEncoding encoding{IntegerEncoding::TwosComplement};
+
     /** @brief Byte order of the stored representation. */
     const Endianness endianness{Endianness::Native};
 
@@ -449,9 +478,11 @@ struct IntegerRepresentation final : PrimitiveRepresentation {
  */
 struct FloatingPointRepresentation final : PrimitiveRepresentation {
     /** @brief Number of exponent bits. */
-    const std::size_t exponentBits{0};
+    const std::size_t exponentBits{};
+
     /** @brief Number of significand bits. */
-    const std::size_t significandBits{0};
+    const std::size_t significandBits{};
+
     /** @brief Byte order of the stored representation. */
     const Endianness endianness{Endianness::Native};
 
@@ -465,10 +496,8 @@ struct FloatingPointRepresentation final : PrimitiveRepresentation {
      * @param valueEndianness Byte order.
      */
     FloatingPointRepresentation(
-        std::size_t exponent,
-        std::size_t significand,
-        Endianness valueEndianness = Endianness::Native
-    ) : exponentBits{exponent}, significandBits{significand}, endianness{valueEndianness} {}
+        std::size_t exponent, std::size_t significand, Endianness valueEndianness = Endianness::Native)
+        : exponentBits{exponent}, significandBits{significand}, endianness{valueEndianness} {}
 };
 
 /**
@@ -476,7 +505,8 @@ struct FloatingPointRepresentation final : PrimitiveRepresentation {
  */
 struct FixedPointRepresentation final : PrimitiveRepresentation {
     /** @brief Number of fractional bits. */
-    const std::size_t fractionalBits{0};
+    const std::size_t fractionalBits{};
+
     /** @brief Byte order of the stored representation. */
     const Endianness endianness{Endianness::Native};
 
@@ -495,12 +525,7 @@ struct FixedPointRepresentation final : PrimitiveRepresentation {
 /**
  * @brief Overflow behavior associated with arithmetic semantics.
  */
-enum class OverflowBehavior {
-    Unspecified,
-    Wrap,
-    Trap,
-    Saturate
-};
+enum class OverflowBehavior { Unspecified, Wrap, Trap, Saturate };
 
 /**
  * @brief Standard arithmetic metadata that can be attached through ExtensionSet.
@@ -516,6 +541,7 @@ struct ArithmeticProperties {
 struct NumericProperties {
     /** @brief Whether values represent exact quantities. */
     bool exact{true};
+
     /** @brief Whether values support an ordering relation. */
     bool ordered{true};
 };
@@ -538,10 +564,13 @@ enum class ConversionKind {
 struct TypeConversion {
     /** @brief Target type of the directed conversion. */
     TypeId target{};
+
     /** @brief Conversion category. */
     ConversionKind kind{ConversionKind::Explicit};
+
     /** @brief Relative conversion cost used by overload resolution. */
     std::size_t rank{1};
+
     /** @brief Language-defined metadata attached to the conversion. */
     ExtensionSet extensions{};
 
@@ -549,7 +578,9 @@ struct TypeConversion {
      * @brief Reports whether this conversion may be inserted implicitly.
      * @return true when kind is ConversionKind::Implicit.
      */
-    bool isImplicit() const noexcept { return kind == ConversionKind::Implicit; }
+    bool isImplicit() const noexcept {
+        return kind == ConversionKind::Implicit;
+    }
 };
 
 /**
@@ -568,40 +599,50 @@ public:
 
     /// @brief Copies the values and binds the public read-only views to this object.
     PrimitiveType(const PrimitiveType &other)
-        : TypeDefinition(other), bits_(other.bits_), alignmentBits_(other.alignmentBits_),
-          signedness_(other.signedness_), representation_(other.representation_) {}
+        : TypeDefinition{other}, bits_{other.bits_}, alignmentBits_{other.alignmentBits_},
+          signedness_{other.signedness_}, representation_{other.representation_} {}
 
     /// @brief Exact bit width. Use setBits() or set("bits", ...) on a draft.
     const std::size_t &bits{bits_};
+
     /// @brief Exact alignment in bits.
     const std::size_t &alignmentBits{alignmentBits_};
+
     /// @brief Signedness of the primitive.
     const PrimitiveSignedness &signedness{signedness_};
+
     /// @brief Immutable description of the bit representation.
     const std::shared_ptr<const PrimitiveRepresentation> &representation{representation_};
 
     /// @brief Rounds the width up to full bytes without overflowing.
-    std::size_t byteWidth() const noexcept { return bits_ / 8 + (bits_ % 8 != 0); }
+    std::size_t byteWidth() const noexcept {
+        return bits_ / 8 + (bits_ % 8 != 0);
+    }
 
     /// @brief Sets an exact positive width while the descriptor is editable.
     void setBits(std::size_t value) {
         checkWritable();
-        if (!value) throw std::invalid_argument("Bit width cannot be zero");
+        if (!value) {
+            throw std::invalid_argument("Bit width cannot be zero");
+        }
         bits_ = value;
     }
 
     /// @brief Sets the width in whole bytes, checking multiplication overflow.
     void setSize(std::size_t bytes) {
         checkWritable();
-        if (bytes > std::numeric_limits<std::size_t>::max() / 8)
+        if (bytes > std::numeric_limits<std::size_t>::max() / 8) {
             throw std::invalid_argument("Invalid byte width");
+        }
         setBits(bytes * 8);
     }
 
     /// @brief Sets a non-zero alignment, including non-power-of-two layouts.
     void setAlignmentBits(std::size_t value) {
         checkWritable();
-        if (!value) throw std::invalid_argument("Alignment cannot be zero");
+        if (!value) {
+            throw std::invalid_argument("Alignment cannot be zero");
+        }
         alignmentBits_ = value;
     }
 
@@ -609,15 +650,18 @@ public:
     void setSignedness(PrimitiveSignedness value) {
         checkWritable();
         if (value != PrimitiveSignedness::Signed && value != PrimitiveSignedness::Unsigned &&
-            value != PrimitiveSignedness::NotApplicable)
+            value != PrimitiveSignedness::NotApplicable) {
             throw std::invalid_argument("Invalid primitive signedness");
+        }
         signedness_ = value;
     }
 
     /// @brief Attaches a non-null immutable representation.
     void setRepresentation(std::shared_ptr<const PrimitiveRepresentation> value) {
         checkWritable();
-        if (!value) throw std::invalid_argument("Missing primitive representation");
+        if (!value) {
+            throw std::invalid_argument("Missing primitive representation");
+        }
         representation_ = std::move(value);
     }
 
@@ -625,15 +669,21 @@ protected:
     /// @brief Uses the same checked setters for C++ builders and reflection.
     void reflect(Properties &property) const override {
         TypeDefinition::reflect(property);
-        property.bind<PrimitiveType>("bits", [](const auto &t) { return t.bits_; },
-            [](auto &t, auto value) { t.setBits(value); });
-        property.bind<PrimitiveType>("size", [](const auto &t) { return t.byteWidth(); },
-            [](auto &t, auto value) { t.setSize(value); });
-        property.bind<PrimitiveType>("alignmentBits", [](const auto &t) { return t.alignmentBits_; },
+        property.bind<PrimitiveType>(
+            "bits", [](const auto &t) { return t.bits_; }, [](auto &t, auto value) { t.setBits(value); });
+        property.bind<PrimitiveType>(
+            "size", [](const auto &t) { return t.byteWidth(); }, [](auto &t, auto value) { t.setSize(value); });
+        property.bind<PrimitiveType>(
+            "alignmentBits",
+            [](const auto &t) { return t.alignmentBits_; },
             [](auto &t, auto value) { t.setAlignmentBits(value); });
-        property.bind<PrimitiveType>("signedness", [](const auto &t) { return t.signedness_; },
+        property.bind<PrimitiveType>(
+            "signedness",
+            [](const auto &t) { return t.signedness_; },
             [](auto &t, auto value) { t.setSignedness(value); });
-        property.bind<PrimitiveType>("representation", [](const auto &t) { return t.representation_; },
+        property.bind<PrimitiveType>(
+            "representation",
+            [](const auto &t) { return t.representation_; },
             [](auto &t, const auto &value) { t.setRepresentation(value); });
     }
 };

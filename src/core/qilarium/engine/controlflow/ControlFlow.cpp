@@ -27,14 +27,14 @@ controllers::EngineFeature::Installer statement(StatementSpec spec) {
 
     return [spec = std::move(spec)](controllers::EngineController &engine) {
         switch (spec.triggerRegistration) {
-            case TriggerRegistration::Keyword:
-                engine.keyword(spec.trigger);
-                break;
-            case TriggerRegistration::Symbol:
-                engine.symbol(spec.trigger);
-                break;
-            case TriggerRegistration::Existing:
-                break;
+        case TriggerRegistration::Keyword:
+            engine.keyword(spec.trigger);
+            break;
+        case TriggerRegistration::Symbol:
+            engine.symbol(spec.trigger);
+            break;
+        case TriggerRegistration::Existing:
+            break;
         }
 
         engine.node(spec.schema);
@@ -51,8 +51,7 @@ controllers::EngineFeature::Installer statement(StatementSpec spec) {
  *
  * @param maximumIterations Value supplied for `maximumIterations`.
  */
-LoopGuard::LoopGuard(std::size_t maximumIterations)
-    : maximumIterations_{maximumIterations}, iterations_{} {}
+LoopGuard::LoopGuard(std::size_t maximumIterations) : maximumIterations_{maximumIterations}, iterations_{} {}
 
 /**
  * @brief Implements the `step` operation.

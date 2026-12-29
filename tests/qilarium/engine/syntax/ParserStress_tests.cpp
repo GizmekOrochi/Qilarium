@@ -75,14 +75,9 @@ void installIdentifierPrefix(ParserRegistry &registry) {
 }
 
 void installPlus(ParserRegistry &registry) {
-    registry.infix(
-        "expr",
-        "+",
-        10,
-        Associativity::Left,
-        [](ParserContext &, NodePtr left, Token op, NodePtr right) {
-            return binaryNode(std::move(left), op.text, std::move(right));
-        });
+    registry.infix("expr", "+", 10, Associativity::Left, [](ParserContext &, NodePtr left, Token op, NodePtr right) {
+        return binaryNode(std::move(left), op.text, std::move(right));
+    });
 }
 
 TEST(ParserStress, EmptyExpressionFailsCleanly) {
@@ -91,9 +86,7 @@ TEST(ParserStress, EmptyExpressionFailsCleanly) {
 
     ParserContext context{{endTok()}, registry};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(registry.parse(context, "expr"));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(registry.parse(context, "expr")); }));
     CHECK(context.end());
 }
 
@@ -102,15 +95,9 @@ TEST(ParserStress, InfixWithoutRightOperandFailsAtEnd) {
     installIntegerPrefix(registry);
     installPlus(registry);
 
-    ParserContext context{{
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        endTok()
-    }, registry};
+    ParserContext context{{tok(Kind::Integer, "1"), tok(Kind::Symbol, "+"), endTok()}, registry};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(registry.parse(context, "expr"));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(registry.parse(context, "expr")); }));
     CHECK(context.end());
 }
 
@@ -119,17 +106,11 @@ TEST(ParserStress, UnexpectedOperatorWhereOperandIsRequiredFailsCleanly) {
     installIntegerPrefix(registry);
     installPlus(registry);
 
-    ParserContext context{{
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        endTok()
-    }, registry};
+    ParserContext context{
+        {tok(Kind::Integer, "1"), tok(Kind::Symbol, "+"), tok(Kind::Symbol, "+"), tok(Kind::Integer, "2"), endTok()},
+        registry};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(registry.parse(context, "expr"));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(registry.parse(context, "expr")); }));
 }
 
 TEST(ParserStress, FailedFallbacksRestoreAcrossMultipleConsumedTokens) {
@@ -148,12 +129,8 @@ TEST(ParserStress, FailedFallbacksRestoreAcrossMultipleConsumedTokens) {
         return identifierNode(name.text);
     });
 
-    ParserContext context{{
-        tok(Kind::Identifier, "call"),
-        tok(Kind::Symbol, "("),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }, registry};
+    ParserContext context{
+        {tok(Kind::Identifier, "call"), tok(Kind::Symbol, "("), tok(Kind::Symbol, ")"), endTok()}, registry};
 
     const NodePtr node{registry.parse(context, "expr")};
     CHECK(node->kind() == "Identifier");
@@ -177,12 +154,8 @@ TEST(ParserStress, PrefixFallbacksRollbackBetweenCandidates) {
         return identifierNode(name.text);
     });
 
-    ParserContext context{{
-        tok(Kind::Identifier, "call"),
-        tok(Kind::Symbol, "("),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }, registry};
+    ParserContext context{
+        {tok(Kind::Identifier, "call"), tok(Kind::Symbol, "("), tok(Kind::Symbol, ")"), endTok()}, registry};
 
     const NodePtr node{registry.parse(context, "expr")};
     CHECK(node->str("name") == "call");
@@ -231,8 +204,9 @@ TEST(ParserStress, PrefixFallbackResultStillParticipatesInInfixParsing) {
     installPlus(registry);
 
     registry.prefixFallback("expr", "$identifier", [](ParserContext &context) -> NodePtr {
-        if (context.peek().text != "(")
+        if (context.peek().text != "(") {
             return nullptr;
+        }
 
         const Token name{context.consumeKind(Kind::Identifier)};
         context.consume("(");
@@ -240,14 +214,14 @@ TEST(ParserStress, PrefixFallbackResultStillParticipatesInInfixParsing) {
         return identifierNode(name.text);
     });
 
-    ParserContext context{{
-        tok(Kind::Identifier, "call"),
-        tok(Kind::Symbol, "("),
-        tok(Kind::Symbol, ")"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "1"),
-        endTok()
-    }, registry};
+    ParserContext context{
+        {tok(Kind::Identifier, "call"),
+         tok(Kind::Symbol, "("),
+         tok(Kind::Symbol, ")"),
+         tok(Kind::Symbol, "+"),
+         tok(Kind::Integer, "1"),
+         endTok()},
+        registry};
 
     const NodePtr node{registry.parse(context, "expr")};
     CHECK(node->kind() == "BinaryExpression");

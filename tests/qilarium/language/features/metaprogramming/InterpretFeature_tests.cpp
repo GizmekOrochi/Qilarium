@@ -1,12 +1,13 @@
 /// @file InterpretFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, InterpretRespectsSourceScope) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run(R"(int count=0; interpret("int a=4; count+=a; return count;");)").asInt(), 4);
-    CHECK(s.fails("a;"));
+    CHECK(s.fails("a;", "Unknown name a"));
     CHECK_EQ(s.run("count;").asInt(), 4);
 }
 

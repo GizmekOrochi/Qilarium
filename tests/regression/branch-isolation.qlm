@@ -1,0 +1,8 @@
+Language left = language.current().fork();
+Language right = language.current().fork();
+left.types.int.size = 8;
+right.types.int.size = 16;
+print(sizeof(int), left.types.int.size, right.types.int.size);
+Language merged = merge(left, right);
+language.activate(merged);
+print(sizeof(int), V0::type::int.size, left.types.int.size);

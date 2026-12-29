@@ -48,18 +48,20 @@ enum class Associativity {
 using RuleKey = std::variant<std::string, ids::TokenKind>;
 
 struct DomainName {
-    std::string value;
-    DomainName(std::string name) : value(std::move(name)) {}
-    DomainName(const char *name) : value(name) {}
-    DomainName(ids::ParseDomain name) : value(std::move(name.value)) {}
+    std::string value{};
+
+    DomainName(std::string name) : value{std::move(name)} {}
+
+    DomainName(const char *name) : value{name} {}
+
+    DomainName(ids::ParseDomain name) : value{std::move(name.value)} {}
 };
 
 // The domain stores values in std::any. Require a concrete, copyable type.
 // T comes from the explicit template argument, or defaults to the AST type.
 // Non-deduced callback types let callers pass lambdas directly in both cases.
 template <class T>
-concept DomainValue = std::same_as<T, std::decay_t<T>> && std::copy_constructible<T> &&
-                      !std::same_as<T, std::any>;
+concept DomainValue = std::same_as<T, std::decay_t<T>> && std::copy_constructible<T> && !std::same_as<T, std::any>;
 
 template <DomainValue T>
 using RuleFn = std::type_identity_t<std::function<std::optional<T>(ParserContext &)>>;
@@ -77,20 +79,21 @@ using PostfixFn = UnaryFn<ast::NodePtr>;
 // The registry and declarative grammar share these type-erased callbacks.
 using SemanticValue = std::any;
 using ParseResult = std::optional<SemanticValue>;
+
 struct Unit {};
+
 using ValueParseFn = std::function<ParseResult(ParserContext &)>;
 using ValuePrefixFn = ValueParseFn;
-using ValueInfixFn =
-    std::function<SemanticValue(ParserContext &, SemanticValue, const token::Token &, SemanticValue)>;
+using ValueInfixFn = std::function<SemanticValue(ParserContext &, SemanticValue, const token::Token &, SemanticValue)>;
 using ValuePostfixFn = std::function<SemanticValue(ParserContext &, SemanticValue, const token::Token &)>;
 
-template <class T> T semanticAs(SemanticValue value) {
-    if (auto p = std::any_cast<T>(&value))
+template <class T>
+T semanticAs(SemanticValue value) {
+    if (auto p{std::any_cast<T>(&value)}) {
         return std::move(*p);
-    throw diagnostics::DiagnosticException({diagnostics::DiagnosticSeverity::Error,
-                                            "Unexpected semantic result type",
-                                            {},
-                                            "parser.result-type"});
+    }
+    throw diagnostics::DiagnosticException(
+        {diagnostics::DiagnosticSeverity::Error, "Unexpected semantic result type", {}, "parser.result-type"});
 }
 
 struct InfixRule {
@@ -125,7 +128,8 @@ struct PostfixRule {
 struct ParseDomain {
     std::type_index resultType{typeid(ast::NodePtr)};
     bool generic{};
-    std::unordered_set<std::string> epsilon;
+    std::unordered_set<std::string> epsilon{};
+
     /** Direct parsing rules selected from the current token. */
     std::unordered_map<std::string, ValueParseFn> rules{};
 
@@ -155,7 +159,7 @@ struct ParseDomain {
  * prefixes when available, and finally fallback rules.
  */
 class ParserRegistry {
-  public:
+public:
     /**
      * @brief Creates a parser registry.
      *
@@ -164,36 +168,41 @@ class ParserRegistry {
     explicit ParserRegistry(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
     ParserRegistry(const ParserRegistry &other);
     ParserRegistry &operator=(ParserRegistry other);
+
     bool isParsing() const noexcept {
         return activeParses_ != 0;
     }
+
     const Grammar *installedGrammar() const noexcept {
         return grammar_.get();
     }
+
     /** Whether a domain has a registered entry rule (not just a result type). */
     bool hasEntry(const std::string &name) const;
 
     /** Optional for typed rules. Required before using the erased value* adapters. */
-    template <class T> void declareDomain(std::string domain) {
+    template <class T>
+    void declareDomain(std::string domain) {
         declareDomain(std::move(domain), typeid(T));
     }
+
     void declareDomain(std::string domain, std::type_index type);
 
     // Compatibility for code that already supplies erased callbacks.
-    registry::RegisterStatus valueRule(std::string domain, ids::TokenKind key, ValueParseFn fn,
-                                       bool epsilon = false);
+    registry::RegisterStatus valueRule(std::string domain, ids::TokenKind key, ValueParseFn fn, bool epsilon = false);
     registry::RegisterStatus valuePrefix(std::string domain, ids::TokenKind key, ValuePrefixFn fn);
     registry::RegisterStatus valuePrefixFallback(std::string domain, ids::TokenKind key, ValuePrefixFn fn);
     registry::RegisterStatus valueFallback(std::string domain, ValueParseFn fn);
-    registry::RegisterStatus valueInfix(std::string domain, ids::TokenKind op, int precedence,
-                                        Associativity associativity, ValueInfixFn fn);
-    registry::RegisterStatus valuePostfix(std::string domain, ids::TokenKind op, int precedence,
-                                          ValuePostfixFn fn);
+    registry::RegisterStatus
+    valueInfix(std::string domain, ids::TokenKind op, int precedence, Associativity associativity, ValueInfixFn fn);
+    registry::RegisterStatus valuePostfix(std::string domain, ids::TokenKind op, int precedence, ValuePostfixFn fn);
     SemanticValue parseValue(ParserContext &, const std::string &, int minPrecedence = 0) const;
+
     void setDepthLimit(std::size_t limit) {
         ensureMutable();
-        if (!limit)
+        if (!limit) {
             throw std::invalid_argument("zero depth limit");
+        }
         depthLimit_ = limit;
     }
 
@@ -235,26 +244,27 @@ class ParserRegistry {
     }
 
     template <DomainValue T = ast::NodePtr>
-    registry::RegisterStatus infix(DomainName domain, RuleKey op, int precedence,
-                                   Associativity associativity, BinaryFn<T> fn) {
-        ValueInfixFn erased;
-        if (fn)
-            erased = [fn = std::move(fn)](ParserContext &c, SemanticValue a, const token::Token &t,
-                                         SemanticValue b) -> SemanticValue {
+    registry::RegisterStatus
+    infix(DomainName domain, RuleKey op, int precedence, Associativity associativity, BinaryFn<T> fn) {
+        ValueInfixFn erased{};
+        if (fn) {
+            erased = [fn = std::move(fn)](
+                         ParserContext &c, SemanticValue a, const token::Token &t, SemanticValue b) -> SemanticValue {
                 return fn(c, semanticAs<T>(std::move(a)), t, semanticAs<T>(std::move(b)));
             };
+        }
         return installInfix(domain.value, op, precedence, associativity, std::move(erased), typeid(T));
     }
 
     /** Apply an operator to its preceding T operand. */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus postfix(DomainName domain, RuleKey op, int precedence, UnaryFn<T> fn) {
-        ValuePostfixFn erased;
-        if (fn)
-            erased = [fn = std::move(fn)](ParserContext &c, SemanticValue a,
-                                         const token::Token &t) -> SemanticValue {
+        ValuePostfixFn erased{};
+        if (fn) {
+            erased = [fn = std::move(fn)](ParserContext &c, SemanticValue a, const token::Token &t) -> SemanticValue {
                 return fn(c, semanticAs<T>(std::move(a)), t);
             };
+        }
         return installPostfix(domain.value, op, precedence, std::move(erased), typeid(T));
     }
 
@@ -286,16 +296,18 @@ class ParserRegistry {
      */
     ast::NodePtr parse(ParserContext &context, const ids::ParseDomain &domain, int minPrecedence = 0) const;
 
-  private:
+private:
     friend struct Grammar;
     enum class GeneratedPhase { Direct, Prefix, Infix, Postfix };
+
     struct GeneratedRule {
-        std::string domain;
-        std::string key;
-        GeneratedPhase phase;
+        std::string domain{};
+        std::string key{};
+        GeneratedPhase phase{};
     };
-    std::vector<GeneratedRule> generatedRules_;
-    std::shared_ptr<const Grammar> grammar_;
+
+    std::vector<GeneratedRule> generatedRules_{};
+    std::shared_ptr<const Grammar> grammar_{};
     void clearGeneratedRules();
     void ensureNotGenerated(const std::string &domain, const std::string &key, GeneratedPhase phase) const;
     void rememberGeneratedRule(std::string domain, std::string key, GeneratedPhase phase);
@@ -323,22 +335,26 @@ class ParserRegistry {
      * @param minPrecedence Minimum precedence accepted by this parse call.
      * @return Parsed expression node.
      */
-    ParseResult parsePratt(ParserContext &context, const std::string &domain, const ParseDomain &rules,
-                           int minPrecedence) const;
+    ParseResult
+    parsePratt(ParserContext &context, const std::string &domain, const ParseDomain &rules, int minPrecedence) const;
 
     void ensureMutable() const;
     mutable std::size_t activeParses_{};
 
-    template <DomainValue T> static ValueParseFn eraseRule(RuleFn<T> fn) {
-        if (!fn)
+    template <DomainValue T>
+    static ValueParseFn eraseRule(RuleFn<T> fn) {
+        if (!fn) {
             return {};
+        }
         return [fn = std::move(fn)](ParserContext &c) -> ParseResult {
-            auto result = fn(c);
-            if (!result)
+            auto result{fn(c)};
+            if (!result) {
                 return std::nullopt;
+            }
             if constexpr (std::same_as<T, ast::NodePtr>) {
-                if (!*result)
+                if (!*result) {
                     return std::nullopt;
+                }
             }
             return SemanticValue{std::move(*result)};
         };
@@ -347,21 +363,19 @@ class ParserRegistry {
     // An erased callback has no static result type and needs a declared domain.
     using ResultType = std::optional<std::type_index>;
     ParseDomain &domainFor(const std::string &name, ResultType type);
-    registry::RegisterStatus installRule(const std::string &, const RuleKey &, ValueParseFn,
-                                          bool epsilon, ResultType = {});
-    registry::RegisterStatus installPrefix(const std::string &, const RuleKey &, ValuePrefixFn,
-                                            ResultType = {});
-    registry::RegisterStatus installPrefixFallback(const std::string &, const RuleKey &, ValuePrefixFn,
-                                                    ResultType = {});
+    registry::RegisterStatus
+    installRule(const std::string &, const RuleKey &, ValueParseFn, bool epsilon, ResultType = {});
+    registry::RegisterStatus installPrefix(const std::string &, const RuleKey &, ValuePrefixFn, ResultType = {});
+    registry::RegisterStatus
+    installPrefixFallback(const std::string &, const RuleKey &, ValuePrefixFn, ResultType = {});
     registry::RegisterStatus installFallback(const std::string &, ValueParseFn, ResultType = {});
-    registry::RegisterStatus installInfix(const std::string &, const RuleKey &, int, Associativity,
-                                           ValueInfixFn, ResultType = {});
-    registry::RegisterStatus installPostfix(const std::string &, const RuleKey &, int, ValuePostfixFn,
-                                             ResultType = {});
+    registry::RegisterStatus
+    installInfix(const std::string &, const RuleKey &, int, Associativity, ValueInfixFn, ResultType = {});
+    registry::RegisterStatus installPostfix(const std::string &, const RuleKey &, int, ValuePostfixFn, ResultType = {});
 
     std::size_t depthLimit_{512};
-    std::unordered_map<std::string, ParseDomain> domains_;
-    registry::DuplicatePolicy duplicatePolicy_;
+    std::unordered_map<std::string, ParseDomain> domains_{};
+    registry::DuplicatePolicy duplicatePolicy_{};
 };
 
 /**
@@ -374,7 +388,7 @@ class ParserRegistry {
  * The context guarantees that the token stream always ends with an End token.
  */
 class ParserContext {
-  public:
+public:
     /**
      * @brief Creates a parsing context.
      *
@@ -411,13 +425,17 @@ class ParserContext {
      * @return True when the current token is the End token.
      */
     bool end() const;
+
     std::size_t position() const noexcept {
         return pos_;
     }
+
     bool checkKind(const ids::TokenKind &) const;
     const token::Token &consumeKind(const ids::TokenKind &);
     SemanticValue parseValue(const std::string &domain, int minPrecedence = 0);
-    template <class T> T parseAs(const std::string &domain, int minPrecedence = 0) {
+
+    template <class T>
+    T parseAs(const std::string &domain, int minPrecedence = 0) {
         return semanticAs<T>(parseValue(domain, minPrecedence));
     }
 
@@ -485,12 +503,12 @@ class ParserContext {
      */
     ast::NodePtr parse(const ids::ParseDomain &domain, int minPrecedence = 0);
 
-  private:
+private:
     friend class ParserRegistry;
 
-    std::vector<token::Token> tokens_;
-    std::size_t pos_;
-    std::vector<std::tuple<std::string, std::size_t, int>> active_;
+    std::vector<token::Token> tokens_{};
+    std::size_t pos_{};
+    std::vector<std::tuple<std::string, std::size_t, int>> active_{};
     const ParserRegistry &registry_;
 };
 
@@ -501,7 +519,7 @@ class ParserContext {
  * ParserRegistry and starts parsing from one selected domain.
  */
 class Parser {
-  public:
+public:
     /**
      * @brief Creates a parser.
      *
@@ -548,13 +566,15 @@ class Parser {
     ast::NodePtr parsePartial(std::vector<token::Token> tokens) const;
     SemanticValue parseValue(std::vector<token::Token> tokens) const;
     SemanticValue parsePartialValue(std::vector<token::Token> tokens) const;
-    template <class T> T parseAs(std::vector<token::Token> tokens) const {
+
+    template <class T>
+    T parseAs(std::vector<token::Token> tokens) const {
         return semanticAs<T>(parseValue(std::move(tokens)));
     }
 
-  private:
+private:
     const ParserRegistry &registry_;
-    std::string startDomain_;
+    std::string startDomain_{};
 };
 
 } // namespace qilarium::parser

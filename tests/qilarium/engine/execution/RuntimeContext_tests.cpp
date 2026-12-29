@@ -129,7 +129,7 @@ TEST(RuntimeContext, EvalDelegatesToRegistry) {
 /// @brief Transmet une instruction au registre associé.
 TEST(RuntimeContext, ExecDelegatesToRegistry) {
     RuntimeRegistry registry{};
-    bool called{false};
+    bool called{};
 
     registry.statement("Stmt", [&](const Node &, RuntimeContext &) { called = true; });
 
@@ -148,10 +148,10 @@ static_assert(std::is_move_constructible_v<RuntimeContext>);
 
 /// @brief Un premier accès en lecture seule et les accès suivants désignent la même racine.
 TEST(RuntimeContext, ConstFirstAccessKeepsRootIdentity) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     RuntimeContext context{registry};
-    const auto &view = std::as_const(context);
-    const auto *root = &view.env();
+    const auto &view{std::as_const(context)};
+    const auto *root{&view.env()};
     CHECK(root->resolve("x") == nullptr);
     CHECK(context.env().define("x", Value::integer(9)));
     CHECK(root == &context.env());
@@ -166,11 +166,11 @@ TEST(RuntimeContext, ConstFirstAccessKeepsRootIdentity) {
 
 /// @brief Les liens parents restent valides après croissance et déplacement de toute la pile.
 TEST(RuntimeContext, MovePreservesLiveScopes) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     RuntimeContext original{registry};
     std::vector<const qilarium::runtime::Environment *> addresses{&original.env()};
     original.env().define("origin", Value::integer(42));
-    for (int i = 0; i < 2048; ++i) {
+    for (int i{}; i < 2048; ++i) {
         original.pushScope();
         original.env().define("index", Value::integer(i));
         addresses.push_back(&original.env());
@@ -195,9 +195,9 @@ TEST(RuntimeContext, MovePreservesLiveScopes) {
 
 /// @brief Les itérations successives libèrent toutes les variables de la portée quittée.
 TEST(RuntimeContext, ReusedScopeStartsEmpty) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     RuntimeContext context{registry};
-    for (int i = 0; i < 128; ++i) {
+    for (int i{}; i < 128; ++i) {
         context.pushScope();
         CHECK(context.env().resolve("iteration") == nullptr);
         CHECK(context.env().define("iteration", Value::integer(i)));
@@ -208,12 +208,12 @@ TEST(RuntimeContext, ReusedScopeStartsEmpty) {
 
 /// @brief Les déclarations survivent au dépilement et libèrent leur nœud lors du remplacement.
 TEST(RuntimeContext, NodeBindingLifetimeIsIndependentOfScopes) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     RuntimeContext context{registry};
-    std::weak_ptr<Node> observer;
+    std::weak_ptr<Node> observer{};
     {
         context.pushScope();
-        auto function = Node::make("Function");
+        auto function{Node::make("Function")};
         observer = function;
         context.bindNode("f", std::move(function));
         context.popScope();

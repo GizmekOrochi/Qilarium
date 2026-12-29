@@ -1,0 +1,8 @@
+void install() { language.grammar.add("repeat"); }
+int count = 0;
+void execute() {
+    install();
+    repeat 5 times { count++; }
+}
+execute();
+print(count);

@@ -42,6 +42,7 @@ public:
      * @return Value produced by the operation.
      */
     ScopeId create(std::optional<ScopeId> parent = std::nullopt, const ast::Node *owner = nullptr);
+
     /**
      * @brief Performs the `bind` operation.
      *
@@ -57,6 +58,7 @@ public:
      * @return Value produced by the operation.
      */
     const ScopeRecord *find(ScopeId id) const noexcept;
+
     /**
      * @brief Returns the value required by `require`.
      *
@@ -64,6 +66,7 @@ public:
      * @return Value produced by the operation.
      */
     const ScopeRecord &require(ScopeId id) const;
+
     /**
      * @brief Performs the `scopeOf` operation.
      *
@@ -71,6 +74,7 @@ public:
      * @return Value produced by the operation.
      */
     std::optional<ScopeId> scopeOf(const ast::Node &node) const noexcept;
+
     /**
      * @brief Performs the `parentOf` operation.
      *
@@ -78,6 +82,7 @@ public:
      * @return Value produced by the operation.
      */
     std::optional<ScopeId> parentOf(ScopeId id) const;
+
     /**
      * @brief Performs the `ancestors` operation.
      *
@@ -114,6 +119,7 @@ public:
      * @param scopes Value supplied for `scopes`.
      */
     explicit SymbolTable(const ScopeGraph &scopes) : scopes_{&scopes} {}
+
     SymbolTable(const ScopeGraph &&) = delete; // Cannot borrow a temporary graph.
 
     /**
@@ -125,7 +131,9 @@ public:
      * @param declaration Value supplied for `declaration`.
      * @return Value produced by the operation.
      */
-    SymbolId declare(std::string name, ScopeId scope, std::string category = {}, const ast::Node *declaration = nullptr);
+    SymbolId
+    declare(std::string name, ScopeId scope, std::string category = {}, const ast::Node *declaration = nullptr);
+
     /**
      * @brief Finds the value requested by `find`.
      *
@@ -133,6 +141,7 @@ public:
      * @return Value produced by the operation.
      */
     const SymbolRecord *find(SymbolId id) const noexcept;
+
     /**
      * @brief Returns the value required by `require`.
      *
@@ -149,6 +158,7 @@ public:
      * @return Value produced by the operation.
      */
     std::vector<SymbolId> lookupLocal(const std::string &name, ScopeId scope) const;
+
     /**
      * @brief Resolves data through `resolve`.
      *
@@ -157,6 +167,7 @@ public:
      * @return Value produced by the operation.
      */
     std::vector<SymbolId> resolve(const std::string &name, ScopeId from) const;
+
     /**
      * @brief Resolves data through `resolveFirst`.
      *

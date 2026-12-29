@@ -52,7 +52,8 @@ std::vector<Token> tokens(std::initializer_list<Token> values) {
 }
 
 NodeSchema literalSchema() {
-    return NodeSchema{"IntegerLiteral", { FieldSchema{"value", FieldKind::Int, true, {}, {}}}, {"Expression"}, "Integer literal."};
+    return NodeSchema{
+        "IntegerLiteral", {FieldSchema{"value", FieldKind::Int, true, {}, {}}}, {"Expression"}, "Integer literal."};
 }
 
 NodePtr integerNode(int value) {
@@ -71,12 +72,9 @@ void installIntegerParser(EngineController &engine, const std::string &domain = 
 }
 
 void installIntegerRuntime(EngineController &engine) {
-    engine.expression("IntegerLiteral", [](const Node &node, RuntimeContext &) {
-        return Value::integer(node.integer("value"));
-    });
+    engine.expression(
+        "IntegerLiteral", [](const Node &node, RuntimeContext &) { return Value::integer(node.integer("value")); });
 }
-
-
 
 } // namespace
 
@@ -193,7 +191,8 @@ TEST(EngineController, RequiresStartDomainForDefaultParse) {
     installIntegerParser(engine);
 
     CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.parse("1")); }));
-    CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.parseTokens(tokens({tok(Kind::Integer, "1"), endTok()}))); }));
+    CHECK(throwsRuntimeError(
+        [&]() { static_cast<void>(engine.parseTokens(tokens({tok(Kind::Integer, "1"), endTok()}))); }));
 }
 
 TEST(EngineController, SetsStartDomain) {
@@ -309,13 +308,14 @@ TEST(EngineController, RegistersPrattInfixAndPostfix) {
         return node;
     });
 
-    NodePtr node{engine.parseTokens(tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        tok(Kind::Symbol, "!"),
-        endTok()
-    }), "expr")};
+    NodePtr node{engine.parseTokens(
+        tokens(
+            {tok(Kind::Integer, "1"),
+             tok(Kind::Symbol, "+"),
+             tok(Kind::Integer, "2"),
+             tok(Kind::Symbol, "!"),
+             endTok()}),
+        "expr")};
 
     CHECK(node->kind() == "BinaryExpression");
     CHECK(node->str("op") == "+");
@@ -331,13 +331,14 @@ TEST(EngineController, RegistersTypedParserRules) {
         return integerNode(std::stoi(token.text));
     }) == RegisterStatus::Inserted);
 
-    CHECK(engine.infix(domain, "+", 10, Associativity::Left, [](ParserContext &, NodePtr left, Token op, NodePtr right) {
-        NodePtr node{Node::make("BinaryExpression")};
-        node->set("left", left);
-        node->set("op", op.text);
-        node->set("right", right);
-        return node;
-    }) == RegisterStatus::Inserted);
+    CHECK(
+        engine.infix(domain, "+", 10, Associativity::Left, [](ParserContext &, NodePtr left, Token op, NodePtr right) {
+            NodePtr node{Node::make("BinaryExpression")};
+            node->set("left", left);
+            node->set("op", op.text);
+            node->set("right", right);
+            return node;
+        }) == RegisterStatus::Inserted);
 
     CHECK(engine.postfix(domain, "!", 20, [](ParserContext &, NodePtr left, Token op) {
         NodePtr node{Node::make("PostfixExpression")};
@@ -364,11 +365,10 @@ TEST(EngineController, EvaluatesExpression) {
 
 TEST(EngineController, ExecutesStatement) {
     EngineController engine{};
-    bool called{false};
+    bool called{};
 
-    CHECK(engine.statement("Print", [&](const Node &, RuntimeContext &) {
-        called = true;
-    }) == RegisterStatus::Inserted);
+    CHECK(
+        engine.statement("Print", [&](const Node &, RuntimeContext &) { called = true; }) == RegisterStatus::Inserted);
 
     Node node{"Print"};
     engine.exec(node);
@@ -387,11 +387,9 @@ TEST(EngineController, RegistersTypedRuntimeHandlers) {
         return Value::integer(1);
     }) == RegisterStatus::Inserted);
 
-    CHECK(engine.statement(stmtKind, [](const Node &, RuntimeContext &) {
-    }) == RegisterStatus::Inserted);
+    CHECK(engine.statement(stmtKind, [](const Node &, RuntimeContext &) {}) == RegisterStatus::Inserted);
 
-    CHECK(engine.declaration(declKind, [](const NodePtr &, RuntimeContext &) {
-    }) == RegisterStatus::Inserted);
+    CHECK(engine.declaration(declKind, [](const NodePtr &, RuntimeContext &) {}) == RegisterStatus::Inserted);
 
     Node expr{"Literal"};
     Node stmt{"Stmt"};
@@ -482,13 +480,10 @@ TEST(EngineController, InstallsFeatureAtomically) {
     EngineController engine{};
 
     EngineFeature feature{"core"};
-    feature
-        .version("1.0.0")
-        .provides("core")
-        .onInstall([](EngineController &candidate) {
-            candidate.keyword("if");
-            candidate.symbol("+");
-        });
+    feature.version("1.0.0").provides("core").onInstall([](EngineController &candidate) {
+        candidate.keyword("if");
+        candidate.symbol("+");
+    });
 
     engine.install(feature);
 
@@ -593,7 +588,6 @@ TEST(EngineController, SnapshotAndRestore) {
     CHECK(engine.lexer().isKeyword("if"));
     CHECK(!engine.lexer().isKeyword("while"));
 }
-
 
 TEST(EngineController, SnapshotsAndOwnedMovesRemainAvailable) {
     static_assert(std::is_copy_constructible_v<EngineController>);

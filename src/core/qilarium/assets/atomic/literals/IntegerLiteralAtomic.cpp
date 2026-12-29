@@ -10,7 +10,6 @@
 
 namespace qilarium::assets::atomic::literals {
 
-
 /**
  * @brief Constructs a `IntegerLiteralAtomic` instance.
  *
@@ -18,9 +17,10 @@ namespace qilarium::assets::atomic::literals {
  * @param pattern Value supplied for `pattern`.
  */
 IntegerLiteralAtomic::IntegerLiteralAtomic(std::string nodeKind, TokenPattern pattern)
-    : PatternLiteralFeature(std::move(pattern)), nodeKind_{std::move(nodeKind)} {
-    if (nodeKind_.empty())
+    : PatternLiteralFeature{std::move(pattern)}, nodeKind_{std::move(nodeKind)} {
+    if (nodeKind_.empty()) {
         throw std::runtime_error("IntegerLiteralAtomic::IntegerLiteralAtomic: node kind cannot be empty");
+    }
 }
 
 /**
@@ -29,7 +29,14 @@ IntegerLiteralAtomic::IntegerLiteralAtomic(std::string nodeKind, TokenPattern pa
  * @return Value produced by the operation.
  */
 LiteralInfo IntegerLiteralAtomic::info() const {
-    return {"core.literal.integer", "0.1.0", "Integer literal atomic", nodeKind_, pattern_, {"literal.integer", "expression.atom"}, {}};
+    return {
+        "core.literal.integer",
+        "0.1.0",
+        "Integer literal atomic",
+        nodeKind_,
+        pattern_,
+        {"literal.integer", "expression.atom"},
+        {}};
 }
 
 /**
@@ -37,21 +44,14 @@ LiteralInfo IntegerLiteralAtomic::info() const {
  *
  * @param controller Value supplied for `controller`.
  */
-void IntegerLiteralAtomic::install(AtomicController& controller) const {
+void IntegerLiteralAtomic::install(AtomicController &controller) const {
     controller.registerPattern(pattern_);
 
-    controller.engine().node({
-        .kind = nodeKind_,
-        .fields = {
-            {
-                .name = fields::Value.value,
-                .kind = ast::FieldKind::Int,
-                .required = true
-            }
-        },
-        .traits = {qilarium::assets::traits::Expression, qilarium::assets::traits::Literal},
-        .doc = "Integer literal expression"
-    });
+    controller.engine().node(
+        {.kind = nodeKind_,
+         .fields = {{.name = fields::Value.value, .kind = ast::FieldKind::Int, .required = true}},
+         .traits = {qilarium::assets::traits::Expression, qilarium::assets::traits::Literal},
+         .doc = "Integer literal expression"});
 
     const std::string domain{controller.expressionDomain()};
     const std::string kind{nodeKind_};
@@ -59,7 +59,7 @@ void IntegerLiteralAtomic::install(AtomicController& controller) const {
     const TokenPattern &pattern{preparedPattern.pattern};
     const std::string key{pattern.tokenKey.empty() ? pattern.token : pattern.tokenKey};
 
-    controller.engine().prefix(domain, key, [kind, preparedPattern](parser::ParserContext& context) {
+    controller.engine().prefix(domain, key, [kind, preparedPattern](parser::ParserContext &context) {
         const token::Token item{context.consumeKind(token::Kind::Integer)};
         detail::validateSuffix(preparedPattern, item, "IntegerLiteralAtomic::install");
         ast::NodePtr node{ast::Node::make(kind)};
@@ -68,7 +68,7 @@ void IntegerLiteralAtomic::install(AtomicController& controller) const {
         return node;
     });
 
-    controller.engine().expression(kind,[](const ast::Node& node, runtime::RuntimeContext&){
+    controller.engine().expression(kind, [](const ast::Node &node, runtime::RuntimeContext &) {
         return runtime::Value::integer(node.integer(fields::Value));
     });
 }

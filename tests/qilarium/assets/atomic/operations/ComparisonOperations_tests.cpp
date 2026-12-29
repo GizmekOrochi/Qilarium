@@ -17,17 +17,19 @@ bool throwsRuntimeError(Fn &&fn) {
 }
 
 namespace test {
-    class TestComparisonOperation : public qilarium::assets::atomic::operations::NumericComparisonOperationAtomic {
-    public:
-        TestComparisonOperation(std::string id, std::string description, qilarium::assets::atomic::TokenPattern pattern)
-            : NumericComparisonOperationAtomic(std::move(id), std::move(description), std::move(pattern)) {}
 
-        Comparator makeComparator() const override {
-            return [](double, double) {
-                return false;
-            };
-        }
-    };
+class TestComparisonOperation : public qilarium::assets::atomic::operations::NumericComparisonOperationAtomic {
+public:
+    TestComparisonOperation(std::string id, std::string description, qilarium::assets::atomic::TokenPattern pattern)
+        : NumericComparisonOperationAtomic{std::move(id), std::move(description), std::move(pattern)} {}
+
+    Comparator makeComparator() const override {
+        return [](double, double) {
+            return false;
+        };
+    }
+};
+
 } // namespace test
 
 using qilarium::assets::atomic::operations::NumericComparisonOperationAtomic;
@@ -42,12 +44,12 @@ using qilarium::assets::atomic::TokenPattern;
 using qilarium::parser::Associativity;
 
 TEST(NumericComparisonOperationAtomic, EmptyIdThrows) {
-    CHECK(throwsRuntimeError([]() { test::TestComparisonOperation op("", "desc", TokenPattern::text("==")); }));
+    CHECK(throwsRuntimeError([]() { test::TestComparisonOperation op{"", "desc", TokenPattern::text("==")}; }));
 }
 
 TEST(NumericComparisonOperationAtomic, CustomConstruction) {
-    test::TestComparisonOperation op("custom.cmp", "Custom comparison", TokenPattern::text("<>"));
-    OperationInfo info = op.info();
+    test::TestComparisonOperation op{"custom.cmp", "Custom comparison", TokenPattern::text("<>")};
+    OperationInfo info{op.info()};
     CHECK(info.id == "custom.cmp");
     CHECK(info.description == "Custom comparison");
     CHECK(info.pattern.token == "<>");
@@ -59,8 +61,8 @@ TEST(NumericComparisonOperationAtomic, CustomConstruction) {
 }
 
 TEST(EqualOperationAtomic, DefaultConstruction) {
-    EqualOperationAtomic op;
-    OperationInfo info = op.info();
+    EqualOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.eq");
     CHECK(info.description == "Numeric equality operation");
     CHECK(info.pattern.token == "==");
@@ -68,43 +70,43 @@ TEST(EqualOperationAtomic, DefaultConstruction) {
 }
 
 TEST(NotEqualOperationAtomic, DefaultConstruction) {
-    NotEqualOperationAtomic op;
-    OperationInfo info = op.info();
+    NotEqualOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.neq");
     CHECK(info.pattern.token == "!=");
 }
 
 TEST(LessOperationAtomic, DefaultConstruction) {
-    LessOperationAtomic op;
-    OperationInfo info = op.info();
+    LessOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.lt");
     CHECK(info.pattern.token == "<");
 }
 
 TEST(LessEqualOperationAtomic, DefaultConstruction) {
-    LessEqualOperationAtomic op;
-    OperationInfo info = op.info();
+    LessEqualOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.lte");
     CHECK(info.pattern.token == "<=");
 }
 
 TEST(GreaterOperationAtomic, DefaultConstruction) {
-    GreaterOperationAtomic op;
-    OperationInfo info = op.info();
+    GreaterOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.gt");
     CHECK(info.pattern.token == ">");
 }
 
 TEST(GreaterEqualOperationAtomic, DefaultConstruction) {
-    GreaterEqualOperationAtomic op;
-    OperationInfo info = op.info();
+    GreaterEqualOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.gte");
     CHECK(info.pattern.token == ">=");
 }
 
 TEST(ComparisonOperations, CustomPattern) {
-    EqualOperationAtomic op(TokenPattern::text("="));
-    OperationInfo info = op.info();
+    EqualOperationAtomic op{TokenPattern::text("=")};
+    OperationInfo info{op.info()};
     CHECK(info.pattern.token == "=");
 }
 

@@ -196,7 +196,7 @@ struct EssentialsControllerOptions {
     FunctionSyntaxOptions functions{};
 
     /** Enables semantic child-trait restrictions in generated schemas. */
-    bool enforceChildTraits{false};
+    bool enforceChildTraits{};
 };
 
 /**
@@ -227,10 +227,7 @@ public:
      *
      * @throws std::runtime_error If a required configuration value is empty.
      */
-    explicit EssentialsController(
-        controllers::EngineController &engine,
-        EssentialsControllerOptions options = {}
-    );
+    explicit EssentialsController(controllers::EngineController &engine, EssentialsControllerOptions options = {});
 
     /**
      * @brief Installs a feature without taking ownership.
@@ -515,12 +512,12 @@ private:
      */
     void rememberFeature(EssentialInfo info);
 
-    std::shared_ptr<functions::FunctionRegistry> functionRegistry_;
+    std::shared_ptr<functions::FunctionRegistry> functionRegistry_{};
     controllers::EngineController &engine_;
-    EssentialsControllerOptions options_;
-    std::vector<EssentialInfo> features_;
-    std::vector<std::unique_ptr<EssentialFeature>> ownedFeatures_;
-    std::unordered_set<std::string> featureIds_;
+    EssentialsControllerOptions options_{};
+    std::vector<EssentialInfo> features_{};
+    std::vector<std::unique_ptr<EssentialFeature>> ownedFeatures_{};
+    std::unordered_set<std::string> featureIds_{};
 };
 
 namespace essentials {

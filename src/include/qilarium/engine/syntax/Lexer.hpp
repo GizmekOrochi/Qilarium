@@ -5,7 +5,9 @@
 
 #include <cstddef>
 #include <memory>
+
 #include "../foundation/Ids.hpp"
+
 #include <unordered_map>
 #include <functional>
 #include <optional>
@@ -15,6 +17,7 @@
 #include <vector>
 
 namespace qilarium::lexer {
+
 enum class MatchDisposition { Emit, Skip, Error };
 enum class RuleForm { Literal, Regex, Function };
 enum class SelectionPolicy { LongestMatch, LegacyOrder };
@@ -30,6 +33,7 @@ struct TokenRuleMatch {
     std::string tag{};
     MatchDisposition disposition{MatchDisposition::Emit};
     std::string code{}, message{};
+
     /** Distinguish an intentional empty transformed text from the default raw text. */
     bool preserveEmptyText{};
 };
@@ -48,7 +52,7 @@ using TokenRuleFn = std::function<std::optional<TokenRuleMatch>(std::string_view
  * lexical conventions.
  */
 class LexerRegistry {
-  public:
+public:
     /**
      * @brief Predicate used to decide whether a character can begin an identifier.
      */
@@ -67,10 +71,14 @@ class LexerRegistry {
      *
      * @param duplicatePolicy Policy used when duplicate registrations occur.
      */
-    explicit LexerRegistry(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error, LexerDefaults defaults = LexerDefaults::Legacy, SelectionPolicy policy = SelectionPolicy::LegacyOrder);
+    explicit LexerRegistry(
+        registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error,
+        LexerDefaults defaults = LexerDefaults::Legacy,
+        SelectionPolicy policy = SelectionPolicy::LegacyOrder);
 
     LexerRegistry(const LexerRegistry &other);
     LexerRegistry &operator=(LexerRegistry other);
+
     bool isScanning() const noexcept {
         return activeScans_ != 0;
     }
@@ -212,13 +220,15 @@ class LexerRegistry {
     registry::RegisterStatus skipRule(std::string id, TokenRuleFn fn, int priority = 0);
     void pattern(std::string name, std::string expression);
     void mode(std::string name);
-    void setMode(std::string id, std::string active, ModeTransition transition = ModeTransition::None, std::string target = {});
+    void setMode(
+        std::string id, std::string active, ModeTransition transition = ModeTransition::None, std::string target = {});
     void install(const LexerRegistry &other, bool validateNow = true);
     std::vector<std::string> validationWarnings() const;
     bool hasCategory(const std::string &category) const;
     void removeRule(const std::string &id);
     void replaceRule(const std::string &id, TokenRuleEntry replacement);
     void validate() const;
+
     /** Identity of the current definition, preserved by copies. */
     const std::shared_ptr<const int> &revision() const noexcept {
         return revision_;
@@ -245,7 +255,7 @@ class LexerRegistry {
      */
     const std::string &blockCommentEnd() const;
 
-  private:
+private:
     friend class Lexer;
     registry::RegisterStatus add(TokenRuleEntry entry);
     const std::vector<TokenRuleEntry> &compiledRules() const;
@@ -253,23 +263,23 @@ class LexerRegistry {
     void ensureMutable() const;
     void markChanged();
     std::shared_ptr<const int> revision_{std::make_shared<const int>(0)};
-    mutable std::optional<std::vector<TokenRuleEntry>> compiled_;
+    mutable std::optional<std::vector<TokenRuleEntry>> compiled_{};
     mutable std::size_t activeScans_{};
-    std::unordered_map<std::string, std::string> patterns_;
+    std::unordered_map<std::string, std::string> patterns_{};
     std::unordered_set<std::string> modes_{"DEFAULT"};
-    LexerDefaults defaults_;
-    SelectionPolicy policy_;
+    LexerDefaults defaults_{};
+    SelectionPolicy policy_{};
     bool identifiers_{};
-    std::unordered_set<std::string> keywords_;
-    std::vector<std::string> symbols_;
-    std::vector<TokenRuleEntry> tokenRules_;
+    std::unordered_set<std::string> keywords_{};
+    std::vector<std::string> symbols_{};
+    std::vector<TokenRuleEntry> tokenRules_{};
     std::size_t nextTokenRuleOrder_{};
-    IdentifierStartPredicate identifierStart_;
-    IdentifierContinuePredicate identifierContinue_;
-    std::string lineCommentPrefix_;
-    std::string blockCommentBegin_;
-    std::string blockCommentEnd_;
-    registry::DuplicatePolicy duplicatePolicy_;
+    IdentifierStartPredicate identifierStart_{};
+    IdentifierContinuePredicate identifierContinue_{};
+    std::string lineCommentPrefix_{};
+    std::string blockCommentBegin_{};
+    std::string blockCommentEnd_{};
+    registry::DuplicatePolicy duplicatePolicy_{};
 };
 
 /**
@@ -286,7 +296,7 @@ class LexerRegistry {
  * lifetime of the Lexer instance.
  */
 class Lexer {
-  public:
+public:
     /**
      * @brief Creates a lexer using the specified registry.
      *
@@ -340,7 +350,7 @@ class Lexer {
      */
     std::vector<token::Token> tokenize(const std::string &source, diagnostics::SourceLocation origin);
 
-  private:
+private:
     const LexerRegistry &registry_;
 };
 

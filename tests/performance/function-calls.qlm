@@ -1,0 +1,6 @@
+int square(int x) { return x * x; }
+int total = 0;
+for (int i = 0; i < 3000; i++) {
+    total += square(i % 10);
+}
+print(total);

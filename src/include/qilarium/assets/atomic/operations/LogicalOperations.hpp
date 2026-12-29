@@ -22,8 +22,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit LogicalAndOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("&&"));
+    explicit LogicalAndOperationAtomic(TokenPattern pattern = TokenPattern::text("&&"));
 
     /**
      * @brief Returns metadata describing this operation.
@@ -44,7 +43,6 @@ public:
      * @param controller Controller receiving the operation registration.
      */
     void install(AtomicController &controller) const override;
-
 };
 
 /**
@@ -65,8 +63,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit LogicalOrOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("||"));
+    explicit LogicalOrOperationAtomic(TokenPattern pattern = TokenPattern::text("||"));
 
     /**
      * @brief Returns metadata describing this operation.
@@ -87,7 +84,6 @@ public:
      * @param controller Controller receiving the operation registration.
      */
     void install(AtomicController &controller) const override;
-
 };
 
 /**
@@ -105,8 +101,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit LogicalNotOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("!"));
+    explicit LogicalNotOperationAtomic(TokenPattern pattern = TokenPattern::text("!"));
 
     /**
      * @brief Returns metadata describing this operation.
@@ -128,7 +123,6 @@ public:
      * @param controller Controller receiving the operation registration.
      */
     void install(AtomicController &controller) const override;
-
 };
 
 /**
@@ -150,8 +144,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit NumericNegateOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("-"));
+    explicit NumericNegateOperationAtomic(TokenPattern pattern = TokenPattern::text("-"));
 
     /**
      * @brief Returns metadata describing this operation.
@@ -173,7 +166,6 @@ public:
      * @param controller Controller receiving the operation registration.
      */
     void install(AtomicController &controller) const override;
-
 };
 
 } // namespace qilarium::assets::atomic::operations

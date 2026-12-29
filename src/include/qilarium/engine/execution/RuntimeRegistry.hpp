@@ -45,7 +45,9 @@ public:
      * @brief Consulte la catégorie des expressions binaires.
      * @return Référence empruntée au registre.
      */
-    const std::string &binaryNodeKind() const noexcept { return binaryNodeKind_; }
+    const std::string &binaryNodeKind() const noexcept {
+        return binaryNodeKind_;
+    }
 
     /**
      * @brief Associe une catégorie d’expression à son évaluateur.
@@ -176,13 +178,13 @@ private:
      */
     void ensureBinaryDispatcher();
 
-    std::unordered_map<std::string, ExprHandler> expressions_;    ///< Évaluateurs par catégorie.
-    std::unordered_map<std::string, StmtHandler> statements_;     ///< Instructions par catégorie.
-    std::unordered_map<std::string, DeclHandler> declarations_;   ///< Déclarations par catégorie.
-    std::unordered_map<std::string, BinaryHandler> binaryOperators_; ///< Opérateurs par identifiant.
-    std::string binaryNodeKind_{DefaultBinaryNodeKind}; ///< Catégorie du relais commun.
-    bool binaryDispatcherInstalled_{false}; ///< Verrou du nom après installation du relais.
-    registry::DuplicatePolicy duplicatePolicy_; ///< Stratégie commune aux quatre tables.
+    std::unordered_map<std::string, ExprHandler> expressions_{};       ///< Évaluateurs par catégorie.
+    std::unordered_map<std::string, StmtHandler> statements_{};        ///< Instructions par catégorie.
+    std::unordered_map<std::string, DeclHandler> declarations_{};      ///< Déclarations par catégorie.
+    std::unordered_map<std::string, BinaryHandler> binaryOperators_{}; ///< Opérateurs par identifiant.
+    std::string binaryNodeKind_{DefaultBinaryNodeKind};                ///< Catégorie du relais commun.
+    bool binaryDispatcherInstalled_{};                                 ///< Verrou du nom après installation du relais.
+    registry::DuplicatePolicy duplicatePolicy_{};                      ///< Stratégie commune aux quatre tables.
 };
 
 } // namespace qilarium::runtime

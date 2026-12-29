@@ -1,14 +1,15 @@
 /// @file FunctionFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, FunctionsRecursionAndFunctionValues) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int fact(int n){if(n<2)return 1;return n*fact(n-1);} function f=fact; f(6);").asInt(), 720);
-    CHECK(s.fails("f();"));
+    CHECK(s.fails("f();", "Expected 1 argument(s)"));
     CHECK(s.fails("int bad(){int x=3;} bad();", "without a return"));
-    CHECK(s.fails("void bad2(){return 1;} bad2();"));
+    CHECK(s.fails("void bad2(){return 1;} bad2();", "Cannot convert V0::int to V0::void"));
     CHECK(s.fails("int loop(){return loop();} loop();", "limit"));
     CHECK_EQ(s.run("fact(3);").asInt(), 6);
 }

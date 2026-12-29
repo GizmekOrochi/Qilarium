@@ -1,17 +1,18 @@
 /// @file FeatureAccessFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, FeaturePropertiesAreVersioned) {
-    Session s;
-    auto propertyList = s.run(R"(language.types.get("int").get();)").toString();
+    Session s{};
+    auto propertyList{s.run(R"(language.types.get("int").get();)").toString()};
     CHECK(propertyList.find("size") != std::string::npos);
     CHECK_EQ(s.run(R"(language.types.get("int").set("size",8); language.types.int.bits;)").asInt(), 64);
     CHECK_EQ(s.run(R"(V0::type::int.size;)").asInt(), 4);
     CHECK_EQ(s.run("language.version;").asInt(), 1);
-    CHECK(s.fails("language.types.int.size=0;"));
-    CHECK(s.fails(R"(language.types.int.set("name","oops");)"));
+    CHECK(s.fails("language.types.int.size=0;", "Invalid type width"));
+    CHECK(s.fails(R"(language.types.int.set("name","oops");)", "Read-only property 'name'"));
     CHECK_EQ(s.vm->version(), 1u);
     CHECK_EQ(s.run("sizeof(int);").asInt(), 8);
 }

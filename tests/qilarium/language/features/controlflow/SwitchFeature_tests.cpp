@@ -1,13 +1,14 @@
 /// @file SwitchFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, SwitchAndFallthrough) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int x=0;switch(2){case 1:x=7;break;case 2:x=4;default:x+=2;}x;").asInt(), 6);
     CHECK_EQ(s.run("switch(8){default:x=42;break;case 2:x=88;}x;").asInt(), 42);
-    CHECK(s.fails("switch(1){default:;default:;}"));
+    CHECK(s.fails("switch(1){default:;default:;}", "Invalid default label"));
 }
 
 TEST(SwitchFeature, EmptySelection) {

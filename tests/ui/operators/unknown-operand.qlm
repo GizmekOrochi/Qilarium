@@ -1,0 +1,4 @@
+int a = 5;
+language.types.int.size = 8;
+int b = 10;
+b + typo;

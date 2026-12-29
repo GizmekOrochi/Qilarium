@@ -1,0 +1,4 @@
+language.features.define("cfg", "count", 4);
+language.features.cfg.count += 3;
+language.features.remove("cfg");
+print(V1::features::cfg.count, V2::features::cfg.count);

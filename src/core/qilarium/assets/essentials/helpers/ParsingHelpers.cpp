@@ -14,8 +14,9 @@ namespace qilarium::assets::essentials::helpers {
 std::string consumeIdentifier(parser::ParserContext &context, const char *owner) {
     const token::Token &name{context.consumeKind(token::Kind::Identifier)};
 
-    if (name.text.empty())
+    if (name.text.empty()) {
         throw std::runtime_error(std::string{owner} + ": identifier cannot be empty");
+    }
 
     return name.text;
 }
@@ -29,7 +30,11 @@ std::string consumeIdentifier(parser::ParserContext &context, const char *owner)
  * @param comma Value supplied for `comma`.
  * @return Value produced by the operation.
  */
-std::vector<std::string> parseIdentifierList(parser::ParserContext &context, const std::string &leftParen, const std::string &rightParen, const std::string &comma) {
+std::vector<std::string> parseIdentifierList(
+    parser::ParserContext &context,
+    const std::string &leftParen,
+    const std::string &rightParen,
+    const std::string &comma) {
     std::vector<std::string> names{};
 
     context.consume(leftParen);
@@ -38,8 +43,9 @@ std::vector<std::string> parseIdentifierList(parser::ParserContext &context, con
         while (true) {
             names.push_back(consumeIdentifier(context, "parseIdentifierList"));
 
-            if (!context.check(comma))
+            if (!context.check(comma)) {
                 break;
+            }
 
             context.consume(comma);
         }
@@ -60,7 +66,12 @@ std::vector<std::string> parseIdentifierList(parser::ParserContext &context, con
  * @param comma Value supplied for `comma`.
  * @return Value produced by the operation.
  */
-ast::NodeList parseExpressionList(parser::ParserContext &context, const std::string &expressionDomain, const std::string &leftParen, const std::string &rightParen, const std::string &comma) {
+ast::NodeList parseExpressionList(
+    parser::ParserContext &context,
+    const std::string &expressionDomain,
+    const std::string &leftParen,
+    const std::string &rightParen,
+    const std::string &comma) {
     ast::NodeList args{};
 
     context.consume(leftParen);
@@ -69,8 +80,9 @@ ast::NodeList parseExpressionList(parser::ParserContext &context, const std::str
         while (true) {
             args.push_back(context.parse(expressionDomain));
 
-            if (!context.check(comma))
+            if (!context.check(comma)) {
                 break;
+            }
 
             context.consume(comma);
         }

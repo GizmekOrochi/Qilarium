@@ -34,39 +34,56 @@ bool throwsRuntimeError(Fn &&fn) {
 }
 
 NodeSchema literalSchema() {
-    return NodeSchema{"IntegerLiteral", {FieldSchema{"value", FieldKind::Int, true, {}, {}}}, {"Expression", "Literal"}, "Integer literal expression."};
+    return NodeSchema{
+        "IntegerLiteral",
+        {FieldSchema{"value", FieldKind::Int, true, {}, {}}},
+        {"Expression", "Literal"},
+        "Integer literal expression."};
 }
 
 NodeSchema identifierSchema() {
-    return NodeSchema{"Identifier", {FieldSchema{"name", FieldKind::String, true, {}, {}}}, {"Expression"}, "Identifier expression."};
+    return NodeSchema{
+        "Identifier", {FieldSchema{"name", FieldKind::String, true, {}, {}}}, {"Expression"}, "Identifier expression."};
 }
 
 NodeSchema binarySchema() {
-    return NodeSchema{"BinaryExpression",{
-            FieldSchema{"left", FieldKind::Node, true, {}, {"Expression"}},
-            FieldSchema{"op", FieldKind::String, true, {}, {}},
-            FieldSchema{"right", FieldKind::Node, true, {}, {"Expression"}}
-        }, {"Expression"}, "Binary expression."};
+    return NodeSchema{
+        "BinaryExpression",
+        {FieldSchema{"left", FieldKind::Node, true, {}, {"Expression"}},
+         FieldSchema{"op", FieldKind::String, true, {}, {}},
+         FieldSchema{"right", FieldKind::Node, true, {}, {"Expression"}}},
+        {"Expression"},
+        "Binary expression."};
 }
 
 NodeSchema blockSchema() {
-    return NodeSchema{"Block",{ FieldSchema{"statements", FieldKind::NodeListField, true, {}, {"Statement"}}}, {"Statement"}, "Statement block."};
+    return NodeSchema{
+        "Block",
+        {FieldSchema{"statements", FieldKind::NodeListField, true, {}, {"Statement"}}},
+        {"Statement"},
+        "Statement block."};
 }
 
 NodeSchema expressionListSchema() {
-    return NodeSchema{"ExpressionList", { FieldSchema{"items", FieldKind::NodeListField, true, {}, {"Expression"}}}, {"Expression"}, "Expression list."};
+    return NodeSchema{
+        "ExpressionList",
+        {FieldSchema{"items", FieldKind::NodeListField, true, {}, {"Expression"}}},
+        {"Expression"},
+        "Expression list."};
 }
 
 NodeSchema allFieldKindsSchema() {
-    return NodeSchema{"AllFields", {
-            FieldSchema{"any", FieldKind::Any, false, {}, {}},
-            FieldSchema{"intValue", FieldKind::Int, true, {}, {}},
-            FieldSchema{"floatValue", FieldKind::Float, true, {}, {}},
-            FieldSchema{"boolValue", FieldKind::Bool, true, {}, {}},
-            FieldSchema{"stringValue", FieldKind::String, true, {}, {}},
-            FieldSchema{"nodeValue", FieldKind::Node, true, {"IntegerLiteral"}, {}},
-            FieldSchema{"listValue", FieldKind::NodeListField, true, {"IntegerLiteral"}, {}}
-        }, {}, "Schema containing every field kind."};
+    return NodeSchema{
+        "AllFields",
+        {FieldSchema{"any", FieldKind::Any, false, {}, {}},
+         FieldSchema{"intValue", FieldKind::Int, true, {}, {}},
+         FieldSchema{"floatValue", FieldKind::Float, true, {}, {}},
+         FieldSchema{"boolValue", FieldKind::Bool, true, {}, {}},
+         FieldSchema{"stringValue", FieldKind::String, true, {}, {}},
+         FieldSchema{"nodeValue", FieldKind::Node, true, {"IntegerLiteral"}, {}},
+         FieldSchema{"listValue", FieldKind::NodeListField, true, {"IntegerLiteral"}, {}}},
+        {},
+        "Schema containing every field kind."};
 }
 
 } // namespace
@@ -243,9 +260,7 @@ TEST(NodeRegistry, ReturnsNullForUnknownSchema) {
 TEST(NodeRegistry, RejectsEmptySchemaKind) {
     NodeRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.registerNode(NodeSchema{});
-    }));
+    CHECK(throwsRuntimeError([&]() { registry.registerNode(NodeSchema{}); }));
 }
 
 TEST(NodeRegistry, RejectsDuplicateSchemasByDefault) {
@@ -253,9 +268,7 @@ TEST(NodeRegistry, RejectsDuplicateSchemasByDefault) {
 
     CHECK(registry.registerNode(literalSchema()) == RegisterStatus::Inserted);
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.registerNode(literalSchema());
-    }));
+    CHECK(throwsRuntimeError([&]() { registry.registerNode(literalSchema()); }));
 }
 
 TEST(NodeRegistry, IgnoresDuplicateSchemasWhenPolicyIsIgnore) {
@@ -334,7 +347,7 @@ TEST(NodeRegistry, RejectsMissingRequiredFields) {
 
 TEST(NodeRegistry, AcceptsMissingOptionalFields) {
     NodeRegistry registry{};
-    registry.registerNode(NodeSchema{"OptionalNode", { FieldSchema{"name", FieldKind::String, false, {}, {}} }, {}, {}});
+    registry.registerNode(NodeSchema{"OptionalNode", {FieldSchema{"name", FieldKind::String, false, {}, {}}}, {}, {}});
 
     Node node{"OptionalNode"};
 
@@ -343,7 +356,7 @@ TEST(NodeRegistry, AcceptsMissingOptionalFields) {
 
 TEST(NodeRegistry, AcceptsOptionalMonostateField) {
     NodeRegistry registry{};
-    registry.registerNode(NodeSchema{"OptionalNode",{ FieldSchema{"name", FieldKind::String, false, {}, {}} }, {}, {}});
+    registry.registerNode(NodeSchema{"OptionalNode", {FieldSchema{"name", FieldKind::String, false, {}, {}}}, {}, {}});
 
     Node node{"OptionalNode"};
     node.set("name", std::monostate{});
@@ -353,12 +366,12 @@ TEST(NodeRegistry, AcceptsOptionalMonostateField) {
 
 TEST(NodeRegistry, RejectsRequiredMonostateField) {
     NodeRegistry registry{};
-    registry.registerNode(NodeSchema{"RequiredNode",{ FieldSchema{"name", FieldKind::String, true, {}, {}} }, {}, {}});
+    registry.registerNode(NodeSchema{"RequiredNode", {FieldSchema{"name", FieldKind::String, true, {}, {}}}, {}, {}});
 
     Node node{"RequiredNode"};
     node.set("name", std::monostate{});
 
-    CHECK(throwsRuntimeError([&]() {registry.validate(node);}));
+    CHECK(throwsRuntimeError([&]() { registry.validate(node); }));
 }
 
 TEST(NodeRegistry, ValidatesAllSupportedFieldKinds) {
@@ -459,7 +472,8 @@ TEST(NodeRegistry, RejectsChildThatDoesNotMatchRequiredTrait) {
 TEST(NodeRegistry, ValidatesChildConstraintsByExplicitKind) {
     NodeRegistry registry{};
     registry.registerNode(literalSchema());
-    registry.registerNode(NodeSchema{"LiteralWrapper", { FieldSchema{"value", FieldKind::Node, true, {"IntegerLiteral"}, {}} }, {}, {} });
+    registry.registerNode(
+        NodeSchema{"LiteralWrapper", {FieldSchema{"value", FieldKind::Node, true, {"IntegerLiteral"}, {}}}, {}, {}});
 
     NodePtr child{Node::make("IntegerLiteral")};
     child->set("value", 42);
@@ -474,7 +488,8 @@ TEST(NodeRegistry, RejectsChildThatDoesNotMatchRequiredKind) {
     NodeRegistry registry{};
     registry.registerNode(literalSchema());
     registry.registerNode(identifierSchema());
-    registry.registerNode(NodeSchema{"LiteralWrapper", { FieldSchema{"value", FieldKind::Node, true, {"IntegerLiteral"}, {}} }, {}, {} });
+    registry.registerNode(
+        NodeSchema{"LiteralWrapper", {FieldSchema{"value", FieldKind::Node, true, {"IntegerLiteral"}, {}}}, {}, {}});
 
     NodePtr child{Node::make("Identifier")};
     child->set("name", std::string{"x"});
@@ -534,7 +549,5 @@ TEST(NodeRegistry, RecursivelyValidatesChildren) {
     node.set("op", std::string{"+"});
     node.set("right", right);
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.validate(node);
-    }));
+    CHECK(throwsRuntimeError([&]() { registry.validate(node); }));
 }

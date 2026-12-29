@@ -82,4 +82,5 @@ func main() {
 
     CHECK(engine.eval(*program).asInt() == 42);
 }
+
 } // namespace

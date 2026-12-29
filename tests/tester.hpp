@@ -13,59 +13,64 @@
 
 namespace tester {
 
-inline constexpr const char* RED = "\033[31m";
-inline constexpr const char* GREEN = "\033[32m";
-inline constexpr const char* YELLOW = "\033[33m";
-inline constexpr const char* RESET = "\033[0m";
+inline constexpr const char *RED{"\033[31m"};
+inline constexpr const char *GREEN{"\033[32m"};
+inline constexpr const char *YELLOW{"\033[33m"};
+inline constexpr const char *RESET{"\033[0m"};
 
 struct Failure : std::exception {
-    std::string message;
+    std::string message{};
 
-    explicit Failure(std::string msg) : message(std::move(msg)) {}
+    explicit Failure(std::string msg) : message{std::move(msg)} {}
 
-    const char* what() const noexcept override {
+    const char *what() const noexcept override {
         return message.c_str();
     }
 };
 
 struct TestCase {
-    std::string suite;
-    std::string name;
-    void (*function)();
-    std::string file;
+    std::string suite{};
+    std::string name{};
+    void (*function)(){};
+    std::string file{};
 };
 
-inline std::vector<TestCase>& registry() {
-    static std::vector<TestCase> tests;
+inline std::vector<TestCase> &registry() {
+    static std::vector<TestCase> tests{};
     return tests;
 }
 
 struct Registrar {
-    Registrar(const char* suite, const char* name, void (*function)(), const char* file) {
+    Registrar(const char *suite, const char *name, void (*function)(), const char *file) {
         registry().push_back({suite, name, function, file});
     }
 };
 
-inline std::string full_name(const TestCase& test) {
+inline std::string full_name(const TestCase &test) {
     return test.suite + "." + test.name;
 }
 
-inline void fail_check(const char* expr, const char* file, int line) {
-    std::ostringstream oss;
+inline void fail_check(const char *expr, const char *file, int line) {
+    std::ostringstream oss{};
     oss << file << ':' << line << "\n" << "             Check failed: " << expr;
     throw Failure{oss.str()};
 }
 
 template <typename A, typename B>
-inline void fail_eq(const A& actual, const B& expected, const char* actual_expr, const char* expected_expr, const char* file, int line) {
-    std::ostringstream oss;
+inline void fail_eq(
+    const A &actual,
+    const B &expected,
+    const char *actual_expr,
+    const char *expected_expr,
+    const char *file,
+    int line) {
+    std::ostringstream oss{};
     oss << file << ':' << line << "\n"
         << "             Expected equality of these values:\n"
         << "               " << actual_expr << " = " << actual << "\n"
         << "               " << expected_expr << " = " << expected;
     throw Failure{oss.str()};
 }
-
 
 inline bool near_equal(double actual, double expected, double epsilon) {
     if (!std::isfinite(epsilon) || epsilon < 0.0) {
@@ -84,8 +89,16 @@ inline bool near_equal(double actual, double expected, double epsilon) {
 }
 
 template <typename A, typename B>
-inline void fail_near(const A& actual, const B& expected, double eps, const char* actual_expr, const char* expected_expr, const char* eps_expr, const char* file, int line) {
-    std::ostringstream oss;
+inline void fail_near(
+    const A &actual,
+    const B &expected,
+    double eps,
+    const char *actual_expr,
+    const char *expected_expr,
+    const char *eps_expr,
+    const char *file,
+    int line) {
+    std::ostringstream oss{};
     oss << file << ':' << line << "\n"
         << "             Expected near equality:\n"
         << "               " << actual_expr << " = " << actual << "\n"
@@ -95,45 +108,50 @@ inline void fail_near(const A& actual, const B& expected, double eps, const char
 }
 
 inline int run_all_tests(std::string_view filter = {}, bool list = false) {
-    std::vector<TestCase> tests;
-    for (const auto& test : registry())
-        if (test.file.find(filter) != std::string::npos || full_name(test).find(filter) != std::string::npos)
+    std::vector<TestCase> tests{};
+    for (const auto &test : registry()) {
+        if (test.file.find(filter) != std::string::npos || full_name(test).find(filter) != std::string::npos) {
             tests.push_back(test);
+        }
+    }
     if (tests.empty()) {
         std::cerr << "No tests matching '" << filter << "'\n";
         return 2;
     }
     if (list) {
-        for (const auto& test : tests) std::cout << test.file << "  " << full_name(test) << '\n';
+        for (const auto &test : tests) {
+            std::cout << test.file << "  " << full_name(test) << '\n';
+        }
         return 0;
     }
 
-    std::vector<std::string> failed_tests;
-    int passed = 0;
+    std::vector<std::string> failed_tests{};
+    int passed{};
 
     std::cout << "[==========] Running " << tests.size() << " test(s).\n\n";
 
-    for (const auto& test : tests) {
-        const std::string name = full_name(test);
+    for (const auto &test : tests) {
+        const std::string name{full_name(test)};
 
         std::cout << "[ RUN      ] " << name << std::endl;
-        const auto start = std::chrono::steady_clock::now();
+        const auto start{std::chrono::steady_clock::now()};
 
         try {
             test.function();
 
-            const auto end = std::chrono::steady_clock::now();
-            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
+            const auto end{std::chrono::steady_clock::now()};
+            const auto ms{std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count()};
 
             std::cout << GREEN << "[  PASSED  ] " << RESET << name << " (" << ms << " ms)\n\n";
 
             ++passed;
-        } catch (const Failure& e) {
+        } catch (const Failure &e) {
             failed_tests.push_back(name);
             std::cout << RED << "[  FAILED  ] " << RESET << name << '\n' << "             " << e.what() << "\n\n";
-        } catch (const std::exception& e) {
+        } catch (const std::exception &e) {
             failed_tests.push_back(name);
-            std::cout << RED << "[  FAILED  ] " << RESET << name << '\n' << "             Unexpected std::exception: " << e.what() << "\n\n";
+            std::cout << RED << "[  FAILED  ] " << RESET << name << '\n'
+                      << "             Unexpected std::exception: " << e.what() << "\n\n";
         } catch (...) {
             failed_tests.push_back(name);
             std::cout << RED << "[  FAILED  ] " << RESET << name << '\n' << "             Unknown exception\n\n";
@@ -144,7 +162,7 @@ inline int run_all_tests(std::string_view filter = {}, bool list = false) {
 
     if (!failed_tests.empty()) {
         std::cout << RED << "Failed tests:\n" << RESET;
-        for (const auto& name : failed_tests) {
+        for (const auto &name : failed_tests) {
             std::cout << "  - " << name << '\n';
         }
         std::cout << '\n';
@@ -164,56 +182,47 @@ inline int run_all_tests(std::string_view filter = {}, bool list = false) {
 
 } // namespace tester
 
-#define TEST(SUITE, NAME)                                                        \
-    static void tester_test_##SUITE##_##NAME();                                  \
-    static ::tester::Registrar tester_registrar_##SUITE##_##NAME(                \
-        #SUITE, #NAME, &tester_test_##SUITE##_##NAME, __FILE__                   \
-    );                                                                           \
+#define TEST(SUITE, NAME)                                                                                              \
+    static void tester_test_##SUITE##_##NAME();                                                                        \
+    static ::tester::Registrar tester_registrar_##SUITE##_##NAME{                                                      \
+        #SUITE, #NAME, &tester_test_##SUITE##_##NAME, __FILE__};                                                       \
     static void tester_test_##SUITE##_##NAME()
 
-#define CHECK(EXPR)                                                              \
-    do {                                                                         \
-        if (!(EXPR)) {                                                           \
-            ::tester::fail_check(#EXPR, __FILE__, __LINE__);                     \
-        }                                                                        \
+#define CHECK(EXPR)                                                                                                    \
+    do {                                                                                                               \
+        if (!(EXPR)) {                                                                                                 \
+            ::tester::fail_check(#EXPR, __FILE__, __LINE__);                                                           \
+        }                                                                                                              \
     } while (false)
 
-#define CHECK_EQ(ACTUAL, EXPECTED)                                               \
-    do {                                                                         \
-        const auto& tester_actual_value = (ACTUAL);                              \
-        const auto& tester_expected_value = (EXPECTED);                          \
-        if (!(tester_actual_value == tester_expected_value)) {                   \
-            ::tester::fail_eq(                                                   \
-                tester_actual_value,                                             \
-                tester_expected_value,                                           \
-                #ACTUAL,                                                         \
-                #EXPECTED,                                                       \
-                __FILE__,                                                        \
-                __LINE__                                                         \
-            );                                                                   \
-        }                                                                        \
+#define CHECK_EQ(ACTUAL, EXPECTED)                                                                                     \
+    do {                                                                                                               \
+        const auto &tester_actual_value{(ACTUAL)};                                                                     \
+        const auto &tester_expected_value{(EXPECTED)};                                                                 \
+        if (!(tester_actual_value == tester_expected_value)) {                                                         \
+            ::tester::fail_eq(tester_actual_value, tester_expected_value, #ACTUAL, #EXPECTED, __FILE__, __LINE__);     \
+        }                                                                                                              \
     } while (false)
 
-#define CHECK_NEAR(ACTUAL, EXPECTED, EPSILON)                                    \
-    do {                                                                         \
-        const auto tester_actual_value = (ACTUAL);                               \
-        const auto tester_expected_value = (EXPECTED);                           \
-        const auto tester_epsilon_value = (EPSILON);                             \
-        if (!::tester::near_equal(                                              \
-                static_cast<double>(tester_actual_value),                        \
-                static_cast<double>(tester_expected_value),                      \
-                static_cast<double>(tester_epsilon_value))) {                    \
-            ::tester::fail_near(                                                 \
-                tester_actual_value,                                             \
-                tester_expected_value,                                           \
-                static_cast<double>(tester_epsilon_value),                       \
-                #ACTUAL,                                                         \
-                #EXPECTED,                                                       \
-                #EPSILON,                                                        \
-                __FILE__,                                                        \
-                __LINE__                                                         \
-            );                                                                   \
-        }                                                                        \
+#define CHECK_NEAR(ACTUAL, EXPECTED, EPSILON)                                                                          \
+    do {                                                                                                               \
+        const auto tester_actual_value{(ACTUAL)};                                                                      \
+        const auto tester_expected_value{(EXPECTED)};                                                                  \
+        const auto tester_epsilon_value{(EPSILON)};                                                                    \
+        if (!::tester::near_equal(                                                                                     \
+                static_cast<double>(tester_actual_value),                                                              \
+                static_cast<double>(tester_expected_value),                                                            \
+                static_cast<double>(tester_epsilon_value))) {                                                          \
+            ::tester::fail_near(                                                                                       \
+                tester_actual_value,                                                                                   \
+                tester_expected_value,                                                                                 \
+                static_cast<double>(tester_epsilon_value),                                                             \
+                #ACTUAL,                                                                                               \
+                #EXPECTED,                                                                                             \
+                #EPSILON,                                                                                              \
+                __FILE__,                                                                                              \
+                __LINE__);                                                                                             \
+        }                                                                                                              \
     } while (false)
 
 #define REQUIRE(EXPR) CHECK(EXPR)

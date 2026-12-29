@@ -17,13 +17,28 @@ fail() {
     exit 1
 }
 
+# Native Windows processes emit CRLF even when called from Git Bash.
+# Only remove a CR at the end of a line. Preserve data inside the line.
+cr=$(printf '\r')
+capture() {
+    status=0
+    "$qilarium" "$@" > "$work/out" 2> "$work/err" || status=$?
+    case "$qilarium" in
+        *.[eE][xX][eE])
+            for stream in out err; do
+                sed "s/${cr}\$//" "$work/$stream" > "$work/clean"
+                mv "$work/clean" "$work/$stream"
+            done
+            ;;
+    esac
+}
+
 run_case() {
     count=$((count + 1))
     expected_status=$1
     printf '%s' "$2" > "$source_file"
     shift 2
-    status=0
-    "$qilarium" "$@" "$source_file" > "$work/out" 2> "$work/err" || status=$?
+    capture "$@" "$source_file" < /dev/null
     [ "$status" -eq "$expected_status" ] || fail "exit $status, expected $expected_status"
     if [ "$status" -eq 0 ]; then
         [ ! -s "$work/err" ] || fail 'unexpected stderr'
@@ -40,7 +55,8 @@ printf '%s' 'export int f(){return 42;}' > "$work/math.qlm"
 run_case 0 'import "math.qlm";print(f());' --language
 [ "$(cat "$work/out")" = '42' ] || fail 'local import'
 count=$((count + 1))
-[ "$("$qilarium" --eval 'int n=6; n*7;')" = '42' ] || fail 'inline program'
+capture --eval 'int n=6; n*7;' < /dev/null
+[ "$status" -eq 0 ] && [ "$(cat "$work/out")" = '42' ] || fail 'inline program'
 
 
 # All commands below receive a fixed input stream, including those which must
@@ -49,12 +65,11 @@ invoke() {
     count=$((count + 1))
     want=$1
     shift
-    status=0
-    "$qilarium" "$@" < "$work/stdin" > "$work/out" 2> "$work/err" || status=$?
+    capture "$@" < "$work/stdin"
     [ "$status" -eq "$want" ] || fail "$* exited $status, expected $want"
 }
 output() {
-    [ "$(tr -d '\r' < "$work/out")" = "$1" ] ||
+    [ "$(cat "$work/out")" = "$1" ] ||
         fail "expected stdout '$1'"
 }
 contains() { grep -Fq -- "$1" "$work/out" || fail "missing stdout '$1'"; }

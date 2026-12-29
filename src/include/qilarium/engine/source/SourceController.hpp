@@ -28,8 +28,7 @@ public:
      *
      * @param duplicatePolicy Value supplied for `duplicatePolicy`.
      */
-    explicit SourceController(
-        registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
+    explicit SourceController(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
 
     /**
      * @brief Adds one resolver to the ordered source-resolution chain.
@@ -65,7 +64,7 @@ private:
 
     std::vector<ResolverEntry> resolvers_{};
     std::unordered_map<std::string, std::size_t> resolverIndices_{};
-    registry::DuplicatePolicy duplicatePolicy_;
+    registry::DuplicatePolicy duplicatePolicy_{};
 };
 
 } // namespace qilarium::source

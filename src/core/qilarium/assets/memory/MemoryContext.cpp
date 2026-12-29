@@ -25,19 +25,27 @@ MemoryContext::MemoryContext(const MemoryController &controller) noexcept
  *
  * @return Value produced by the operation.
  */
-const types::TypeController &MemoryContext::types() const noexcept { return *controller_->types_; }
+const types::TypeController &MemoryContext::types() const noexcept {
+    return *controller_->types_;
+}
+
 /**
  * @brief Returns the value exposed by `layouts`.
  *
  * @return Value produced by the operation.
  */
-const types::LayoutController &MemoryContext::layouts() const noexcept { return *controller_->layouts_; }
+const types::LayoutController &MemoryContext::layouts() const noexcept {
+    return *controller_->layouts_;
+}
+
 /**
  * @brief Returns the value exposed by `storage`.
  *
  * @return Value produced by the operation.
  */
-const types::StorageController &MemoryContext::storage() const noexcept { return *controller_->storage_; }
+const types::StorageController &MemoryContext::storage() const noexcept {
+    return *controller_->storage_;
+}
 
 /**
  * @brief Returns the requested address-space definition.
@@ -86,8 +94,10 @@ const BitAccess &MemoryContext::access(AddressSpaceId id) const {
  * @return Value produced by the operation.
  */
 BitAccess &MemoryContext::access(AddressSpaceId id) {
-    if (!mutableController_)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryContext: mutable access requested during a const operation"};
+    if (!mutableController_) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryContext: mutable access requested during a const operation"};
+    }
     return mutableController_->access(id);
 }
 

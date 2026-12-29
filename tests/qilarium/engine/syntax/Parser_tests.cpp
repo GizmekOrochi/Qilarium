@@ -99,10 +99,16 @@ void installPrefixMinus(ParserRegistry &registry, const std::string &domain = "e
     });
 }
 
-void installBinary(ParserRegistry &registry, std::string op, int precedence, Associativity associativity = Associativity::Left, const std::string &domain = "expr") {
-    registry.infix(domain, op, precedence, associativity, [](ParserContext &, NodePtr left, Token opToken, NodePtr right) {
-        return binary(std::move(left), opToken.text, std::move(right));
-    });
+void installBinary(
+    ParserRegistry &registry,
+    std::string op,
+    int precedence,
+    Associativity associativity = Associativity::Left,
+    const std::string &domain = "expr") {
+    registry.infix(
+        domain, op, precedence, associativity, [](ParserContext &, NodePtr left, Token opToken, NodePtr right) {
+            return binary(std::move(left), opToken.text, std::move(right));
+        });
 }
 
 void installPostfix(ParserRegistry &registry, std::string op, int precedence, const std::string &domain = "expr") {
@@ -172,12 +178,13 @@ TEST(ParserContext, CurReturnsCurrentToken) {
 
 TEST(ParserContext, PeekReturnsLookaheadToken) {
     ParserRegistry registry{};
-    ParserContext context{tokens({
-        tok(Kind::Identifier, "a", 1, 1),
-        tok(Kind::Symbol, "+", 1, 2),
-        tok(Kind::Identifier, "b", 1, 3),
-        endTok(1, 4)
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Identifier, "a", 1, 1),
+             tok(Kind::Symbol, "+", 1, 2),
+             tok(Kind::Identifier, "b", 1, 3),
+             endTok(1, 4)}),
+        registry};
 
     CHECK(context.peek(0).text == "a");
     CHECK(context.peek(1).text == "+");
@@ -398,7 +405,7 @@ TEST(ParserRegistry, RestoresPositionWhenAllFallbacksReturnNull) {
 
     ParserContext context{tokens({tok(Kind::Identifier, "x"), endTok()}), registry};
 
-    CHECK(throwsRuntimeError([&]() {registry.parse(context, "expr");}));
+    CHECK(throwsRuntimeError([&]() { registry.parse(context, "expr"); }));
     CHECK(context.cur().kind == Kind::Identifier);
     CHECK(context.cur().text == "x");
 }
@@ -449,8 +456,9 @@ TEST(ParserRegistry, PrefixFallbackCanParseWithoutPrimaryPrefix) {
     ParserRegistry registry{};
 
     registry.prefixFallback("expr", "$identifier", [](ParserContext &context) -> NodePtr {
-        if (context.peek().text != "(")
+        if (context.peek().text != "(") {
             return nullptr;
+        }
 
         const Token token{context.consumeKind(Kind::Identifier)};
         context.consume("(");
@@ -458,12 +466,8 @@ TEST(ParserRegistry, PrefixFallbackCanParseWithoutPrimaryPrefix) {
         return identifier(token.text);
     });
 
-    ParserContext context{tokens({
-        tok(Kind::Identifier, "call"),
-        tok(Kind::Symbol, "("),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens({tok(Kind::Identifier, "call"), tok(Kind::Symbol, "("), tok(Kind::Symbol, ")"), endTok()}), registry};
 
     NodePtr node{registry.parse(context, "expr")};
     CHECK(node->str("name") == "call");
@@ -473,8 +477,10 @@ TEST(ParserRegistry, PrefixFallbackCanParseWithoutPrimaryPrefix) {
 TEST(ParserRegistry, RejectsInvalidPrefixFallbackRules) {
     ParserRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() { registry.prefixFallback("", "$identifier", [](ParserContext &) { return identifier("x"); }); }));
-    CHECK(throwsRuntimeError([&]() { registry.prefixFallback("expr", "", [](ParserContext &) { return identifier("x"); }); }));
+    CHECK(throwsRuntimeError(
+        [&]() { registry.prefixFallback("", "$identifier", [](ParserContext &) { return identifier("x"); }); }));
+    CHECK(throwsRuntimeError(
+        [&]() { registry.prefixFallback("expr", "", [](ParserContext &) { return identifier("x"); }); }));
     CHECK(throwsRuntimeError([&]() { registry.prefixFallback("expr", "$identifier", {}); }));
 }
 
@@ -517,9 +523,11 @@ TEST(ParserRegistry, RegistersInfixRule) {
 TEST(ParserRegistry, RegistersInfixRuleWithAssociativity) {
     ParserRegistry registry{};
 
-    CHECK(registry.infix("expr", "^", 20, Associativity::Right, [](ParserContext &, NodePtr left, Token op, NodePtr right) {
-        return binary(std::move(left), op.text, std::move(right));
-    }) == RegisterStatus::Inserted);
+    CHECK(
+        registry.infix(
+            "expr", "^", 20, Associativity::Right, [](ParserContext &, NodePtr left, Token op, NodePtr right) {
+                return binary(std::move(left), op.text, std::move(right));
+            }) == RegisterStatus::Inserted);
 }
 
 TEST(ParserRegistry, RejectsInvalidInfixRules) {
@@ -537,20 +545,14 @@ TEST(ParserRegistry, RejectsInvalidInfixRules) {
         });
     }));
 
-    CHECK(throwsRuntimeError([&]() {
-        registry.infix("expr", "+", 10, {});
-    }));
+    CHECK(throwsRuntimeError([&]() { registry.infix("expr", "+", 10, {}); }));
 }
 
 TEST(ParserRegistry, ParsesInfixExpression) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens({tok(Kind::Integer, "1"), tok(Kind::Symbol, "+"), tok(Kind::Integer, "2"), endTok()}), registry};
 
     NodePtr node{registry.parse(context, "expr")};
 
@@ -565,14 +567,15 @@ TEST(ParserRegistry, ParsesInfixExpression) {
 TEST(ParserRegistry, RespectsOperatorPrecedence) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        tok(Kind::Symbol, "*"),
-        tok(Kind::Integer, "3"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Integer, "1"),
+             tok(Kind::Symbol, "+"),
+             tok(Kind::Integer, "2"),
+             tok(Kind::Symbol, "*"),
+             tok(Kind::Integer, "3"),
+             endTok()}),
+        registry};
 
     NodePtr root{registry.parse(context, "expr")};
 
@@ -589,14 +592,15 @@ TEST(ParserRegistry, RespectsOperatorPrecedence) {
 TEST(ParserRegistry, RespectsLeftAssociativity) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "-"),
-        tok(Kind::Integer, "2"),
-        tok(Kind::Symbol, "-"),
-        tok(Kind::Integer, "3"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Integer, "1"),
+             tok(Kind::Symbol, "-"),
+             tok(Kind::Integer, "2"),
+             tok(Kind::Symbol, "-"),
+             tok(Kind::Integer, "3"),
+             endTok()}),
+        registry};
 
     NodePtr root{registry.parse(context, "expr")};
 
@@ -613,14 +617,15 @@ TEST(ParserRegistry, RespectsLeftAssociativity) {
 TEST(ParserRegistry, RespectsRightAssociativity) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "2"),
-        tok(Kind::Symbol, "^"),
-        tok(Kind::Integer, "3"),
-        tok(Kind::Symbol, "^"),
-        tok(Kind::Integer, "4"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Integer, "2"),
+             tok(Kind::Symbol, "^"),
+             tok(Kind::Integer, "3"),
+             tok(Kind::Symbol, "^"),
+             tok(Kind::Integer, "4"),
+             endTok()}),
+        registry};
 
     NodePtr root{registry.parse(context, "expr")};
 
@@ -646,9 +651,8 @@ TEST(ParserRegistry, RejectsInvalidPostfixRules) {
     ParserRegistry registry{};
 
     CHECK(throwsRuntimeError([&]() {
-        registry.postfix("", "!", 40, [](ParserContext &, NodePtr left, Token op) {
-            return postfixNode(std::move(left), op.text);
-        });
+        registry.postfix(
+            "", "!", 40, [](ParserContext &, NodePtr left, Token op) { return postfixNode(std::move(left), op.text); });
     }));
 
     CHECK(throwsRuntimeError([&]() {
@@ -663,11 +667,7 @@ TEST(ParserRegistry, RejectsInvalidPostfixRules) {
 TEST(ParserRegistry, ParsesPostfixExpression) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "5"),
-        tok(Kind::Symbol, "!"),
-        endTok()
-    }), registry};
+    ParserContext context{tokens({tok(Kind::Integer, "5"), tok(Kind::Symbol, "!"), endTok()}), registry};
 
     NodePtr node{registry.parse(context, "expr")};
 
@@ -680,13 +680,14 @@ TEST(ParserRegistry, ParsesPostfixExpression) {
 TEST(ParserRegistry, PostfixBindsTighterThanInfix) {
     ParserRegistry registry{arithmeticRegistry()};
 
-    ParserContext context{tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        tok(Kind::Symbol, "!"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Integer, "1"),
+             tok(Kind::Symbol, "+"),
+             tok(Kind::Integer, "2"),
+             tok(Kind::Symbol, "!"),
+             endTok()}),
+        registry};
 
     NodePtr root{registry.parse(context, "expr")};
 
@@ -735,12 +736,8 @@ TEST(Parser, ParsesUsingStartDomain) {
     ParserRegistry registry{arithmeticRegistry()};
     Parser parser{registry, "expr"};
 
-    NodePtr node{parser.parse(tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Symbol, "+"),
-        tok(Kind::Integer, "2"),
-        endTok()
-    }))};
+    NodePtr node{
+        parser.parse(tokens({tok(Kind::Integer, "1"), tok(Kind::Symbol, "+"), tok(Kind::Integer, "2"), endTok()}))};
 
     CHECK(node != nullptr);
     CHECK(node->kind() == "BinaryExpression");
@@ -766,13 +763,8 @@ TEST(Parser, RejectsTrailingTokensAfterCompleteParse) {
     installIntegerPrefix(registry);
     Parser parser{registry, "expr"};
 
-    CHECK(throwsRuntimeError([&]() {
-        parser.parse(tokens({
-            tok(Kind::Integer, "1"),
-            tok(Kind::Integer, "2"),
-            endTok()
-        }));
-    }));
+    CHECK(throwsRuntimeError(
+        [&]() { parser.parse(tokens({tok(Kind::Integer, "1"), tok(Kind::Integer, "2"), endTok()})); }));
 }
 
 TEST(Parser, ParsePartialAllowsTrailingTokens) {
@@ -780,11 +772,7 @@ TEST(Parser, ParsePartialAllowsTrailingTokens) {
     installIntegerPrefix(registry);
     Parser parser{registry, "expr"};
 
-    NodePtr node{parser.parsePartial(tokens({
-        tok(Kind::Integer, "1"),
-        tok(Kind::Integer, "2"),
-        endTok()
-    }))};
+    NodePtr node{parser.parsePartial(tokens({tok(Kind::Integer, "1"), tok(Kind::Integer, "2"), endTok()}))};
 
     CHECK(node != nullptr);
     CHECK(node->kind() == "IntegerLiteral");

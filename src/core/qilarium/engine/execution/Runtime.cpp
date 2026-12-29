@@ -18,8 +18,8 @@ namespace {
  */
 void checkCompletion(const RuntimeContext &context, const char *entry) {
     if (context.hasSignal()) [[unlikely]] {
-        throw std::runtime_error(std::string{entry} + ": unhandled control signal '"
-                                 + context.controlSignal().kind.value + "'");
+        throw std::runtime_error(
+            std::string{entry} + ": unhandled control signal '" + context.controlSignal().kind.value + "'");
     }
 }
 
@@ -28,7 +28,7 @@ void checkCompletion(const RuntimeContext &context, const char *entry) {
 /// @details La valeur n’est remise à l’hôte qu’après vérification du signal final.
 Value Runtime::eval(const ast::Node &root) const {
     RuntimeContext context{registry_};
-    Value result = context.eval(root);
+    Value result{context.eval(root)};
     checkCompletion(context, "Runtime::eval");
     return result;
 }

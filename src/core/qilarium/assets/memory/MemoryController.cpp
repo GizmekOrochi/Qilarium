@@ -14,21 +14,27 @@ namespace qilarium::assets::memory {
  * @param layouts Value supplied for `layouts`.
  * @param storage Value supplied for `storage`.
  */
-MemoryController::MemoryController(const types::TypeController &types, const types::LayoutController &layouts, const types::StorageController &storage)
-     : types_{&types}, layouts_{&layouts}, storage_{&storage} {}
+MemoryController::MemoryController(
+    const types::TypeController &types, const types::LayoutController &layouts, const types::StorageController &storage)
+    : types_{&types}, layouts_{&layouts}, storage_{&storage} {}
 
 /**
  * @brief Returns the value exposed by `capabilities`.
  *
  * @return Value produced by the operation.
  */
-MemoryCapabilitySet &MemoryController::capabilities() noexcept { return globalCapabilities_; }
+MemoryCapabilitySet &MemoryController::capabilities() noexcept {
+    return globalCapabilities_;
+}
+
 /**
  * @brief Returns the value exposed by `capabilities`.
  *
  * @return Value produced by the operation.
  */
-const MemoryCapabilitySet &MemoryController::capabilities() const noexcept { return globalCapabilities_; }
+const MemoryCapabilitySet &MemoryController::capabilities() const noexcept {
+    return globalCapabilities_;
+}
 
 namespace {
 
@@ -53,8 +59,9 @@ std::string idText(std::size_t value) {
  * @return Value produced by the operation.
  */
 std::size_t MemoryController::checkedAdd(std::size_t left, std::size_t right, const char *owner) {
-    if (left > std::numeric_limits<std::size_t>::max() - right)
+    if (left > std::numeric_limits<std::size_t>::max() - right) {
         throw MemoryError{MemoryErrorCode::OutOfBounds, std::string{owner} + ": bit offset overflow"};
+    }
     return left + right;
 }
 
@@ -65,8 +72,10 @@ std::size_t MemoryController::checkedAdd(std::size_t left, std::size_t right, co
  * @param owner Value supplied for `owner`.
  */
 void MemoryController::validateAlignment(std::size_t alignmentBits, const char *owner) {
-    if (alignmentBits == 0)
-        throw MemoryError{MemoryErrorCode::InvalidAlignment, std::string{owner} + ": alignment must be at least one bit"};
+    if (alignmentBits == 0) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidAlignment, std::string{owner} + ": alignment must be at least one bit"};
+    }
 }
 
 /**
@@ -86,11 +95,13 @@ bool MemoryController::aligned(std::size_t bitOffset, std::size_t alignmentBits)
  * @return Value produced by the operation.
  */
 AddressSpaceId MemoryController::nextAddressSpaceId() {
-    if (nextAddressSpaceValue_ == 0)
+    if (nextAddressSpaceValue_ == 0) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController: address-space id space exhausted"};
+    }
     const AddressSpaceId id{nextAddressSpaceValue_++};
-    if (nextAddressSpaceValue_ == 0 && id.value != std::numeric_limits<std::size_t>::max())
+    if (nextAddressSpaceValue_ == 0 && id.value != std::numeric_limits<std::size_t>::max()) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController: address-space id overflow"};
+    }
     return id;
 }
 
@@ -100,8 +111,9 @@ AddressSpaceId MemoryController::nextAddressSpaceId() {
  * @return Value produced by the operation.
  */
 RegionId MemoryController::nextRegionId() {
-    if (nextRegionValue_ == 0)
+    if (nextRegionValue_ == 0) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController: region id space exhausted"};
+    }
     return RegionId{nextRegionValue_++};
 }
 
@@ -111,8 +123,9 @@ RegionId MemoryController::nextRegionId() {
  * @return Value produced by the operation.
  */
 AllocationId MemoryController::nextAllocationId() {
-    if (nextAllocationValue_ == 0)
+    if (nextAllocationValue_ == 0) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController: allocation id space exhausted"};
+    }
     return AllocationId{nextAllocationValue_++};
 }
 
@@ -122,8 +135,9 @@ AllocationId MemoryController::nextAllocationId() {
  * @return Value produced by the operation.
  */
 LifetimeId MemoryController::nextLifetimeId() {
-    if (nextLifetimeValue_ == 0)
+    if (nextLifetimeValue_ == 0) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController: lifetime id space exhausted"};
+    }
     return LifetimeId{nextLifetimeValue_++};
 }
 
@@ -134,30 +148,45 @@ LifetimeId MemoryController::nextLifetimeId() {
  * @param accessBackend Value supplied for `accessBackend`.
  * @return Value produced by the operation.
  */
-AddressSpaceId MemoryController::registerAddressSpace(AddressSpaceDefinition definition, std::unique_ptr<BitAccess> accessBackend) {
-    if (definition.id.valid())
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: ids are assigned by the controller"};
-    if (definition.name.empty())
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: name cannot be empty"};
-    if (definition.bitSize == 0)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: size must be greater than zero"};
-    if (!accessBackend)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: BitAccess backend cannot be null"};
+AddressSpaceId
+MemoryController::registerAddressSpace(AddressSpaceDefinition definition, std::unique_ptr<BitAccess> accessBackend) {
+    if (definition.id.valid()) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument,
+            "MemoryController::registerAddressSpace: ids are assigned by the controller"};
+    }
+    if (definition.name.empty()) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: name cannot be empty"};
+    }
+    if (definition.bitSize == 0) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryController::registerAddressSpace: size must be greater than zero"};
+    }
+    if (!accessBackend) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument,
+            "MemoryController::registerAddressSpace: BitAccess backend cannot be null"};
+    }
     if (accessBackend->bitSize() != definition.bitSize) {
         throw MemoryError{
             MemoryErrorCode::BackendMismatch,
             "MemoryController::registerAddressSpace: backend exposes " + std::to_string(accessBackend->bitSize()) +
-                " bits but address space declares " + std::to_string(definition.bitSize)
-        };
+                " bits but address space declares " + std::to_string(definition.bitSize)};
     }
-    if (addressSpaceNames_.find(definition.name) != addressSpaceNames_.end())
-        throw MemoryError{MemoryErrorCode::DuplicateName, "MemoryController::registerAddressSpace: duplicate address-space name '" + definition.name + "'"};
+    if (addressSpaceNames_.find(definition.name) != addressSpaceNames_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::DuplicateName,
+            "MemoryController::registerAddressSpace: duplicate address-space name '" + definition.name + "'"};
+    }
 
     definition.id = nextAddressSpaceId();
-    if (!definition.capabilities.has<MemoryOperationHandler<LoadBitsOperation>>())
+    if (!definition.capabilities.has<MemoryOperationHandler<LoadBitsOperation>>()) {
         definition.capabilities.emplace<MemoryOperationHandler<LoadBitsOperation>, DirectLoadBitsHandler>();
-    if (!definition.capabilities.has<MemoryOperationHandler<StoreBitsOperation>>())
+    }
+    if (!definition.capabilities.has<MemoryOperationHandler<StoreBitsOperation>>()) {
         definition.capabilities.emplace<MemoryOperationHandler<StoreBitsOperation>, DirectStoreBitsHandler>();
+    }
     definition.extensions.freeze();
     definition.capabilities.freeze();
     const AddressSpaceId id{definition.id};
@@ -176,7 +205,12 @@ AddressSpaceId MemoryController::registerAddressSpace(AddressSpaceDefinition def
  * @param capabilities Value supplied for `capabilities`.
  * @return Value produced by the operation.
  */
-AddressSpaceId MemoryController::createAddressSpace(std::string name, std::size_t bitSize, std::unique_ptr<BitAccess> accessBackend, types::ExtensionSet extensions, MemoryCapabilitySet capabilities) {
+AddressSpaceId MemoryController::createAddressSpace(
+    std::string name,
+    std::size_t bitSize,
+    std::unique_ptr<BitAccess> accessBackend,
+    types::ExtensionSet extensions,
+    MemoryCapabilitySet capabilities) {
     AddressSpaceDefinition definition{};
     definition.name = std::move(name);
     definition.bitSize = bitSize;
@@ -224,8 +258,10 @@ const AddressSpaceDefinition &MemoryController::requireAddressSpace(AddressSpace
  */
 MemoryController::AddressSpaceRecord &MemoryController::requireAddressSpaceRecord(AddressSpaceId id) {
     const auto it{addressSpaces_.find(id)};
-    if (it == addressSpaces_.end())
-        throw MemoryError{MemoryErrorCode::UnknownAddressSpace, "MemoryController: unknown address space " + idText(id.value)};
+    if (it == addressSpaces_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownAddressSpace, "MemoryController: unknown address space " + idText(id.value)};
+    }
     return it->second;
 }
 
@@ -237,8 +273,10 @@ MemoryController::AddressSpaceRecord &MemoryController::requireAddressSpaceRecor
  */
 const MemoryController::AddressSpaceRecord &MemoryController::requireAddressSpaceRecord(AddressSpaceId id) const {
     const auto it{addressSpaces_.find(id)};
-    if (it == addressSpaces_.end())
-        throw MemoryError{MemoryErrorCode::UnknownAddressSpace, "MemoryController: unknown address space " + idText(id.value)};
+    if (it == addressSpaces_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownAddressSpace, "MemoryController: unknown address space " + idText(id.value)};
+    }
     return it->second;
 }
 
@@ -269,12 +307,15 @@ BitAccess &MemoryController::access(AddressSpaceId id) {
  * @param owner Value supplied for `owner`.
  */
 void MemoryController::validateAddressRange(const AddressRange &range, const char *owner) const {
-    if (!range.begin.space.valid())
+    if (!range.begin.space.valid()) {
         throw MemoryError{MemoryErrorCode::UnknownAddressSpace, std::string{owner} + ": address has no address space"};
+    }
     const AddressSpaceDefinition &space{requireAddressSpace(range.begin.space)};
     const std::size_t end{checkedAdd(range.begin.bitOffset, range.bitSize, owner)};
-    if (range.begin.bitOffset > space.bitSize || end > space.bitSize)
-        throw MemoryError{MemoryErrorCode::OutOfBounds, std::string{owner} + ": range escapes address space '" + space.name + "'"};
+    if (range.begin.bitOffset > space.bitSize || end > space.bitSize) {
+        throw MemoryError{
+            MemoryErrorCode::OutOfBounds, std::string{owner} + ": range escapes address space '" + space.name + "'"};
+    }
 }
 
 /**
@@ -286,11 +327,15 @@ void MemoryController::validateAddressRange(const AddressRange &range, const cha
  * @param capabilities Value supplied for `capabilities`.
  * @return Value produced by the operation.
  */
-RegionId MemoryController::createRegion(std::string name, AddressRange range, types::ExtensionSet extensions, MemoryCapabilitySet capabilities) {
-    if (name.empty())
+RegionId MemoryController::createRegion(
+    std::string name, AddressRange range, types::ExtensionSet extensions, MemoryCapabilitySet capabilities) {
+    if (name.empty()) {
         throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::createRegion: name cannot be empty"};
-    if (range.bitSize == 0)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::createRegion: region size must be greater than zero"};
+    }
+    if (range.bitSize == 0) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryController::createRegion: region size must be greater than zero"};
+    }
     validateAddressRange(range, "MemoryController::createRegion");
 
     MemoryRegion region{};
@@ -316,8 +361,10 @@ RegionId MemoryController::createRegion(std::string name, AddressRange range, ty
  */
 void MemoryController::setAllocationStrategy(RegionId region, std::unique_ptr<AllocationStrategy> strategy) {
     (void)requireRegion(region);
-    if (!strategy)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::setAllocationStrategy: strategy cannot be null"};
+    if (!strategy) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryController::setAllocationStrategy: strategy cannot be null"};
+    }
     allocationStrategies_.insert_or_assign(region, std::move(strategy));
 }
 
@@ -350,8 +397,9 @@ const MemoryRegion *MemoryController::findRegion(RegionId id) const noexcept {
  */
 const MemoryRegion &MemoryController::requireRegion(RegionId id) const {
     const auto it{regions_.find(id)};
-    if (it == regions_.end())
+    if (it == regions_.end()) {
         throw MemoryError{MemoryErrorCode::UnknownRegion, "MemoryController: unknown region " + idText(id.value)};
+    }
     return it->second;
 }
 
@@ -363,8 +411,9 @@ const MemoryRegion &MemoryController::requireRegion(RegionId id) const {
  */
 MemoryRegion &MemoryController::requireRegionMutable(RegionId id) {
     const auto it{regions_.find(id)};
-    if (it == regions_.end())
+    if (it == regions_.end()) {
         throw MemoryError{MemoryErrorCode::UnknownRegion, "MemoryController: unknown region " + idText(id.value)};
+    }
     return it->second;
 }
 
@@ -375,11 +424,13 @@ MemoryRegion &MemoryController::requireRegionMutable(RegionId id) {
  * @return Value produced by the operation.
  */
 std::vector<Allocation> MemoryController::activeAllocationsIn(const AddressRange &range) const {
-    std::vector<Allocation> result;
+    std::vector<Allocation> result{};
     for (const auto &[id, allocation] : allocations_) {
         (void)id;
-        if (allocation.active() && allocation.range.begin.space == range.begin.space && allocation.range.overlaps(range))
+        if (allocation.active() && allocation.range.begin.space == range.begin.space &&
+            allocation.range.overlaps(range)) {
             result.push_back(allocation);
+        }
     }
     return result;
 }
@@ -395,36 +446,58 @@ std::vector<Allocation> MemoryController::activeAllocationsIn(const AddressRange
  * @param capabilities Value supplied for `capabilities`.
  * @return Value produced by the operation.
  */
-Allocation MemoryController::allocateBits(RegionId regionId, std::size_t bitSize, std::size_t alignmentBits, std::optional<LifetimeId> lifetime, types::ExtensionSet extensions, MemoryCapabilitySet capabilities) {
-    if (bitSize == 0)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::allocateBits: allocation size must be greater than zero"};
+Allocation MemoryController::allocateBits(
+    RegionId regionId,
+    std::size_t bitSize,
+    std::size_t alignmentBits,
+    std::optional<LifetimeId> lifetime,
+    types::ExtensionSet extensions,
+    MemoryCapabilitySet capabilities) {
+    if (bitSize == 0) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument,
+            "MemoryController::allocateBits: allocation size must be greater than zero"};
+    }
     validateAlignment(alignmentBits, "MemoryController::allocateBits");
 
     const MemoryRegion &region{requireRegion(regionId)};
-    if (lifetime && !lifetimeAlive(*lifetime))
-        throw MemoryError{MemoryErrorCode::DeadLifetime, "MemoryController::allocateBits: allocation lifetime is not alive"};
+    if (lifetime && !lifetimeAlive(*lifetime)) {
+        throw MemoryError{
+            MemoryErrorCode::DeadLifetime, "MemoryController::allocateBits: allocation lifetime is not alive"};
+    }
 
     auto strategyIt{allocationStrategies_.find(regionId)};
-    if (strategyIt == allocationStrategies_.end() || !strategyIt->second)
-        throw MemoryError{MemoryErrorCode::InvalidArgument, "MemoryController::allocateBits: region has no allocation strategy"};
+    if (strategyIt == allocationStrategies_.end() || !strategyIt->second) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidArgument, "MemoryController::allocateBits: region has no allocation strategy"};
+    }
 
     const auto existing{activeAllocationsIn(region.range)};
     const AllocationRequest request{region.range, bitSize, alignmentBits};
     const auto placement{strategyIt->second->place(request, existing)};
-    if (!placement)
-        throw MemoryError{MemoryErrorCode::OutOfMemory, "MemoryController::allocateBits: allocation strategy found no placement"};
+    if (!placement) {
+        throw MemoryError{
+            MemoryErrorCode::OutOfMemory, "MemoryController::allocateBits: allocation strategy found no placement"};
+    }
 
-    if (placement->regionRelativeBitOffset > region.range.bitSize)
-        throw MemoryError{MemoryErrorCode::OutOfBounds, "MemoryController::allocateBits: strategy placement starts outside the region"};
+    if (placement->regionRelativeBitOffset > region.range.bitSize) {
+        throw MemoryError{
+            MemoryErrorCode::OutOfBounds,
+            "MemoryController::allocateBits: strategy placement starts outside the region"};
+    }
 
     const std::size_t absoluteOffset{
-        checkedAdd(region.range.begin.bitOffset, placement->regionRelativeBitOffset, "MemoryController::allocateBits")
-    };
+        checkedAdd(region.range.begin.bitOffset, placement->regionRelativeBitOffset, "MemoryController::allocateBits")};
     const AddressRange range{Address{region.range.begin.space, absoluteOffset}, bitSize};
-    if (!region.range.contains(range))
-        throw MemoryError{MemoryErrorCode::OutOfBounds, "MemoryController::allocateBits: strategy placement escapes the region"};
-    if (!aligned(absoluteOffset, alignmentBits))
-        throw MemoryError{MemoryErrorCode::InvalidAlignment, "MemoryController::allocateBits: strategy returned a misaligned placement"};
+    if (!region.range.contains(range)) {
+        throw MemoryError{
+            MemoryErrorCode::OutOfBounds, "MemoryController::allocateBits: strategy placement escapes the region"};
+    }
+    if (!aligned(absoluteOffset, alignmentBits)) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidAlignment,
+            "MemoryController::allocateBits: strategy returned a misaligned placement"};
+    }
 
     Allocation allocation{};
     allocation.id = nextAllocationId();
@@ -452,14 +525,20 @@ Allocation MemoryController::allocateBits(RegionId regionId, std::size_t bitSize
  * @param capabilities Value supplied for `capabilities`.
  * @return Value produced by the operation.
  */
-MemoryReference MemoryController::allocate(RegionId region, types::TypeId type, std::optional<LifetimeId> lifetime, types::ExtensionSet extensions, MemoryCapabilitySet capabilities) {
+MemoryReference MemoryController::allocate(
+    RegionId region,
+    types::TypeId type,
+    std::optional<LifetimeId> lifetime,
+    types::ExtensionSet extensions,
+    MemoryCapabilitySet capabilities) {
     const types::TypeId canonical{types_->canonical(std::move(type))};
-    if (!types_->hasType(canonical))
-        throw MemoryError{MemoryErrorCode::InvalidReference, "MemoryController::allocate: unknown type '" + canonical.name + "'"};
+    if (!types_->hasType(canonical)) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidReference, "MemoryController::allocate: unknown type '" + canonical.name + "'"};
+    }
     const types::TypeLayout layout{layouts_->compute(canonical)};
     const Allocation allocation{allocateBits(
-        region, layout.bitSize, layout.alignmentBits, lifetime, std::move(extensions), std::move(capabilities)
-    )};
+        region, layout.bitSize, layout.alignmentBits, lifetime, std::move(extensions), std::move(capabilities))};
     return MemoryReference{allocation.range.begin, canonical, allocation.id};
 }
 
@@ -470,10 +549,14 @@ MemoryReference MemoryController::allocate(RegionId region, types::TypeId type, 
  */
 void MemoryController::release(AllocationId id) {
     auto it{allocations_.find(id)};
-    if (it == allocations_.end())
-        throw MemoryError{MemoryErrorCode::UnknownAllocation, "MemoryController::release: unknown allocation " + idText(id.value)};
-    if (!it->second.active())
-        throw MemoryError{MemoryErrorCode::ReleasedAllocation, "MemoryController::release: allocation is already released"};
+    if (it == allocations_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownAllocation, "MemoryController::release: unknown allocation " + idText(id.value)};
+    }
+    if (!it->second.active()) {
+        throw MemoryError{
+            MemoryErrorCode::ReleasedAllocation, "MemoryController::release: allocation is already released"};
+    }
     it->second.state = AllocationState::Released;
 }
 
@@ -496,8 +579,10 @@ const Allocation *MemoryController::findAllocation(AllocationId id) const noexce
  */
 const Allocation &MemoryController::requireAllocation(AllocationId id) const {
     const auto *allocation{findAllocation(id)};
-    if (!allocation)
-        throw MemoryError{MemoryErrorCode::UnknownAllocation, "MemoryController: unknown allocation " + idText(id.value)};
+    if (!allocation) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownAllocation, "MemoryController: unknown allocation " + idText(id.value)};
+    }
     return *allocation;
 }
 
@@ -509,8 +594,10 @@ const Allocation &MemoryController::requireAllocation(AllocationId id) const {
  */
 Allocation &MemoryController::requireAllocationMutable(AllocationId id) {
     const auto it{allocations_.find(id)};
-    if (it == allocations_.end())
-        throw MemoryError{MemoryErrorCode::UnknownAllocation, "MemoryController: unknown allocation " + idText(id.value)};
+    if (it == allocations_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownAllocation, "MemoryController: unknown allocation " + idText(id.value)};
+    }
     return it->second;
 }
 
@@ -547,8 +634,10 @@ LifetimeId MemoryController::beginLifetime(types::ExtensionSet extensions) {
  */
 void MemoryController::endLifetime(LifetimeId id) {
     auto it{lifetimes_.find(id)};
-    if (it == lifetimes_.end())
-        throw MemoryError{MemoryErrorCode::UnknownLifetime, "MemoryController::endLifetime: unknown lifetime " + idText(id.value)};
+    if (it == lifetimes_.end()) {
+        throw MemoryError{
+            MemoryErrorCode::UnknownLifetime, "MemoryController::endLifetime: unknown lifetime " + idText(id.value)};
+    }
     it->second.alive = false;
 }
 
@@ -581,8 +670,9 @@ const Lifetime *MemoryController::findLifetime(LifetimeId id) const noexcept {
  */
 const Lifetime &MemoryController::requireLifetime(LifetimeId id) const {
     const auto *lifetime{findLifetime(id)};
-    if (!lifetime)
+    if (!lifetime) {
         throw MemoryError{MemoryErrorCode::UnknownLifetime, "MemoryController: unknown lifetime " + idText(id.value)};
+    }
     return *lifetime;
 }
 
@@ -594,7 +684,8 @@ const Lifetime &MemoryController::requireLifetime(LifetimeId id) const {
  * @param provenance Value supplied for `provenance`.
  * @return Value produced by the operation.
  */
-MemoryReference MemoryController::reference(Address addressValue, types::TypeId type, std::optional<AllocationId> provenance) const {
+MemoryReference
+MemoryController::reference(Address addressValue, types::TypeId type, std::optional<AllocationId> provenance) const {
     MemoryReference result{addressValue, types_->canonical(std::move(type)), provenance};
     validateReference(result);
     return result;
@@ -607,23 +698,33 @@ MemoryReference MemoryController::reference(Address addressValue, types::TypeId 
  * @return Value produced by the operation.
  */
 AddressRange MemoryController::dereference(const MemoryReference &referenceValue) const {
-    if (!referenceValue.type.valid() || !types_->hasType(referenceValue.type))
+    if (!referenceValue.type.valid() || !types_->hasType(referenceValue.type)) {
         throw MemoryError{MemoryErrorCode::InvalidReference, "MemoryController::dereference: unknown or empty type"};
+    }
 
     const types::TypeLayout layout{layouts_->compute(referenceValue.type)};
     const AddressRange typedRange{referenceValue.address, layout.bitSize};
     validateAddressRange(typedRange, "MemoryController::dereference");
 
-    if (!referenceValue.provenance)
+    if (!referenceValue.provenance) {
         return typedRange;
+    }
 
     const Allocation &allocation{requireAllocation(*referenceValue.provenance)};
-    if (!allocation.active())
-        throw MemoryError{MemoryErrorCode::ReleasedAllocation, "MemoryController::dereference: provenance allocation has been released"};
-    if (!allocation.range.contains(typedRange))
-        throw MemoryError{MemoryErrorCode::InvalidReference, "MemoryController::dereference: typed range escapes provenance allocation"};
-    if (allocation.lifetime && !lifetimeAlive(*allocation.lifetime))
-        throw MemoryError{MemoryErrorCode::DeadLifetime, "MemoryController::dereference: provenance lifetime has ended"};
+    if (!allocation.active()) {
+        throw MemoryError{
+            MemoryErrorCode::ReleasedAllocation,
+            "MemoryController::dereference: provenance allocation has been released"};
+    }
+    if (!allocation.range.contains(typedRange)) {
+        throw MemoryError{
+            MemoryErrorCode::InvalidReference,
+            "MemoryController::dereference: typed range escapes provenance allocation"};
+    }
+    if (allocation.lifetime && !lifetimeAlive(*allocation.lifetime)) {
+        throw MemoryError{
+            MemoryErrorCode::DeadLifetime, "MemoryController::dereference: provenance lifetime has ended"};
+    }
     return typedRange;
 }
 
@@ -668,8 +769,9 @@ void MemoryController::storeBits(Address addressValue, const types::BitValue &va
  * @return Value produced by the operation.
  */
 MemoryTarget MemoryController::targetFor(const MemoryReference &referenceValue) noexcept {
-    if (referenceValue.provenance)
+    if (referenceValue.provenance) {
         return *referenceValue.provenance;
+    }
     return referenceValue.address.space;
 }
 
@@ -685,9 +787,8 @@ types::BitValue MemoryController::load(const MemoryReference &referenceValue) co
     // StorageController's stable public API is BitStorage-based. Materialize
     // exactly this value's physical bits so existing StorageCapability behavior
     // remains the single authority for type encoding without coupling Memory to it.
-    const types::BitValue physical{invoke<LoadBitsOperation>(
-        targetFor(referenceValue), LoadBitsOperation::Request{range.begin, range.bitSize}
-    )};
+    const types::BitValue physical{
+        invoke<LoadBitsOperation>(targetFor(referenceValue), LoadBitsOperation::Request{range.begin, range.bitSize})};
     types::BitStorage temporary{range.bitSize};
     temporary.storeBits(types::BitAddress{0}, physical);
     return storage_->load(referenceValue.type, temporary, types::BitAddress{0});

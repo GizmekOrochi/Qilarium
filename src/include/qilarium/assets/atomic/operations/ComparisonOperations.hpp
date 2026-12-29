@@ -30,10 +30,7 @@ public:
      *
      * @throws std::runtime_error If the operation identifier is empty.
      */
-    NumericComparisonOperationAtomic(
-        std::string id,
-        std::string description,
-        TokenPattern pattern);
+    NumericComparisonOperationAtomic(std::string id, std::string description, TokenPattern pattern);
 
     /**
      * @brief Returns metadata describing this operation.
@@ -75,8 +72,8 @@ protected:
     virtual Comparator makeComparator() const = 0;
 
 private:
-    std::string id_;
-    std::string description_;
+    std::string id_{};
+    std::string description_{};
 };
 
 /**
@@ -93,6 +90,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit EqualOperationAtomic(TokenPattern pattern = TokenPattern::text("=="));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.
@@ -116,6 +114,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit NotEqualOperationAtomic(TokenPattern pattern = TokenPattern::text("!="));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.
@@ -138,6 +137,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit LessOperationAtomic(TokenPattern pattern = TokenPattern::text("<"));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.
@@ -161,6 +161,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit LessEqualOperationAtomic(TokenPattern pattern = TokenPattern::text("<="));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.
@@ -183,6 +184,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit GreaterOperationAtomic(TokenPattern pattern = TokenPattern::text(">"));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.
@@ -206,6 +208,7 @@ public:
      * @param pattern Token pattern used to recognize the operator.
      */
     explicit GreaterEqualOperationAtomic(TokenPattern pattern = TokenPattern::text(">="));
+
 private:
     /**
      * @brief Creates a value through `makeComparator`.

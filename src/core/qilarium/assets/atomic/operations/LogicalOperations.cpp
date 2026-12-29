@@ -47,9 +47,7 @@ std::string operatorKey(const OperationInfo &info) {
  * @param handler Value supplied for `handler`.
  */
 void installBinaryLogical(
-    AtomicController &controller,
-    const OperationInfo &operation,
-    runtime::BinaryHandler handler) {
+    AtomicController &controller, const OperationInfo &operation, runtime::BinaryHandler handler) {
     const std::string domain{controller.expressionDomain()};
     const std::string binaryKind{controller.binaryNodeKind()};
     const std::string opId{operation.id};
@@ -58,13 +56,14 @@ void installBinaryLogical(
     controller.registerPattern(operation.pattern);
     controller.ensureBinaryExpressionNode();
 
-    const auto builder{[binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
-        ast::NodePtr node{ast::Node::make(binaryKind)};
-        node->set(fields::Operation, opId);
-        node->set(fields::Left, left);
-        node->set(fields::Right, right);
-        return node;
-    }};
+    const auto builder{
+        [binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
+            ast::NodePtr node{ast::Node::make(binaryKind)};
+            node->set(fields::Operation, opId);
+            node->set(fields::Left, left);
+            node->set(fields::Right, right);
+            return node;
+        }};
 
     controller.engine().infix(domain, key, operation.precedence, operation.associativity, builder);
     controller.engine().binaryOperator(operation.id, std::move(handler));
@@ -78,7 +77,7 @@ void installBinaryLogical(
  * @param pattern Value supplied for `pattern`.
  */
 LogicalAndOperationAtomic::LogicalAndOperationAtomic(TokenPattern pattern)
- : ConfigurableOperation(std::move(pattern), 4, parser::Associativity::Left) {}
+    : ConfigurableOperation{std::move(pattern), 4, parser::Associativity::Left} {}
 
 /**
  * @brief Implements the `info` operation.
@@ -86,7 +85,16 @@ LogicalAndOperationAtomic::LogicalAndOperationAtomic(TokenPattern pattern)
  * @return Value produced by the operation.
  */
 OperationInfo LogicalAndOperationAtomic::info() const {
-    return {"core.op.logical.and", "0.1.0", "Logical AND operation", OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.logical", "operation.binary"}, {"expression.atom"}};
+    return {
+        "core.op.logical.and",
+        "0.1.0",
+        "Logical AND operation",
+        OperationArity::Binary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.logical", "operation.binary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -112,7 +120,7 @@ void LogicalAndOperationAtomic::install(AtomicController &controller) const {
  * @param pattern Value supplied for `pattern`.
  */
 LogicalOrOperationAtomic::LogicalOrOperationAtomic(TokenPattern pattern)
-    : ConfigurableOperation(std::move(pattern), 3, parser::Associativity::Left) {}
+    : ConfigurableOperation{std::move(pattern), 3, parser::Associativity::Left} {}
 
 /**
  * @brief Implements the `info` operation.
@@ -120,7 +128,16 @@ LogicalOrOperationAtomic::LogicalOrOperationAtomic(TokenPattern pattern)
  * @return Value produced by the operation.
  */
 OperationInfo LogicalOrOperationAtomic::info() const {
-    return {"core.op.logical.or", "0.1.0", "Logical OR operation", OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.logical", "operation.binary"}, {"expression.atom"}};
+    return {
+        "core.op.logical.or",
+        "0.1.0",
+        "Logical OR operation",
+        OperationArity::Binary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.logical", "operation.binary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -146,7 +163,7 @@ void LogicalOrOperationAtomic::install(AtomicController &controller) const {
  * @param pattern Value supplied for `pattern`.
  */
 LogicalNotOperationAtomic::LogicalNotOperationAtomic(TokenPattern pattern)
-    : ConfigurableOperation(std::move(pattern), 30, parser::Associativity::Right) {}
+    : ConfigurableOperation{std::move(pattern), 30, parser::Associativity::Right} {}
 
 /**
  * @brief Implements the `info` operation.
@@ -154,7 +171,16 @@ LogicalNotOperationAtomic::LogicalNotOperationAtomic(TokenPattern pattern)
  * @return Value produced by the operation.
  */
 OperationInfo LogicalNotOperationAtomic::info() const {
-    return {"core.op.logical.not", "0.1.0", "Logical NOT operation", OperationArity::Unary, pattern_, precedence_, associativity_, {"operation.logical", "operation.unary"}, {"expression.atom"}};
+    return {
+        "core.op.logical.not",
+        "0.1.0",
+        "Logical NOT operation",
+        OperationArity::Unary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.logical", "operation.unary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -172,20 +198,20 @@ void LogicalNotOperationAtomic::install(AtomicController &controller) const {
     controller.registerPattern(operation.pattern);
     controller.ensureUnaryExpressionNode();
 
-    controller.engine().prefix(domain, key, [domain, unaryKind, opId, precedence = operation.precedence](parser::ParserContext &context) {
-        context.advance();
-        ast::NodePtr operand{context.parse(domain, precedence)};
-        ast::NodePtr node{ast::Node::make(unaryKind)};
-        node->set(fields::Operation, opId);
-        node->set(fields::Expression, operand);
-        return node;
-    });
+    controller.engine().prefix(
+        domain, key, [domain, unaryKind, opId, precedence = operation.precedence](parser::ParserContext &context) {
+            context.advance();
+            ast::NodePtr operand{context.parse(domain, precedence)};
+            ast::NodePtr node{ast::Node::make(unaryKind)};
+            node->set(fields::Operation, opId);
+            node->set(fields::Expression, operand);
+            return node;
+        });
 
     controller.registerUnaryOperation(operation.id, [](const ast::Node &node, runtime::RuntimeContext &context) {
         return runtime::Value::boolean(!context.eval(*node.child(fields::Expression)).truthy());
     });
 }
-
 
 /**
  * @brief Constructs a `NumericNegateOperationAtomic` instance.
@@ -193,7 +219,7 @@ void LogicalNotOperationAtomic::install(AtomicController &controller) const {
  * @param pattern Value supplied for `pattern`.
  */
 NumericNegateOperationAtomic::NumericNegateOperationAtomic(TokenPattern pattern)
-    : ConfigurableOperation(std::move(pattern), 30, parser::Associativity::Right) {}
+    : ConfigurableOperation{std::move(pattern), 30, parser::Associativity::Right} {}
 
 /**
  * @brief Implements the `info` operation.
@@ -201,7 +227,16 @@ NumericNegateOperationAtomic::NumericNegateOperationAtomic(TokenPattern pattern)
  * @return Value produced by the operation.
  */
 OperationInfo NumericNegateOperationAtomic::info() const {
-    return {"core.op.neg", "0.1.0", "Numeric negation operation", OperationArity::Unary, pattern_, precedence_, associativity_, {"operation.numeric", "operation.unary"}, {"expression.atom"}};
+    return {
+        "core.op.neg",
+        "0.1.0",
+        "Numeric negation operation",
+        OperationArity::Unary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.numeric", "operation.unary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -219,14 +254,15 @@ void NumericNegateOperationAtomic::install(AtomicController &controller) const {
     controller.registerPattern(operation.pattern);
     controller.ensureUnaryExpressionNode();
 
-    controller.engine().prefix(domain, key, [domain, unaryKind, opId, precedence = operation.precedence](parser::ParserContext &context) {
-        context.advance();
-        ast::NodePtr operand{context.parse(domain, precedence)};
-        ast::NodePtr node{ast::Node::make(unaryKind)};
-        node->set(fields::Operation, opId);
-        node->set(fields::Expression, operand);
-        return node;
-    });
+    controller.engine().prefix(
+        domain, key, [domain, unaryKind, opId, precedence = operation.precedence](parser::ParserContext &context) {
+            context.advance();
+            ast::NodePtr operand{context.parse(domain, precedence)};
+            ast::NodePtr node{ast::Node::make(unaryKind)};
+            node->set(fields::Operation, opId);
+            node->set(fields::Expression, operand);
+            return node;
+        });
 
     controller.registerUnaryOperation(operation.id, [](const ast::Node &node, runtime::RuntimeContext &context) {
         const runtime::Value value{context.eval(*node.child(fields::Expression))};

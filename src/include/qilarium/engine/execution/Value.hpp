@@ -54,47 +54,65 @@ public:
      * @param value Entier natif.
      * @return Valeur lisible par asInt() et asFloat().
      */
-    static Value integer(int value) noexcept { return Value{std::in_place, value}; }
+    static Value integer(int value) noexcept {
+        return Value{std::in_place, value};
+    }
 
     /// Keep narrow values compatible with all existing integer handlers.
     static Value integer64(std::int64_t value) noexcept {
-        if (value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max())
+        if (value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max()) {
             return integer(static_cast<int>(value));
+        }
         return Value{std::in_place, value};
     }
+
     /// Read either integer representation without a narrowing conversion.
     std::int64_t asInt64() const {
-        if (const auto* n = std::get_if<std::int64_t>(&data_)) return *n;
+        if (const auto *n{std::get_if<std::int64_t>(&data_)}) {
+            return *n;
+        }
         return asInt();
     }
+
     /// Non-owning access for language bindings. Invalidated by reassignment.
-    const Data& data() const noexcept { return data_; }
+    const Data &data() const noexcept {
+        return data_;
+    }
+
     /**
      * @brief Construit un flottant en double précision.
      * @param value Nombre à conserver, y compris une valeur non finie.
      * @return Valeur lisible par asFloat().
      */
-    static Value floating(double value) noexcept { return Value{std::in_place, value}; }
+    static Value floating(double value) noexcept {
+        return Value{std::in_place, value};
+    }
 
     /**
      * @brief Conserve le type booléen de l’argument.
      * @param value État logique.
      * @return Valeur lisible par asBool().
      */
-    static Value boolean(bool value) noexcept { return Value{std::in_place, value}; }
+    static Value boolean(bool value) noexcept {
+        return Value{std::in_place, value};
+    }
 
     /**
      * @brief Transfère les octets d’une chaîne sans les interpréter.
      * @param value Texte pouvant contenir des octets nuls.
      * @return Valeur propriétaire du texte.
      */
-    static Value string(std::string value) noexcept { return Value{std::in_place, std::move(value)}; }
+    static Value string(std::string value) noexcept {
+        return Value{std::in_place, std::move(value)};
+    }
 
     /**
      * @brief Représente l’absence de résultat d’une expression.
      * @return Valeur contenant un @c std::monostate.
      */
-    static Value voidValue() noexcept { return {}; }
+    static Value voidValue() noexcept {
+        return {};
+    }
 
     /**
      * @brief Extrait un entier sans arrondir ni convertir les booléens.
@@ -102,7 +120,7 @@ public:
      * @throws std::runtime_error Si l’alternative active diffère de @c int.
      */
     int asInt() const {
-        if (const auto *value = std::get_if<int>(&data_)) {
+        if (const auto *value{std::get_if<int>(&data_)}) {
             return *value;
         }
         throw std::runtime_error("Value::asInt: value is not int");
@@ -114,11 +132,13 @@ public:
      * @throws std::runtime_error Si la valeur n’est ni un entier ni un flottant.
      */
     double asFloat() const {
-        if (auto* n = std::get_if<std::int64_t>(&data_)) return static_cast<double>(*n);
-        if (const auto *value = std::get_if<double>(&data_)) {
+        if (auto *n{std::get_if<std::int64_t>(&data_)}) {
+            return static_cast<double>(*n);
+        }
+        if (const auto *value{std::get_if<double>(&data_)}) {
             return *value;
         }
-        if (const auto *value = std::get_if<int>(&data_)) {
+        if (const auto *value{std::get_if<int>(&data_)}) {
             return static_cast<double>(*value);
         }
         throw std::runtime_error("Value::asFloat: value is not float");
@@ -131,7 +151,7 @@ public:
      * @see truthy()
      */
     bool asBool() const {
-        if (const auto *value = std::get_if<bool>(&data_)) {
+        if (const auto *value{std::get_if<bool>(&data_)}) {
             return *value;
         }
         throw std::runtime_error("Value::asBool: value is not bool");
@@ -143,17 +163,19 @@ public:
      *         Les collections, même vides, et les flottants NaN sont vrais.
      */
     bool truthy() const noexcept {
-        if (auto* n = std::get_if<std::int64_t>(&data_)) return *n != 0;
-        if (const auto *value = std::get_if<bool>(&data_)) {
+        if (auto *n{std::get_if<std::int64_t>(&data_)}) {
+            return *n != 0;
+        }
+        if (const auto *value{std::get_if<bool>(&data_)}) {
             return *value;
         }
-        if (const auto *value = std::get_if<int>(&data_)) {
+        if (const auto *value{std::get_if<int>(&data_)}) {
             return *value != 0;
         }
-        if (const auto *value = std::get_if<double>(&data_)) {
+        if (const auto *value{std::get_if<double>(&data_)}) {
             return *value != 0.0;
         }
-        if (const auto *value = std::get_if<std::string>(&data_)) {
+        if (const auto *value{std::get_if<std::string>(&data_)}) {
             return !value->empty();
         }
         return !std::holds_alternative<std::monostate>(data_);
@@ -173,7 +195,7 @@ private:
      * @param value Donnée directement transmise au constructeur du stockage.
      */
     template <class T>
-    Value(std::in_place_t, T &&value) noexcept : data_(std::forward<T>(value)) {}
+    Value(std::in_place_t, T &&value) noexcept : data_{std::forward<T>(value)} {}
 
     /**
      * @brief Écrit dans le tampon partagé par toutes les valeurs imbriquées.

@@ -310,6 +310,7 @@ public:
 
     /** Attach a source span to this node without making span a schema field. */
     Node &setSpan(diagnostics::SourceSpan span);
+
     /**
      * @brief Returns the value exposed by `span`.
      *
@@ -319,6 +320,7 @@ public:
 
     /** Language-defined metadata that is not part of structural AST validation. */
     metadata::MetadataStore &metadata() noexcept;
+
     /**
      * @brief Returns the value exposed by `metadata`.
      *
@@ -341,8 +343,8 @@ public:
     }
 
 private:
-    std::string kind_;
-    std::unordered_map<std::string, Field> fields_;
+    std::string kind_{};
+    std::unordered_map<std::string, Field> fields_{};
     diagnostics::SourceSpan span_{};
     metadata::MetadataStore metadata_{};
 };
@@ -468,8 +470,8 @@ private:
      */
     const FieldSchema *findFieldSchema(const NodeSchema &schema, const std::string &fieldName) const;
 
-    std::unordered_map<std::string, NodeSchema> schemas_;
-    registry::DuplicatePolicy duplicatePolicy_;
+    std::unordered_map<std::string, NodeSchema> schemas_{};
+    registry::DuplicatePolicy duplicatePolicy_{};
 };
 
 } // namespace qilarium::ast

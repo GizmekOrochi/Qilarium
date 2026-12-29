@@ -32,11 +32,7 @@ public:
      *
      * @throws std::runtime_error If the operation identifier is empty.
      */
-    NumericBinaryOperationAtomic(
-        std::string id,
-        std::string description,
-        TokenPattern pattern,
-        int precedence);
+    NumericBinaryOperationAtomic(std::string id, std::string description, TokenPattern pattern, int precedence);
 
     /**
      * @brief Returns metadata describing this operation.
@@ -65,9 +61,7 @@ public:
     void install(AtomicController &controller) const override;
 
 protected:
-    using Evaluator = std::function<runtime::Value(
-        const runtime::Value &left,
-        const runtime::Value &right)>;
+    using Evaluator = std::function<runtime::Value(const runtime::Value &left, const runtime::Value &right)>;
 
     /**
      * @brief Creates an independent runtime evaluator.
@@ -81,8 +75,8 @@ protected:
     virtual Evaluator makeEvaluator() const = 0;
 
 private:
-    std::string id_;
-    std::string description_;
+    std::string id_{};
+    std::string description_{};
 };
 
 /**
@@ -103,8 +97,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit AddOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("+"));
+    explicit AddOperationAtomic(TokenPattern pattern = TokenPattern::text("+"));
 
 private:
     /**
@@ -133,8 +126,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit SubtractOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("-"));
+    explicit SubtractOperationAtomic(TokenPattern pattern = TokenPattern::text("-"));
 
 private:
     /**
@@ -163,8 +155,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit MultiplyOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("*"));
+    explicit MultiplyOperationAtomic(TokenPattern pattern = TokenPattern::text("*"));
 
 private:
     /**
@@ -193,8 +184,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit DivideOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("/"));
+    explicit DivideOperationAtomic(TokenPattern pattern = TokenPattern::text("/"));
 
 private:
     /**
@@ -231,8 +221,7 @@ public:
      *
      * @param pattern Token pattern used to recognize the operator.
      */
-    explicit ModuloOperationAtomic(
-        TokenPattern pattern = TokenPattern::text("%"));
+    explicit ModuloOperationAtomic(TokenPattern pattern = TokenPattern::text("%"));
 
 private:
     /**

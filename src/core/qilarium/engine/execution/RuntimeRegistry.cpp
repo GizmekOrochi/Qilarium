@@ -24,7 +24,12 @@ namespace {
  * @throws std::runtime_error Si la contribution est invalide ou le doublon interdit.
  */
 template <class Table>
-registry::RegisterStatus install(Table &table, std::string &&kind, typename Table::mapped_type &&handler, registry::DuplicatePolicy policy, const std::string &owner) {
+registry::RegisterStatus install(
+    Table &table,
+    std::string &&kind,
+    typename Table::mapped_type &&handler,
+    registry::DuplicatePolicy policy,
+    const std::string &owner) {
     if (kind.empty()) {
         throw std::runtime_error(owner + ": kind cannot be empty");
     }
@@ -56,8 +61,8 @@ registry::RegisterStatus RuntimeRegistry::declaration(std::string kind, DeclHand
 
 /// @details Le registre invoque directement la fonction stockée, sans copier sa fermeture.
 Value RuntimeRegistry::eval(const ast::Node &node, RuntimeContext &context) const {
-    const auto &kind = node.kind();
-    const auto it = expressions_.find(kind);
+    const auto &kind{node.kind()};
+    const auto it{expressions_.find(kind)};
     if (it == expressions_.end()) [[unlikely]] {
         throw std::runtime_error("RuntimeRegistry::eval: no runtime expression handler for '" + kind + "'");
     }
@@ -66,8 +71,8 @@ Value RuntimeRegistry::eval(const ast::Node &node, RuntimeContext &context) cons
 
 /// @details La décision de poursuivre après un signal appartient au gestionnaire appelant.
 void RuntimeRegistry::exec(const ast::Node &node, RuntimeContext &context) const {
-    const auto &kind = node.kind();
-    const auto it = statements_.find(kind);
+    const auto &kind{node.kind()};
+    const auto it{statements_.find(kind)};
     if (it == statements_.end()) [[unlikely]] {
         throw std::runtime_error("RuntimeRegistry::exec: no runtime statement handler for '" + kind + "'");
     }
@@ -90,7 +95,7 @@ bool RuntimeRegistry::tryDeclare(const ast::NodePtr &node, RuntimeContext &conte
     if (!node) {
         return false;
     }
-    const auto it = declarations_.find(node->kind());
+    const auto it{declarations_.find(node->kind())};
     if (it == declarations_.end()) {
         return false;
     }

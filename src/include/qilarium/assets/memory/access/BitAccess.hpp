@@ -13,12 +13,14 @@ public:
      * @brief Destroys the `BitAccess` instance.
      */
     virtual ~BitAccess() = default;
+
     /**
      * @brief Performs the `bitSize` operation.
      *
      * @return Value produced by the operation.
      */
     virtual std::size_t bitSize() const noexcept = 0;
+
     /**
      * @brief Loads data through `loadBits`.
      *
@@ -27,6 +29,7 @@ public:
      * @return Value produced by the operation.
      */
     virtual types::BitValue loadBits(std::size_t bitOffset, std::size_t bitSize) const = 0;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -52,6 +55,7 @@ public:
      * @return Value produced by the operation.
      */
     std::size_t bitSize() const noexcept override;
+
     /**
      * @brief Loads data through `loadBits`.
      *
@@ -60,6 +64,7 @@ public:
      * @return Value produced by the operation.
      */
     types::BitValue loadBits(std::size_t bitOffset, std::size_t bitSize) const override;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -74,6 +79,7 @@ public:
      * @return Value produced by the operation.
      */
     const types::BitStorage &storage() const noexcept;
+
     /**
      * @brief Returns the value exposed by `storage`.
      *
@@ -82,7 +88,7 @@ public:
     types::BitStorage &storage() noexcept;
 
 private:
-    types::BitStorage storage_;
+    types::BitStorage storage_{};
 };
 
 } // namespace qilarium::assets::memory

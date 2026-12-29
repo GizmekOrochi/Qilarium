@@ -23,10 +23,13 @@ public:
      * @param types Value supplied for `types`.
      */
     explicit LayoutResolutionSession(const TypeController &types) : types_{&types} {}
+
     LayoutResolutionSession(const TypeController &&) = delete; // Borrow only lvalues.
 
     /** @brief Returns the type registry used by this session. */
-    const TypeController &types() const noexcept override { return *types_; }
+    const TypeController &types() const noexcept override {
+        return *types_;
+    }
 
     /**
      * @brief Resolves a type layout using this session's recursion guard/cache.
@@ -36,7 +39,7 @@ public:
     TypeLayout layoutOf(const TypeId &type) const override;
 
 private:
-    const TypeController *types_{nullptr};
+    const TypeController *types_{};
     mutable std::unordered_set<TypeId, TypeIdHash> active_{};
     mutable std::unordered_map<TypeId, TypeLayout, TypeIdHash> cache_{};
 };
@@ -50,6 +53,7 @@ public:
      * @param types Value supplied for `types`.
      */
     explicit LayoutController(const TypeController &types) : types_{&types} {}
+
     LayoutController(const TypeController &&) = delete; // Borrow only lvalues.
 
     /** @brief Creates a reusable resolution session for one higher-level operation. */
@@ -62,6 +66,7 @@ public:
      * @return Value produced by the operation.
      */
     TypeLayout compute(const TypeId &type) const;
+
     /**
      * @brief Checks the condition represented by `hasLayout`.
      *
@@ -71,7 +76,7 @@ public:
     bool hasLayout(const TypeId &type) const;
 
 private:
-    const TypeController *types_{nullptr};
+    const TypeController *types_{};
 };
 
 } // namespace qilarium::assets::types

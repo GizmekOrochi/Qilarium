@@ -36,44 +36,40 @@ EngineController makeMinimalEngine(int &hits) {
     engine.expression("Bool", [](const Node &node, qilarium::runtime::RuntimeContext &) {
         return Value::boolean(std::get<bool>(node.field("value")));
     });
-    engine.statement("Hit", [&hits](const Node &, qilarium::runtime::RuntimeContext &) {
-        ++hits;
-    });
+    engine.statement("Hit", [&hits](const Node &, qilarium::runtime::RuntimeContext &) { ++hits; });
 
     return engine;
 }
 
 EngineFeature unlessFeature() {
     EngineFeature feature{"test.unless"};
-    feature.onInstall(qilarium::controlflow::statement({
-        .domain = ParseDomain{"statement"},
-        .trigger = "unless",
-        .triggerRegistration = qilarium::controlflow::TriggerRegistration::Keyword,
-        .schema = {
-            "Unless",
-            {
-                {"condition", FieldKind::Node, true, {}, {"Expression"}},
-                {"body", FieldKind::Node, true, {}, {"Statement"}}
-            },
-            {"Statement"},
-            "Test-only custom conditional"
-        },
-        .parse = [](qilarium::parser::ParserContext &context) {
-            context.consume("unless");
-            NodePtr condition{context.parse("expression")};
-            NodePtr body{context.parse("statement")};
-            NodePtr node{Node::make("Unless")};
-            node->set("condition", condition);
-            node->set("body", body);
-            return node;
-        },
-        .runtime = qilarium::runtime::StmtHandler{
-            [](const Node &node, qilarium::runtime::RuntimeContext &context) {
-                if (!context.eval(*node.child("condition")).truthy()) {
-                    context.exec(*node.child("body"));
-                }
-            }}
-    }));
+    feature.onInstall(
+        qilarium::controlflow::statement(
+            {.domain = ParseDomain{"statement"},
+             .trigger = "unless",
+             .triggerRegistration = qilarium::controlflow::TriggerRegistration::Keyword,
+             .schema =
+                 {"Unless",
+                  {{"condition", FieldKind::Node, true, {}, {"Expression"}},
+                   {"body", FieldKind::Node, true, {}, {"Statement"}}},
+                  {"Statement"},
+                  "Test-only custom conditional"},
+             .parse =
+                 [](qilarium::parser::ParserContext &context) {
+                     context.consume("unless");
+                     NodePtr condition{context.parse("expression")};
+                     NodePtr body{context.parse("statement")};
+                     NodePtr node{Node::make("Unless")};
+                     node->set("condition", condition);
+                     node->set("body", body);
+                     return node;
+                 },
+             .runtime =
+                 qilarium::runtime::StmtHandler{[](const Node &node, qilarium::runtime::RuntimeContext &context) {
+                     if (!context.eval(*node.child("condition")).truthy()) {
+                         context.exec(*node.child("body"));
+                     }
+                 }}}));
     return feature;
 }
 
@@ -118,32 +114,28 @@ TEST(ControlFlow, UnlimitedLoopGuardDoesNotRejectIterations) {
 TEST(ControlFlow, FailedFeatureRollsBackDirectiveAndStatementRegistrations) {
     EngineController engine{{.startDomain = "statement"}};
 
-    const auto makeStatementInstaller = [] {
-        return qilarium::controlflow::statement({
-            .domain = ParseDomain{"statement"},
-            .trigger = "guard",
-            .triggerRegistration = qilarium::controlflow::TriggerRegistration::Keyword,
-            .schema = {"Guard", {}, {"Statement"}, "Rollback test statement"},
-            .parse = [](qilarium::parser::ParserContext &context) {
-                context.consume("guard");
-                return Node::make("Guard");
-            },
-            .runtime = qilarium::runtime::StmtHandler{
-                [](const Node &, qilarium::runtime::RuntimeContext &) {}}
-        });
-    };
+    const auto makeStatementInstaller{[] {
+        return qilarium::controlflow::statement(
+            {.domain = ParseDomain{"statement"},
+             .trigger = "guard",
+             .triggerRegistration = qilarium::controlflow::TriggerRegistration::Keyword,
+             .schema = {"Guard", {}, {"Statement"}, "Rollback test statement"},
+             .parse =
+                 [](qilarium::parser::ParserContext &context) {
+                     context.consume("guard");
+                     return Node::make("Guard");
+                 },
+             .runtime = qilarium::runtime::StmtHandler{[](const Node &, qilarium::runtime::RuntimeContext &) {}}});
+    }};
 
     EngineFeature failing{"test.rollback.failing"};
     failing
         .onInstall([](EngineController &candidate) {
             candidate.directive(
-                "rollback",
-                [](const qilarium::source::Directive &, qilarium::source::PreprocessorContext &) {});
+                "rollback", [](const qilarium::source::Directive &, qilarium::source::PreprocessorContext &) {});
         })
         .onInstall(makeStatementInstaller())
-        .onInstall([](EngineController &) {
-            throw std::runtime_error("intentional install failure");
-        });
+        .onInstall([](EngineController &) { throw std::runtime_error("intentional install failure"); });
 
     bool threw{};
     try {
@@ -158,8 +150,7 @@ TEST(ControlFlow, FailedFeatureRollsBackDirectiveAndStatementRegistrations) {
     replacement
         .onInstall([](EngineController &candidate) {
             candidate.directive(
-                "rollback",
-                [](const qilarium::source::Directive &, qilarium::source::PreprocessorContext &) {});
+                "rollback", [](const qilarium::source::Directive &, qilarium::source::PreprocessorContext &) {});
         })
         .onInstall(makeStatementInstaller());
 

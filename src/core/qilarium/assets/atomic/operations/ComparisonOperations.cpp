@@ -32,11 +32,13 @@ std::string operatorKey(const OperationInfo &info) {
  * @param description Value supplied for `description`.
  * @param pattern Value supplied for `pattern`.
  */
-NumericComparisonOperationAtomic::NumericComparisonOperationAtomic(std::string id, std::string description, TokenPattern pattern)
-    : ConfigurableOperation(std::move(pattern), 7, parser::Associativity::None),
-      id_{std::move(id)}, description_{std::move(description)} {
+NumericComparisonOperationAtomic::NumericComparisonOperationAtomic(
+    std::string id, std::string description, TokenPattern pattern)
+    : ConfigurableOperation{std::move(pattern), 7, parser::Associativity::None}, id_{std::move(id)},
+      description_{std::move(description)} {
     if (id_.empty()) {
-        throw std::runtime_error("NumericComparisonOperationAtomic::NumericComparisonOperationAtomic: id cannot be empty");
+        throw std::runtime_error(
+            "NumericComparisonOperationAtomic::NumericComparisonOperationAtomic: id cannot be empty");
     }
 }
 
@@ -46,7 +48,16 @@ NumericComparisonOperationAtomic::NumericComparisonOperationAtomic(std::string i
  * @return Value produced by the operation.
  */
 OperationInfo NumericComparisonOperationAtomic::info() const {
-    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.comparison", "operation.binary"}, {"expression.atom"}};
+    return {
+        id_,
+        "0.1.0",
+        description_,
+        OperationArity::Binary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.comparison", "operation.binary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -64,23 +75,25 @@ void NumericComparisonOperationAtomic::install(AtomicController &controller) con
     controller.registerPattern(operation.pattern);
     controller.ensureBinaryExpressionNode();
 
-    const auto builder{[binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
-        ast::NodePtr node{ast::Node::make(binaryKind)};
-        node->set(fields::Operation, opId);
-        node->set(fields::Left, left);
-        node->set(fields::Right, right);
-        return node;
-    }};
+    const auto builder{
+        [binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
+            ast::NodePtr node{ast::Node::make(binaryKind)};
+            node->set(fields::Operation, opId);
+            node->set(fields::Left, left);
+            node->set(fields::Right, right);
+            return node;
+        }};
 
     controller.engine().infix(domain, key, operation.precedence, operation.associativity, builder);
 
     const Comparator comparator{makeComparator()};
 
-    controller.engine().binaryOperator(operation.id, [comparator](const ast::Node &node, runtime::RuntimeContext &context) {
-        const double left{context.eval(*node.child(fields::Left)).asFloat()};
-        const double right{context.eval(*node.child(fields::Right)).asFloat()};
-        return runtime::Value::boolean(comparator(left, right));
-    });
+    controller.engine().binaryOperator(
+        operation.id, [comparator](const ast::Node &node, runtime::RuntimeContext &context) {
+            const double left{context.eval(*node.child(fields::Left)).asFloat()};
+            const double right{context.eval(*node.child(fields::Right)).asFloat()};
+            return runtime::Value::boolean(comparator(left, right));
+        });
 }
 
 /**

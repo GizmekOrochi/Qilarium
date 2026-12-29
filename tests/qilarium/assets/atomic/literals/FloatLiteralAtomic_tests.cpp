@@ -22,22 +22,22 @@ using qilarium::assets::atomic::TokenPattern;
 using qilarium::assets::atomic::TokenPatternMode;
 
 TEST(FloatLiteralAtomic, DefaultConstruction) {
-    FloatLiteralAtomic feature;
+    FloatLiteralAtomic feature{};
     CHECK(true);
 }
 
 TEST(FloatLiteralAtomic, CustomConstruction) {
-    FloatLiteralAtomic feature("CustomFloat", TokenPattern::text("3.14"));
+    FloatLiteralAtomic feature{"CustomFloat", TokenPattern::text("3.14")};
     CHECK(true);
 }
 
 TEST(FloatLiteralAtomic, EmptyNodeKindThrows) {
-    CHECK(throwsRuntimeError([]() { FloatLiteralAtomic feature(""); }));
+    CHECK(throwsRuntimeError([]() { FloatLiteralAtomic feature{""}; }));
 }
 
 TEST(FloatLiteralAtomic, InfoReturnsCorrectDefaultMetadata) {
-    FloatLiteralAtomic feature;
-    LiteralInfo info = feature.info();
+    FloatLiteralAtomic feature{};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.id == "core.literal.float");
     CHECK(info.version == "0.1.0");
@@ -52,8 +52,8 @@ TEST(FloatLiteralAtomic, InfoReturnsCorrectDefaultMetadata) {
 }
 
 TEST(FloatLiteralAtomic, InfoReturnsCustomMetadata) {
-    FloatLiteralAtomic feature("MyFloat", TokenPattern::text("1.23"));
-    LiteralInfo info = feature.info();
+    FloatLiteralAtomic feature{"MyFloat", TokenPattern::text("1.23")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.nodeKind == "MyFloat");
     CHECK(info.pattern.mode == TokenPatternMode::Text);
@@ -61,8 +61,8 @@ TEST(FloatLiteralAtomic, InfoReturnsCustomMetadata) {
 }
 
 TEST(FloatLiteralAtomic, InfoWithSuffixPattern) {
-    FloatLiteralAtomic feature("SuffixedFloat", TokenPattern::suffixed("float", "f32"));
-    LiteralInfo info = feature.info();
+    FloatLiteralAtomic feature{"SuffixedFloat", TokenPattern::suffixed("float", "f32")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.pattern.mode == TokenPatternMode::Suffix);
     CHECK(info.pattern.tokenKey == "float");
@@ -70,8 +70,8 @@ TEST(FloatLiteralAtomic, InfoWithSuffixPattern) {
 }
 
 TEST(FloatLiteralAtomic, InfoWithSuffixRegexPattern) {
-    FloatLiteralAtomic feature("RegexFloat", TokenPattern::suffixRegex("float", "^[fF][0-9]+$"));
-    LiteralInfo info = feature.info();
+    FloatLiteralAtomic feature{"RegexFloat", TokenPattern::suffixRegex("float", "^[fF][0-9]+$")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.pattern.mode == TokenPatternMode::SuffixRegex);
     CHECK(info.pattern.tokenKey == "float");

@@ -5,8 +5,9 @@
 #include <qilarium/language/standard/StandardLanguage.hpp>
 
 namespace qilarium::language {
+
 LanguageDefinition standardLanguage() {
-    LanguageBuilder language;
+    LanguageBuilder language{};
     language.add(features::breakFeature());
     language.add(features::continueFeature());
     language.add(features::doWhileFeature());
@@ -63,8 +64,9 @@ LanguageDefinition standardLanguage() {
     language.add(features::constantFeature());
     language.add(features::scopeFeature());
     language.add(features::variableFeature());
-    auto result = language.build();
+    auto result{language.build()};
     result.standard_ = true;
     return result;
 }
+
 } // namespace qilarium::language

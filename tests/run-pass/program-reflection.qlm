@@ -1,0 +1,4 @@
+int x = 4;
+reflect(x).set("value", 7);
+reflect(x).value += 3;
+print(x, reflect(x).type, reflect(x).revision, language.version);

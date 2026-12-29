@@ -1,10 +1,11 @@
 /// @file CallFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, LexicalFrameDoesNotSeeCallerLocals) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int x=4; int f(){return x;} int g(){int x=44;return f();} g();").asInt(), 4);
     CHECK(s.fails("void bad(){break;} while(true){bad();}", "outside"));
 }

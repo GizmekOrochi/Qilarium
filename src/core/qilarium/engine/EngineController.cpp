@@ -7,72 +7,83 @@
 
 namespace qilarium::controllers {
 namespace {
+
 /// @brief Shares validation between the native and reflected version setters.
 void validateVersion(std::string_view value) {
-    if (value.empty()) throw std::runtime_error("EngineFeature::version: version cannot be empty");
+    if (value.empty()) {
+        throw std::runtime_error("EngineFeature::version: version cannot be empty");
+    }
 }
 
 // Callback-driven nested installation may be useful for legacy extensions, but
 // the same feature may not reenter its own installer on the same engine.
-thread_local std::vector<std::pair<const EngineController *, std::string>> activeInstallers;
+thread_local std::vector<std::pair<const EngineController *, std::string>> activeInstallers{};
+
 class InstallerScope {
-  public:
+public:
     InstallerScope(const EngineController &engine, const std::string &name) {
-        const auto key = std::pair{&engine, name};
-        if (std::find(activeInstallers.begin(), activeInstallers.end(), key) != activeInstallers.end())
+        const auto key{std::pair{&engine, name}};
+        if (std::find(activeInstallers.begin(), activeInstallers.end(), key) != activeInstallers.end()) {
             throw std::runtime_error("Recursive feature installer: " + name);
+        }
         activeInstallers.push_back(key);
     }
+
     ~InstallerScope() {
         activeInstallers.pop_back();
     }
+
     InstallerScope(const InstallerScope &) = delete;
     InstallerScope &operator=(const InstallerScope &) = delete;
 };
+
 } // namespace
 
 void EngineFeature::property(std::string name, std::any initial) {
     // reflect() is final here and safe to call from a subclass constructor.
-    if (declares(name))
+    if (declares(name)) {
         throw std::invalid_argument("Duplicate feature property '" + name + "'");
+    }
     Reflectable::property(std::move(name), std::move(initial));
 }
 
 void EngineFeature::reflect(Properties &property) const {
     // Registry keys and dependency lists are changed through their domain operations.
     property.bind<EngineFeature>("name", [](const auto &f) -> const auto & { return f.name_; });
-    property.bind<EngineFeature>("version", [](const auto &f) -> const auto & { return f.version_; },
+    property.bind<EngineFeature>(
+        "version",
+        [](const auto &f) -> const auto & { return f.version_; },
         [](auto &f, const auto &v) {
             validateVersion(v);
             f.version_ = v;
         });
     property("description", &EngineFeature::description_);
     property.bind<EngineFeature>("capabilities", [](const auto &f) -> const auto & { return f.capabilities_; });
-    property.bind<EngineFeature>("requiredCapabilities", [](const auto &f) -> const auto & { return f.requiredCapabilities_; });
+    property.bind<EngineFeature>(
+        "requiredCapabilities", [](const auto &f) -> const auto & { return f.requiredCapabilities_; });
     property.bind<EngineFeature>("conflicts", [](const auto &f) -> const auto & { return f.conflicts_; });
 }
 
 EngineFeature::EngineFeature(std::string name)
-    : name_{std::move(name)}, version_{"0.1.0"}, description_{}, capabilities_{}, requiredCapabilities_{},
-      conflicts_{}, installers_{} {
+    : name_{std::move(name)}, version_{"0.1.0"}, description_{}, capabilities_{}, requiredCapabilities_{}, conflicts_{},
+      installers_{} {
     if (name_.empty()) {
         throw std::runtime_error("EngineFeature::EngineFeature: feature name cannot be empty");
     }
 }
 
 EngineFeature::EngineFeature(const EngineFeature &other)
-    : Reflectable(other), name_(other.name_), version_(other.version_), description_(other.description_),
-      capabilities_(other.capabilities_), requiredCapabilities_(other.requiredCapabilities_),
-      conflicts_(other.conflicts_),
-      installers_(other.installers_), dependencies_(other.dependencies_),
-      identity_(other.identity()), lexical_(other.lexical_), grammar_(other.grammar_),
-      observedGrammar_(other.observedGrammar_), observedLexical_(other.observedLexical_) {
-}
+    : Reflectable{other}, name_{other.name_}, version_{other.version_}, description_{other.description_},
+      capabilities_{other.capabilities_}, requiredCapabilities_{other.requiredCapabilities_},
+      conflicts_{other.conflicts_}, installers_{other.installers_}, dependencies_{other.dependencies_},
+      identity_{other.identity()}, lexical_{other.lexical_}, grammar_{other.grammar_},
+      observedGrammar_{other.observedGrammar_}, observedLexical_{other.observedLexical_} {}
 
 EngineFeature &EngineFeature::operator=(const EngineFeature &other) {
-    if (this == &other)
+    if (this == &other) {
         return *this;
-    EngineFeature copy(other);
+    }
+    EngineFeature copy{other};
     using std::swap;
     swap(name_, copy.name_);
     swap(version_, copy.version_);
@@ -92,12 +103,13 @@ EngineFeature &EngineFeature::operator=(const EngineFeature &other) {
 }
 
 std::shared_ptr<const int> EngineFeature::identity() const {
-    const auto lexicalRevision = lexical_ ? lexical_->revision() : nullptr;
-    const bool grammarChanged = grammar_.has_value() != static_cast<bool>(observedGrammar_) ||
-                                (grammar_ && observedGrammar_ && *grammar_ != *observedGrammar_);
+    const auto lexicalRevision{lexical_ ? lexical_->revision() : nullptr};
+    const bool grammarChanged{
+        grammar_.has_value() != static_cast<bool>(observedGrammar_) ||
+        (grammar_ && observedGrammar_ && *grammar_ != *observedGrammar_)};
     if (grammarChanged || lexicalRevision != observedLexical_) {
-        auto newGrammar = grammar_ ? std::make_shared<const parser::Grammar>(*grammar_) : nullptr;
-        auto newIdentity = std::make_shared<const int>(0);
+        auto newGrammar{grammar_ ? std::make_shared<const parser::Grammar>(*grammar_) : nullptr};
+        auto newIdentity{std::make_shared<const int>(0)};
         observedGrammar_ = std::move(newGrammar);
         observedLexical_ = lexicalRevision;
         identity_ = std::move(newIdentity);
@@ -160,14 +172,13 @@ EngineFeature &EngineFeature::onInstall(Installer installer) {
         throw std::runtime_error("EngineFeature::onInstall: installer cannot be empty");
     }
 
-    return addInstaller([fn = std::move(installer)](EngineController &engine, const EngineFeature &) {
-        fn(engine);
-    });
+    return addInstaller([fn = std::move(installer)](EngineController &engine, const EngineFeature &) { fn(engine); });
 }
 
 EngineFeature &EngineFeature::addInstaller(ConfiguredInstaller installer) {
-    if (!installer)
+    if (!installer) {
         throw std::runtime_error("EngineFeature::onInstall: installer cannot be empty");
+    }
     touch();
     installers_.push_back(std::move(installer));
 
@@ -207,18 +218,18 @@ void EngineFeature::install(EngineController &engine) const {
     InstallerScope scope{engine, name_};
     // A native callback may retain an alias to this feature. Freeze its list
     // before invoking any callback so edits cannot invalidate the iteration.
-    const auto installers = installers_;
-    for (const auto &installer : installers)
+    const auto installers{installers_};
+    for (const auto &installer : installers) {
         installer(engine, *this);
+    }
 }
 
 EngineController::EngineController(EngineControllerOptions options)
     : preprocessMode_{options.preprocessMode},
-      lexer_{options.duplicatePolicy, options.lexerDefaults, options.selectionPolicy},
-      nodes_{options.duplicatePolicy}, parser_{options.duplicatePolicy}, runtime_{options.duplicatePolicy},
-      sources_{options.duplicatePolicy}, preprocessor_{options.duplicatePolicy}, diagnostics_{},
-      startDomain_{std::move(options.startDomain)}, features_{}, capabilities_{} {
-}
+      lexer_{options.duplicatePolicy, options.lexerDefaults, options.selectionPolicy}, nodes_{options.duplicatePolicy},
+      parser_{options.duplicatePolicy}, runtime_{options.duplicatePolicy}, sources_{options.duplicatePolicy},
+      preprocessor_{options.duplicatePolicy}, diagnostics_{}, startDomain_{std::move(options.startDomain)}, features_{},
+      capabilities_{} {}
 
 registry::RegisterStatus EngineController::keyword(std::string keyword) {
     return lexer_.keyword(std::move(keyword));
@@ -229,31 +240,33 @@ registry::RegisterStatus EngineController::symbol(std::string symbol) {
 }
 
 registry::RegisterStatus EngineController::ensureKeyword(std::string keyword) {
-    if (keyword.empty())
+    if (keyword.empty()) {
         throw std::runtime_error("EngineController::ensureKeyword: keyword cannot be empty");
-    if (lexer_.isKeyword(keyword))
+    }
+    if (lexer_.isKeyword(keyword)) {
         return registry::RegisterStatus::Ignored;
+    }
     return lexer_.keyword(std::move(keyword));
 }
 
 registry::RegisterStatus EngineController::ensureSymbol(std::string symbol) {
-    if (symbol.empty())
+    if (symbol.empty()) {
         throw std::runtime_error("EngineController::ensureSymbol: symbol cannot be empty");
-    const auto &symbols = lexer_.symbols();
+    }
+    const auto &symbols{lexer_.symbols()};
     if (std::find(symbols.begin(), symbols.end(), symbol) != symbols.end()) {
         return registry::RegisterStatus::Ignored;
     }
     return lexer_.symbol(std::move(symbol));
 }
 
-registry::RegisterStatus EngineController::directive(std::string name,
-                                                     source::PreprocessorController::DirectiveHandler handler,
-                                                     source::DirectiveMode mode) {
+registry::RegisterStatus EngineController::directive(
+    std::string name, source::PreprocessorController::DirectiveHandler handler, source::DirectiveMode mode) {
     return preprocessor_.directive(std::move(name), std::move(handler), mode);
 }
 
-registry::RegisterStatus EngineController::pragma(std::string name,
-                                                  source::PreprocessorController::PragmaHandler handler) {
+registry::RegisterStatus
+EngineController::pragma(std::string name, source::PreprocessorController::PragmaHandler handler) {
     return preprocessor_.pragma(std::move(name), std::move(handler));
 }
 
@@ -265,8 +278,7 @@ registry::RegisterStatus EngineController::expression(std::string kind, runtime:
     return runtime_.expression(std::move(kind), std::move(handler));
 }
 
-registry::RegisterStatus EngineController::expression(const ids::NodeKind &kind,
-                                                      runtime::ExprHandler handler) {
+registry::RegisterStatus EngineController::expression(const ids::NodeKind &kind, runtime::ExprHandler handler) {
     return runtime_.expression(kind, std::move(handler));
 }
 
@@ -274,8 +286,7 @@ registry::RegisterStatus EngineController::statement(std::string kind, runtime::
     return runtime_.statement(std::move(kind), std::move(handler));
 }
 
-registry::RegisterStatus EngineController::statement(const ids::NodeKind &kind,
-                                                     runtime::StmtHandler handler) {
+registry::RegisterStatus EngineController::statement(const ids::NodeKind &kind, runtime::StmtHandler handler) {
     return runtime_.statement(kind, std::move(handler));
 }
 
@@ -283,8 +294,7 @@ registry::RegisterStatus EngineController::declaration(std::string kind, runtime
     return runtime_.declaration(std::move(kind), std::move(handler));
 }
 
-registry::RegisterStatus EngineController::declaration(const ids::NodeKind &kind,
-                                                       runtime::DeclHandler handler) {
+registry::RegisterStatus EngineController::declaration(const ids::NodeKind &kind, runtime::DeclHandler handler) {
     return runtime_.declaration(kind, std::move(handler));
 }
 
@@ -292,8 +302,7 @@ registry::RegisterStatus EngineController::binaryOperator(std::string op, runtim
     return runtime_.binaryOperator(std::move(op), std::move(handler));
 }
 
-registry::RegisterStatus EngineController::binaryOperator(const ids::Operation &op,
-                                                          runtime::BinaryHandler handler) {
+registry::RegisterStatus EngineController::binaryOperator(const ids::Operation &op, runtime::BinaryHandler handler) {
     return runtime_.binaryOperator(op, std::move(handler));
 }
 
@@ -323,8 +332,8 @@ std::vector<token::Token> EngineController::tokenize(const std::string &source) 
     }
 }
 
-source::PreprocessedSource EngineController::preprocess(const source::Source &sourceValue,
-                                                        source::PreprocessOptions options) const {
+source::PreprocessedSource
+EngineController::preprocess(const source::Source &sourceValue, source::PreprocessOptions options) const {
     try {
         return preprocessor_.process(sourceValue, sources_, lexer_, diagnostics_, std::move(options));
     } catch (const diagnostics::DiagnosticException &error) {
@@ -336,8 +345,8 @@ source::PreprocessedSource EngineController::preprocess(const source::Source &so
     }
 }
 
-std::vector<token::Token> EngineController::tokenizeSource(const source::Source &sourceValue,
-                                                           source::PreprocessOptions options) const {
+std::vector<token::Token>
+EngineController::tokenizeSource(const source::Source &sourceValue, source::PreprocessOptions options) const {
     if (preprocessMode_ == PreprocessMode::Disabled) {
         try {
             return lexer::Lexer{lexer_}.tokenize(
@@ -360,8 +369,10 @@ std::vector<token::Token> EngineController::tokenizeSource(const source::Source 
             if (!fragmentTokens.empty()) {
                 fragmentTokens.pop_back();
             }
-            tokens.insert(tokens.end(), std::make_move_iterator(fragmentTokens.begin()),
-                          std::make_move_iterator(fragmentTokens.end()));
+            tokens.insert(
+                tokens.end(),
+                std::make_move_iterator(fragmentTokens.begin()),
+                std::make_move_iterator(fragmentTokens.end()));
         }
     } catch (const diagnostics::DiagnosticException &error) {
         diagnostics_.report(error.diagnostic());
@@ -372,19 +383,16 @@ std::vector<token::Token> EngineController::tokenizeSource(const source::Source 
     }
 
     const diagnostics::SourceLocation &endLocation{processed.terminalLocation};
-    tokens.push_back(
-        {token::Kind::End, "", "", {endLocation, endLocation}, endLocation.line, endLocation.column});
+    tokens.push_back({token::Kind::End, "", "", {endLocation, endLocation}, endLocation.line, endLocation.column});
     return tokens;
 }
 
-ast::NodePtr EngineController::parseSource(const source::Source &sourceValue,
-                                           source::PreprocessOptions options) const {
+ast::NodePtr EngineController::parseSource(const source::Source &sourceValue, source::PreprocessOptions options) const {
     requireStartDomain("EngineController::parseSource");
     return parseTokens(tokenizeSource(sourceValue, std::move(options)), startDomain_);
 }
 
-ast::NodePtr EngineController::parseSource(const std::string &specifier,
-                                           source::PreprocessOptions options) const {
+ast::NodePtr EngineController::parseSource(const std::string &specifier, source::PreprocessOptions options) const {
     source::Source resolved{};
     try {
         resolved = sources_.resolve({specifier, {}});
@@ -414,8 +422,9 @@ ast::NodePtr EngineController::parseTokens(std::vector<token::Token> tokens) con
 ast::NodePtr EngineController::parseTokens(std::vector<token::Token> tokens, std::string startDomain) const {
     return parser::semanticAs<ast::NodePtr>(parseTokensValue(std::move(tokens), std::move(startDomain)));
 }
-parser::SemanticValue EngineController::parseTokensValue(std::vector<token::Token> tokens,
-                                                         std::string startDomain) const {
+
+parser::SemanticValue
+EngineController::parseTokensValue(std::vector<token::Token> tokens, std::string startDomain) const {
     if (startDomain.empty()) {
         const std::string message{"EngineController::parseTokens: start domain cannot be empty"};
         diagnostics_.error(message);
@@ -471,66 +480,80 @@ EngineFeature &EngineFeature::include(const EngineFeature &dependency) {
     touch();
     return *this;
 }
+
 EngineFeature EngineFeature::derived(std::string name) const {
-    if (name.empty() || name == name_ ||
-        std::find(conflicts_.begin(), conflicts_.end(), name) != conflicts_.end())
+    if (name.empty() || name == name_ || std::find(conflicts_.begin(), conflicts_.end(), name) != conflicts_.end()) {
         throw std::runtime_error("Invalid derived feature name: " + name);
-    auto child = *this;
+    }
+    auto child{*this};
     // A derived feature is a variant, not a second installation of its ancestor.
     child.conflicts_.push_back(name_);
     child.name_ = std::move(name);
     child.touch();
     return child;
 }
+
 lexer::LexerRegistry &EngineFeature::lexicalContributions() {
-    if (!lexical_)
-        lexical_.emplace(registry::DuplicatePolicy::Error, lexer::LexerDefaults::Empty,
-                         lexer::SelectionPolicy::LongestMatch);
+    if (!lexical_) {
+        lexical_.emplace(
+            registry::DuplicatePolicy::Error, lexer::LexerDefaults::Empty, lexer::SelectionPolicy::LongestMatch);
+    }
     return *lexical_;
 }
+
 parser::Grammar &EngineFeature::grammarContributions() {
-    if (!grammar_)
+    if (!grammar_) {
         grammar_.emplace();
+    }
     return *grammar_;
 }
+
 bool EngineFeature::sameDefinition(const EngineFeature &other) const {
     return name_ == other.name_ && identity() == other.identity();
 }
 
 void EngineController::validateSyntax() const {
     lexer_.validate();
-    if (const auto *grammar = parser_.installedGrammar()) {
-        if (!parser_.hasEntry(startDomain_))
+    if (const auto *grammar{parser_.installedGrammar()}) {
+        if (!parser_.hasEntry(startDomain_)) {
             throw std::runtime_error("Unknown or empty engine start domain: " + startDomain_);
-        if (grammar->domains.contains(startDomain_) && grammar->start != startDomain_)
+        }
+        if (grammar->domains.contains(startDomain_) && grammar->start != startDomain_) {
             throw std::runtime_error("Engine and declarative grammar have different start domains");
+        }
         for (const auto &terminal : grammar->terminals) {
-            if (!lexer_.hasCategory(terminal))
+            if (!lexer_.hasCategory(terminal)) {
                 throw std::runtime_error("Unknown lexical category: " + terminal);
+            }
         }
     }
-    for (const auto &warning : lexer_.validationWarnings())
+    for (const auto &warning : lexer_.validationWarnings()) {
         diagnostics_.warning(warning);
+    }
 }
+
 parser::SemanticValue EngineController::parseValue(const std::string &text) const {
     requireStartDomain("parseValue");
     return parseValue(text, startDomain_);
 }
+
 parser::SemanticValue EngineController::parseValue(const std::string &text, std::string domain) const {
     return parseTokensValue(tokenize(text), std::move(domain));
 }
+
 parser::SemanticValue EngineController::parseTokensValue(std::vector<token::Token> tokens) const {
     requireStartDomain("parseTokensValue");
     return parseTokensValue(std::move(tokens), startDomain_);
 }
-parser::SemanticValue EngineController::parseSourceValue(const source::Source &s,
-                                                         source::PreprocessOptions o) const {
+
+parser::SemanticValue EngineController::parseSourceValue(const source::Source &s, source::PreprocessOptions o) const {
     requireStartDomain("parseSourceValue");
     return parseTokensValue(tokenizeSource(s, std::move(o)), startDomain_);
 }
-parser::SemanticValue EngineController::parseSourceValue(const std::string &specifier,
-                                                         source::PreprocessOptions o) const {
-    source::Source s;
+
+parser::SemanticValue
+EngineController::parseSourceValue(const std::string &specifier, source::PreprocessOptions o) const {
+    source::Source s{};
     try {
         s = sources_.resolve({specifier, {}});
     } catch (const std::runtime_error &e) {
@@ -539,98 +562,118 @@ parser::SemanticValue EngineController::parseSourceValue(const std::string &spec
     }
     return parseSourceValue(s, std::move(o));
 }
+
 void EngineController::installFeatures(const std::vector<EngineFeature> &roots) {
     ensureSyntaxIdle();
-    auto before = snapshot();
+    auto before{snapshot()};
     try {
         // Install owned definitions, not references into the caller's vector.
         // Callbacks can edit that vector or its features without invalidating
         // the transaction's graph or changing the installed revision.
-        const auto definitions = roots;
-        std::unordered_map<std::string, const EngineFeature *> graph;
-        std::vector<const EngineFeature *> order;
-        std::unordered_set<std::string> collecting;
-        std::function<void(const EngineFeature &)> collect = [&](const EngineFeature &f) {
-            if (collecting.contains(f.name()))
+        const auto definitions{roots};
+        std::unordered_map<std::string, const EngineFeature *> graph{};
+        std::vector<const EngineFeature *> order{};
+        std::unordered_set<std::string> collecting{};
+        std::function<void(const EngineFeature &)> collect{[&](const EngineFeature &f) {
+            if (collecting.contains(f.name())) {
                 throw std::runtime_error("Feature dependency cycle: " + f.name());
-            auto [it, inserted] = graph.emplace(f.name(), &f);
+            }
+            auto [it, inserted]{graph.emplace(f.name(), &f)};
             if (!inserted) {
-                if (!it->second->sameDefinition(f))
+                if (!it->second->sameDefinition(f)) {
                     throw std::runtime_error("Conflicting feature identity: " + f.name());
+                }
                 return;
             }
             order.push_back(&f);
             collecting.insert(f.name());
-            for (auto &dep : f.dependencies())
+            for (auto &dep : f.dependencies()) {
                 collect(*dep);
+            }
             collecting.erase(f.name());
-        };
-        for (const auto &f : definitions)
+        }};
+        for (const auto &f : definitions) {
             collect(f);
-        std::unordered_set<std::string> active, done;
-        parser::Grammar grammar;
-        bool hasGrammar = false;
-        std::function<void(const EngineFeature &)> visit = [&](const EngineFeature &f) {
-            if (done.contains(f.name()))
+        }
+        std::unordered_set<std::string> active{}, done{};
+        parser::Grammar grammar{};
+        bool hasGrammar{};
+        std::function<void(const EngineFeature &)> visit{[&](const EngineFeature &f) {
+            if (done.contains(f.name())) {
                 return;
-            const auto installed =
-                std::find_if(features_.begin(), features_.end(),
-                             [&](const InstalledFeature &entry) { return entry.name == f.name(); });
+            }
+            const auto installed{std::find_if(features_.begin(), features_.end(), [&](const InstalledFeature &entry) {
+                return entry.name == f.name();
+            })};
             if (installed != features_.end()) {
-                if (!installed->definition || !installed->definition->sameDefinition(f))
+                if (!installed->definition || !installed->definition->sameDefinition(f)) {
                     throw std::runtime_error("Conflicting installed feature definition: " + f.name());
+                }
                 done.insert(f.name());
                 return;
             }
-            if (!active.insert(f.name()).second)
+            if (!active.insert(f.name()).second) {
                 throw std::runtime_error("Feature cycle: " + f.name());
-            for (auto &dep : f.dependencies())
+            }
+            for (auto &dep : f.dependencies()) {
                 visit(*graph.at(dep->name()));
-            for (auto &cap : f.requiredCapabilities())
+            }
+            for (auto &cap : f.requiredCapabilities()) {
                 if (!before.hasCapability(cap)) {
-                    const EngineFeature *provider = nullptr;
-                    for (auto *candidate : order)
+                    const EngineFeature *provider{};
+                    for (auto *candidate : order) {
                         if (candidate != &f &&
-                            std::find(candidate->capabilities().begin(), candidate->capabilities().end(),
-                                      cap) != candidate->capabilities().end()) {
-                            if (provider)
+                            std::find(candidate->capabilities().begin(), candidate->capabilities().end(), cap) !=
+                                candidate->capabilities().end()) {
+                            if (provider) {
                                 throw std::runtime_error("Ambiguous capability: " + cap);
+                            }
                             provider = candidate;
                         }
-                    if (!provider)
+                    }
+                    if (!provider) {
                         throw std::runtime_error("Missing capability: " + cap);
+                    }
                     visit(*provider);
                 }
+            }
             validateFeatureInstall(f);
             InstallerScope scope{*this, f.name()};
-            if (f.lexical_)
+            if (f.lexical_) {
                 lexer_.install(*f.lexical_, false);
+            }
             if (f.grammar_) {
                 grammar.merge(*f.grammar_);
                 hasGrammar = true;
             }
-            const auto installers = f.installers_;
-            for (const auto &installer : installers)
+            const auto installers{f.installers_};
+            for (const auto &installer : installers) {
                 installer(*this, f);
+            }
             rememberFeature(f);
             active.erase(f.name());
             done.insert(f.name());
-        };
-        for (auto *f : order)
+        }};
+        for (auto *f : order) {
             visit(*f);
+        }
         if (hasGrammar) {
-            if (grammar.start.empty() && !parser_.installedGrammar())
+            if (grammar.start.empty() && !parser_.installedGrammar()) {
                 grammar.start = startDomain_;
-            if (startDomain_.empty() && !grammar.start.empty())
+            }
+            if (startDomain_.empty() && !grammar.start.empty()) {
                 startDomain_ = grammar.start;
-            for (auto &terminal : grammar.terminals)
-                if (!lexer_.hasCategory(terminal))
+            }
+            for (auto &terminal : grammar.terminals) {
+                if (!lexer_.hasCategory(terminal)) {
                     throw std::runtime_error("Unknown lexical category: " + terminal);
+                }
+            }
             grammar.install(parser_);
         }
-        if (const auto *installedGrammar = parser_.installedGrammar();
-            installedGrammar && startDomain_.empty())
+        if (const auto *installedGrammar{parser_.installedGrammar()}; installedGrammar && startDomain_.empty()) {
             startDomain_ = installedGrammar->start;
+        }
         validateSyntax();
     } catch (const diagnostics::DiagnosticException &e) {
         restore(before);
@@ -652,7 +695,7 @@ void EngineController::install(const EngineFeature &source) {
     const EngineFeature feature{source};
     if (feature.lexical_ || feature.grammar_ || !feature.dependencies_.empty()) {
         if (hasFeature(feature.name())) {
-            const auto message = "Duplicate feature: " + feature.name();
+            const auto message{"Duplicate feature: " + feature.name()};
             diagnostics_.error(message);
             throw std::runtime_error(message);
         }
@@ -665,9 +708,10 @@ void EngineController::install(const EngineFeature &source) {
         feature.install(*this);
         // A callback-only feature can still install a declarative grammar.
         // Apply the same cross-registry checks as structured installation.
-        if (const auto *grammar = parser_.installedGrammar()) {
-            if (startDomain_.empty())
+        if (const auto *grammar{parser_.installedGrammar()}) {
+            if (startDomain_.empty()) {
                 startDomain_ = grammar->start;
+            }
             validateSyntax();
         }
         rememberFeature(feature);
@@ -691,14 +735,16 @@ EngineController EngineController::snapshot() const {
 }
 
 void EngineController::ensureSyntaxIdle() const {
-    if (lexer_.isScanning() || parser_.isParsing())
+    if (lexer_.isScanning() || parser_.isParsing()) {
         throw std::runtime_error("Cannot replace or install engine configuration during syntax analysis");
+    }
 }
 
 EngineController &EngineController::operator=(const EngineController &other) {
     ensureSyntaxIdle();
-    if (this == &other)
+    if (this == &other) {
         return *this;
+    }
     preprocessMode_ = other.preprocessMode_;
     lexer_ = other.lexer_;
     nodes_ = other.nodes_;
@@ -718,15 +764,16 @@ void EngineController::restore(const EngineController &snapshot) {
 }
 
 bool EngineController::hasFeature(const std::string &name) const {
-    return std::any_of(features_.begin(), features_.end(),
-                       [&](const InstalledFeature &feature) { return feature.name == name; });
+    return std::any_of(
+        features_.begin(), features_.end(), [&](const InstalledFeature &feature) { return feature.name == name; });
 }
 
 std::shared_ptr<const EngineFeature> EngineController::feature(std::string_view name) const {
-    const auto found = std::find_if(features_.begin(), features_.end(),
-                                    [name](const auto &f) { return f.name == name; });
-    if (found == features_.end())
+    const auto found{
+        std::find_if(features_.begin(), features_.end(), [name](const auto &f) { return f.name == name; })};
+    if (found == features_.end()) {
         throw std::out_of_range("Unknown installed feature '" + std::string(name) + "'");
+    }
     return found->definition;
 }
 
@@ -748,11 +795,12 @@ void EngineController::setStartDomain(std::string startDomain) {
     }
 
     ensureSyntaxIdle();
-    const auto *installed = parser_.installedGrammar();
-    if (installed && !parser_.hasEntry(startDomain))
+    const auto *installed{parser_.installedGrammar()};
+    if (installed && !parser_.hasEntry(startDomain)) {
         throw std::runtime_error("Unknown or empty engine start domain: " + startDomain);
+    }
     if (installed && installed->domains.contains(startDomain) && installed->start != startDomain) {
-        auto updated = *installed;
+        auto updated{*installed};
         updated.start = startDomain;
         updated.replaceIn(parser_);
     }
@@ -821,14 +869,15 @@ const source::PreprocessorController &EngineController::preprocessor() const {
 
 void EngineController::validateFeatureInstall(const EngineFeature &feature) const {
     if (hasFeature(feature.name())) {
-        throw std::runtime_error("EngineController::validateFeatureInstall: duplicate feature '" +
-                                 feature.name() + "'");
+        throw std::runtime_error(
+            "EngineController::validateFeatureInstall: duplicate feature '" + feature.name() + "'");
     }
 
     for (const std::string &conflict : feature.conflicts()) {
         if (hasFeature(conflict)) {
-            throw std::runtime_error("EngineController::validateFeatureInstall: feature '" + feature.name() +
-                                     "' conflicts with installed feature '" + conflict + "'");
+            throw std::runtime_error(
+                "EngineController::validateFeatureInstall: feature '" + feature.name() +
+                "' conflicts with installed feature '" + conflict + "'");
         }
     }
 
@@ -836,22 +885,28 @@ void EngineController::validateFeatureInstall(const EngineFeature &feature) cons
         const auto iter{std::find(installed.conflicts.begin(), installed.conflicts.end(), feature.name())};
 
         if (iter != installed.conflicts.end()) {
-            throw std::runtime_error("EngineController::validateFeatureInstall: installed feature '" +
-                                     installed.name + "' conflicts with feature '" + feature.name() + "'");
+            throw std::runtime_error(
+                "EngineController::validateFeatureInstall: installed feature '" + installed.name +
+                "' conflicts with feature '" + feature.name() + "'");
         }
     }
 
     for (const std::string &requiredCapability : feature.requiredCapabilities()) {
         if (!hasCapability(requiredCapability)) {
-            throw std::runtime_error("EngineController::validateFeatureInstall: feature '" + feature.name() +
-                                     "' requires missing capability '" + requiredCapability + "'");
+            throw std::runtime_error(
+                "EngineController::validateFeatureInstall: feature '" + feature.name() +
+                "' requires missing capability '" + requiredCapability + "'");
         }
     }
 }
 
 void EngineController::rememberFeature(const EngineFeature &feature) {
-    features_.push_back({feature.name(), feature.version(), feature.capabilities(), feature.conflicts(),
-                         std::make_shared<const EngineFeature>(feature)});
+    features_.push_back(
+        {feature.name(),
+         feature.version(),
+         feature.capabilities(),
+         feature.conflicts(),
+         std::make_shared<const EngineFeature>(feature)});
 
     for (const std::string &capability : feature.capabilities()) {
         registerCapability(capability);

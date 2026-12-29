@@ -65,7 +65,7 @@ TEST(ExpressionStatementsFeature, MissingSemicolonIsRejected) {
     essentials.installProgram();
     essentials.installExpressionStatements();
 
-    CHECK(throwsRuntimeError([&]() {(void)engine.parse("42");}));
+    CHECK(throwsRuntimeError([&]() { (void)engine.parse("42"); }));
 }
 
 TEST(ExpressionStatementsFeature, CustomSyntaxExecutes) {

@@ -20,3 +20,12 @@ TEST(IndexFeature, NegativeIndexRejected) {
 TEST(IndexFeature, ScalarNotArray) {
     programs::rejects(R"(int value=5;value[0];)", "Expected array");
 }
+
+TEST(IndexFeature, RejectsOnePastLastByte) {
+    programs::rejects(R"("ABC"[3];)", "Index 3 out of bounds for length 3");
+}
+
+TEST(IndexFeature, ChecksWideIndicesBeforeNarrowingToHostSize) {
+    programs::rejects(
+        R"(language.types.int.size=8;int a[2];a[4294967296];)", "Index 4294967296 out of bounds for length 2");
+}

@@ -20,8 +20,9 @@ namespace {
  * @param message Value supplied for `message`.
  */
 void requireTypeId(const TypeId &id, const char *message) {
-    if (!id.valid())
+    if (!id.valid()) {
         throw std::runtime_error(message);
+    }
 }
 
 /**
@@ -42,11 +43,12 @@ bool sameOperands(const OperationSignature &left, const OperationSignature &righ
  * @return Value produced by the operation.
  */
 std::string formatTypeList(std::span<const TypeId> types) {
-    std::ostringstream out;
+    std::ostringstream out{};
     out << '(';
     for (size_t index{}; index < types.size(); ++index) {
-        if (index != 0)
+        if (index != 0) {
             out << ", ";
+        }
         out << types[index].name;
     }
     out << ')';
@@ -90,8 +92,9 @@ TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::alignmentBit
  */
 TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::alignmentBytes(size_t alignmentBytes) {
     constexpr size_t bitsPerByte{8U};
-    if (alignmentBytes > std::numeric_limits<size_t>::max() / bitsPerByte)
+    if (alignmentBytes > std::numeric_limits<size_t>::max() / bitsPerByte) {
         throw std::runtime_error("TypeController::PrimitiveBuilder::alignmentBytes: alignment overflow");
+    }
     return alignmentBits(alignmentBytes * bitsPerByte);
 }
 
@@ -141,10 +144,12 @@ TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::signless() {
  * @param rank Value supplied for `rank`.
  * @return Value produced by the operation.
  */
-TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::conversionTo(TypeId target, ConversionKind kind, size_t rank) {
+TypeController::PrimitiveBuilder &
+TypeController::PrimitiveBuilder::conversionTo(TypeId target, ConversionKind kind, size_t rank) {
     requireTypeId(target, "TypeController::PrimitiveBuilder::conversionTo: target type cannot be empty");
     if (kind == ConversionKind::Implicit && rank == 0) {
-        throw std::runtime_error("TypeController::PrimitiveBuilder::conversionTo: implicit conversion rank must be greater than zero");
+        throw std::runtime_error(
+            "TypeController::PrimitiveBuilder::conversionTo: implicit conversion rank must be greater than zero");
     }
 
     const TypeId key{target};
@@ -158,8 +163,9 @@ TypeController::PrimitiveBuilder &TypeController::PrimitiveBuilder::conversionTo
  * @return Value produced by the operation.
  */
 registry::RegisterStatus TypeController::PrimitiveBuilder::commit() {
-    if (controller_ == nullptr)
+    if (controller_ == nullptr) {
         throw std::runtime_error("TypeController::PrimitiveBuilder::commit: builder has no controller");
+    }
     return controller_->commitPrimitive(std::move(type_), std::move(pendingConversions_));
 }
 
@@ -173,8 +179,9 @@ TypeController::TypeController(TypeControllerOptions options) : options_{options
  * @param owner Value supplied for `owner`.
  */
 void TypeController::ensureMutable(const char *owner) const {
-    if (finalized_)
+    if (finalized_) {
         throw std::runtime_error(std::string{owner} + ": type configuration is finalized");
+    }
 }
 
 /**
@@ -195,8 +202,9 @@ bool TypeController::hasConcreteType(const TypeId &id) const noexcept {
 void TypeController::declareType(TypeId id) {
     ensureMutable("TypeController::declareType");
     requireTypeId(id, "TypeController::declareType: type id cannot be empty");
-    if (!hasConcreteType(id) && !hasAlias(id))
+    if (!hasConcreteType(id) && !hasAlias(id)) {
         declarations_.insert(std::move(id));
+    }
 }
 
 /**
@@ -206,8 +214,9 @@ void TypeController::declareType(TypeId id) {
  * @return Value produced by the operation.
  */
 bool TypeController::isDeclared(const TypeId &id) const {
-    if (!id.valid())
+    if (!id.valid()) {
         return false;
+    }
     const TypeId resolved{canonical(id)};
     return hasConcreteType(resolved) || declarations_.find(resolved) != declarations_.end();
 }
@@ -220,17 +229,22 @@ bool TypeController::isDeclared(const TypeId &id) const {
  */
 registry::RegisterStatus TypeController::registerType(std::unique_ptr<TypeDefinition> type) {
     ensureMutable("TypeController::registerType");
-    if (!type)
+    if (!type) {
         throw std::runtime_error("TypeController::registerType: type cannot be null");
+    }
     validateTypeDefinition(*type);
-    if (const auto *primitive = dynamic_cast<const PrimitiveType *>(type.get()))
+    if (const auto *primitive{dynamic_cast<const PrimitiveType *>(type.get())}) {
         validatePrimitive(*primitive);
-    if (auto *structure = dynamic_cast<aggregate::StructType *>(type.get()))
+    }
+    if (auto *structure{dynamic_cast<aggregate::StructType *>(type.get())}) {
         structure->validateFields(*this);
+    }
 
     const TypeId id{type->id};
-    if (hasAlias(id))
-        throw std::runtime_error("TypeController::registerType: name '" + id.name + "' is already registered as a type alias");
+    if (hasAlias(id)) {
+        throw std::runtime_error(
+            "TypeController::registerType: name '" + id.name + "' is already registered as a type alias");
+    }
 
     auto found{types_.find(id)};
     type->freeze();
@@ -244,14 +258,14 @@ registry::RegisterStatus TypeController::registerType(std::unique_ptr<TypeDefini
     }
 
     switch (options_.duplicatePolicy) {
-        case registry::DuplicatePolicy::Error:
-            throw std::runtime_error("TypeController::registerType: duplicate type '" + id.name + "'");
-        case registry::DuplicatePolicy::Ignore:
-            return registry::RegisterStatus::Ignored;
-        case registry::DuplicatePolicy::Replace:
-            found->second = std::move(stored);
-            declarations_.erase(id);
-            return registry::RegisterStatus::Replaced;
+    case registry::DuplicatePolicy::Error:
+        throw std::runtime_error("TypeController::registerType: duplicate type '" + id.name + "'");
+    case registry::DuplicatePolicy::Ignore:
+        return registry::RegisterStatus::Ignored;
+    case registry::DuplicatePolicy::Replace:
+        found->second = std::move(stored);
+        declarations_.erase(id);
+        return registry::RegisterStatus::Replaced;
     }
 
     throw std::runtime_error("TypeController::registerType: unknown duplicate policy");
@@ -274,8 +288,9 @@ bool TypeController::hasType(const TypeId &id) const {
  * @return Value produced by the operation.
  */
 const TypeDefinition *TypeController::findType(const TypeId &id) const {
-    if (!id.valid())
+    if (!id.valid()) {
         return nullptr;
+    }
     const TypeId resolved{canonical(id)};
     const auto it{types_.find(resolved)};
     return it == types_.end() ? nullptr : it->second.get();
@@ -289,8 +304,9 @@ const TypeDefinition *TypeController::findType(const TypeId &id) const {
  */
 const TypeDefinition &TypeController::requireType(const TypeId &id) const {
     const TypeDefinition *type{findType(id)};
-    if (!type)
+    if (!type) {
         throw std::runtime_error("TypeController::requireType: unknown type '" + id.name + "'");
+    }
     return *type;
 }
 
@@ -326,8 +342,9 @@ bool TypeController::hasAlias(const TypeId &id) const noexcept {
  */
 std::optional<TypeId> TypeController::aliasTarget(const TypeId &id) const {
     const auto found{aliases_.find(id)};
-    if (found == aliases_.end())
+    if (found == aliases_.end()) {
         return std::nullopt;
+    }
     return found->second;
 }
 
@@ -339,7 +356,7 @@ std::optional<TypeId> TypeController::aliasTarget(const TypeId &id) const {
  * @return Value produced by the operation.
  */
 bool TypeController::wouldCreateAliasCycle(const TypeId &alias, const TypeId &target) const {
-    TypeId current = target;
+    TypeId current{target};
     std::unordered_set<TypeId, TypeIdHash> visited{};
     visited.insert(alias);
 
@@ -347,7 +364,7 @@ bool TypeController::wouldCreateAliasCycle(const TypeId &alias, const TypeId &ta
         if (!visited.insert(current).second) {
             return true;
         }
-        const auto found = aliases_.find(current);
+        const auto found{aliases_.find(current)};
         if (found == aliases_.end()) {
             return false;
         }
@@ -368,22 +385,17 @@ registry::RegisterStatus TypeController::registerAlias(TypeId alias, TypeId targ
     requireTypeId(target, "TypeController::registerAlias: target cannot be empty");
 
     if (hasConcreteType(alias)) {
-        throw std::runtime_error(
-            "TypeController::registerAlias: name '" + alias.name + "' is already a concrete type"
-        );
+        throw std::runtime_error("TypeController::registerAlias: name '" + alias.name + "' is already a concrete type");
     }
     if (!isDeclared(target)) {
         throw std::runtime_error(
-            "TypeController::registerAlias: target type '" + target.name + "' is neither registered nor declared"
-        );
+            "TypeController::registerAlias: target type '" + target.name + "' is neither registered nor declared");
     }
     if (wouldCreateAliasCycle(alias, target)) {
-        throw std::runtime_error(
-            "TypeController::registerAlias: alias '" + alias.name + "' would create a cycle"
-        );
+        throw std::runtime_error("TypeController::registerAlias: alias '" + alias.name + "' would create a cycle");
     }
 
-    const auto found = aliases_.find(alias);
+    const auto found{aliases_.find(alias)};
     if (found == aliases_.end()) {
         aliases_.emplace(alias, std::move(target));
         declarations_.erase(alias);
@@ -391,14 +403,14 @@ registry::RegisterStatus TypeController::registerAlias(TypeId alias, TypeId targ
     }
 
     switch (options_.duplicatePolicy) {
-        case registry::DuplicatePolicy::Error:
-            throw std::runtime_error("TypeController::registerAlias: duplicate alias '" + alias.name + "'");
-        case registry::DuplicatePolicy::Ignore:
-            return registry::RegisterStatus::Ignored;
-        case registry::DuplicatePolicy::Replace:
-            found->second = std::move(target);
-            declarations_.erase(alias);
-            return registry::RegisterStatus::Replaced;
+    case registry::DuplicatePolicy::Error:
+        throw std::runtime_error("TypeController::registerAlias: duplicate alias '" + alias.name + "'");
+    case registry::DuplicatePolicy::Ignore:
+        return registry::RegisterStatus::Ignored;
+    case registry::DuplicatePolicy::Replace:
+        found->second = std::move(target);
+        declarations_.erase(alias);
+        return registry::RegisterStatus::Replaced;
     }
     throw std::runtime_error("TypeController::registerAlias: unknown duplicate policy");
 }
@@ -414,8 +426,9 @@ TypeId TypeController::canonical(TypeId id) const {
     std::unordered_set<TypeId, TypeIdHash> visited{};
 
     while (true) {
-        if (!visited.insert(id).second)
+        if (!visited.insert(id).second) {
             throw std::runtime_error("TypeController::canonical: cyclic alias involving '" + id.name + "'");
+        }
         const auto found{aliases_.find(id)};
         if (found == aliases_.end()) {
             return id;
@@ -432,8 +445,9 @@ TypeId TypeController::canonical(TypeId id) const {
  * @return Value produced by the operation.
  */
 bool TypeController::equivalent(const TypeId &left, const TypeId &right) const {
-    if (!isDeclared(left) || !isDeclared(right))
+    if (!isDeclared(left) || !isDeclared(right)) {
         return false;
+    }
     return canonical(left) == canonical(right);
 }
 
@@ -461,7 +475,8 @@ registry::RegisterStatus TypeController::registerPrimitive(PrimitiveType type) {
  * @param conversions Value supplied for `conversions`.
  * @return Value produced by the operation.
  */
-registry::RegisterStatus TypeController::commitPrimitive(PrimitiveType type, std::unordered_map<TypeId, TypeConversion, TypeIdHash> conversions) {
+registry::RegisterStatus TypeController::commitPrimitive(
+    PrimitiveType type, std::unordered_map<TypeId, TypeConversion, TypeIdHash> conversions) {
     ensureMutable("TypeController::PrimitiveBuilder::commit");
     validatePrimitive(type);
 
@@ -470,30 +485,41 @@ registry::RegisterStatus TypeController::commitPrimitive(PrimitiveType type, std
         if (!(target == conversion.target)) {
             throw std::runtime_error("TypeController::PrimitiveBuilder: conversion key does not match target");
         }
-        
-        TypeId canonicalTarget = canonical(target);
-        if (!(canonicalTarget == type.id) && !isDeclared(canonicalTarget))
-            throw std::runtime_error("TypeController::PrimitiveBuilder: conversion target '" + target.name + "' is neither registered nor declared");
-        
+
+        TypeId canonicalTarget{canonical(target)};
+        if (!(canonicalTarget == type.id) && !isDeclared(canonicalTarget)) {
+            throw std::runtime_error(
+                "TypeController::PrimitiveBuilder: conversion target '" + target.name +
+                "' is neither registered nor declared");
+        }
+
         conversion.target = canonicalTarget;
-        if (conversion.kind == ConversionKind::Implicit && conversion.rank == 0)
-            throw std::runtime_error("TypeController::PrimitiveBuilder: implicit conversion rank must be greater than zero");
+        if (conversion.kind == ConversionKind::Implicit && conversion.rank == 0) {
+            throw std::runtime_error(
+                "TypeController::PrimitiveBuilder: implicit conversion rank must be greater than zero");
+        }
 
         const auto existingPending{normalized.find(canonicalTarget)};
         if (existingPending != normalized.end()) {
             switch (options_.duplicatePolicy) {
-                case registry::DuplicatePolicy::Error:
-                    throw std::runtime_error("TypeController::PrimitiveBuilder: multiple conversions resolve to target '" + canonicalTarget.name + "'");
-                case registry::DuplicatePolicy::Ignore:
-                    continue;
-                case registry::DuplicatePolicy::Replace:
-                    existingPending->second = std::move(conversion);
-                    continue;
+            case registry::DuplicatePolicy::Error:
+                throw std::runtime_error(
+                    "TypeController::PrimitiveBuilder: multiple conversions resolve to target '" +
+                    canonicalTarget.name + "'");
+            case registry::DuplicatePolicy::Ignore:
+                continue;
+            case registry::DuplicatePolicy::Replace:
+                existingPending->second = std::move(conversion);
+                continue;
             }
         }
 
-        if (findConversion(type.id, canonicalTarget) != nullptr && options_.duplicatePolicy == registry::DuplicatePolicy::Error)
-            throw std::runtime_error("TypeController::PrimitiveBuilder: duplicate conversion from '" + type.id.name + "' to '" + canonicalTarget.name + "'");
+        if (findConversion(type.id, canonicalTarget) != nullptr &&
+            options_.duplicatePolicy == registry::DuplicatePolicy::Error) {
+            throw std::runtime_error(
+                "TypeController::PrimitiveBuilder: duplicate conversion from '" + type.id.name + "' to '" +
+                canonicalTarget.name + "'");
+        }
         normalized.emplace(canonicalTarget, std::move(conversion));
     }
 
@@ -506,8 +532,9 @@ registry::RegisterStatus TypeController::commitPrimitive(PrimitiveType type, std
     // Conversions are independent type relations. Replacing a type does not
     // silently delete unrelated conversions; only supplied targets are updated.
     for (auto &[target, conversion] : normalized) {
-        if (options_.duplicatePolicy == registry::DuplicatePolicy::Ignore && findConversion(id, target) != nullptr)
+        if (options_.duplicatePolicy == registry::DuplicatePolicy::Ignore && findConversion(id, target) != nullptr) {
             continue;
+        }
         conversion.extensions.freeze();
         conversions_[id].insert_or_assign(target, std::move(conversion));
     }
@@ -542,8 +569,9 @@ const PrimitiveType *TypeController::findPrimitive(const TypeId &id) const {
  */
 const PrimitiveType &TypeController::requirePrimitive(const TypeId &id) const {
     const PrimitiveType *type{findPrimitive(id)};
-    if (!type)
+    if (!type) {
         throw std::runtime_error("TypeController::requirePrimitive: unknown primitive type '" + id.name + "'");
+    }
     return *type;
 }
 
@@ -553,11 +581,13 @@ const PrimitiveType &TypeController::requirePrimitive(const TypeId &id) const {
  * @return Value produced by the operation.
  */
 std::vector<TypeId> TypeController::primitiveIds() const {
-    std::vector<TypeId> result;
+    std::vector<TypeId> result{};
     result.reserve(types_.size());
-    for (const TypeId &id : typeIds_)
-        if (hasPrimitive(id))
+    for (const TypeId &id : typeIds_) {
+        if (hasPrimitive(id)) {
             result.push_back(id);
+        }
+    }
     return result;
 }
 
@@ -578,7 +608,8 @@ size_t TypeController::primitiveCount() const noexcept {
 
 // Type relations
 
-registry::RegisterStatus TypeController::registerConversion(TypeId source, TypeId target, ConversionKind kind, size_t rank, ExtensionSet extensions) {
+registry::RegisterStatus TypeController::registerConversion(
+    TypeId source, TypeId target, ConversionKind kind, size_t rank, ExtensionSet extensions) {
     ensureMutable("TypeController::registerConversion");
     requireTypeId(source, "TypeController::registerConversion: source type cannot be empty");
     requireTypeId(target, "TypeController::registerConversion: target type cannot be empty");
@@ -597,13 +628,15 @@ registry::RegisterStatus TypeController::registerConversion(TypeId source, TypeI
     }
 
     switch (options_.duplicatePolicy) {
-        case registry::DuplicatePolicy::Error:
-            throw std::runtime_error("TypeController::registerConversion: duplicate conversion from '" + source.name + "' to '" + target.name + "'");
-        case registry::DuplicatePolicy::Ignore:
-            return registry::RegisterStatus::Ignored;
-        case registry::DuplicatePolicy::Replace:
-            found->second = std::move(conversion);
-            return registry::RegisterStatus::Replaced;
+    case registry::DuplicatePolicy::Error:
+        throw std::runtime_error(
+            "TypeController::registerConversion: duplicate conversion from '" + source.name + "' to '" + target.name +
+            "'");
+    case registry::DuplicatePolicy::Ignore:
+        return registry::RegisterStatus::Ignored;
+    case registry::DuplicatePolicy::Replace:
+        found->second = std::move(conversion);
+        return registry::RegisterStatus::Replaced;
     }
     throw std::runtime_error("TypeController::registerConversion: unknown duplicate policy");
 }
@@ -616,8 +649,9 @@ registry::RegisterStatus TypeController::registerConversion(TypeId source, TypeI
  * @return Value produced by the operation.
  */
 const TypeConversion *TypeController::findConversion(const TypeId &source, const TypeId &target) const {
-    if (!source.valid() || !target.valid())
+    if (!source.valid() || !target.valid()) {
         return nullptr;
+    }
     const TypeId canonicalSource{canonical(source)};
     const TypeId canonicalTarget{canonical(target)};
     const auto sourceIt{conversions_.find(canonicalSource)};
@@ -636,8 +670,12 @@ const TypeConversion *TypeController::findConversion(const TypeId &source, const
  * @return Value produced by the operation.
  */
 bool TypeController::canImplicitlyConvert(const TypeId &source, const TypeId &target) const {
-    if (!source.valid() || !target.valid()) return false;
-    if (equivalent(source, target)) return true;
+    if (!source.valid() || !target.valid()) {
+        return false;
+    }
+    if (equivalent(source, target)) {
+        return true;
+    }
 
     const TypeConversion *conversion{findConversion(source, target)};
     return conversion && conversion->isImplicit();
@@ -654,17 +692,25 @@ void TypeController::validate() const {
 
     for (const auto &[alias, _] : aliases_) {
         const TypeId target{canonical(alias)};
-        if (!hasConcreteType(target))
-            throw std::runtime_error("TypeController::validate: alias '" + alias.name + "' resolves to unregistered type '" + target.name + "'");
+        if (!hasConcreteType(target)) {
+            throw std::runtime_error(
+                "TypeController::validate: alias '" + alias.name + "' resolves to unregistered type '" + target.name +
+                "'");
+        }
     }
 
     for (const auto &[source, targets] : conversions_) {
-        if (!hasConcreteType(source))
-            throw std::runtime_error("TypeController::validate: conversion source '" + source.name + "' is not registered");
+        if (!hasConcreteType(source)) {
+            throw std::runtime_error(
+                "TypeController::validate: conversion source '" + source.name + "' is not registered");
+        }
 
-        for (const auto &[target, _] : targets)
-            if (!hasConcreteType(target))
-                throw std::runtime_error("TypeController::validate: conversion target '" + target.name + "' is not registered");
+        for (const auto &[target, _] : targets) {
+            if (!hasConcreteType(target)) {
+                throw std::runtime_error(
+                    "TypeController::validate: conversion target '" + target.name + "' is not registered");
+            }
+        }
     }
 }
 
@@ -672,8 +718,9 @@ void TypeController::validate() const {
  * @brief Implements the `finalize` operation.
  */
 void TypeController::finalize() {
-    if (finalized_)
+    if (finalized_) {
         return;
+    }
     validate();
     finalized_ = true;
 }
@@ -694,12 +741,11 @@ registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralFeatur
 registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralInfo &literal, TypeId type) {
     ensureMutable("TypeController::bindLiteral");
     type = canonical(std::move(type));
-    if (!hasConcreteType(type))
+    if (!hasConcreteType(type)) {
         throw std::runtime_error("TypeController::bindLiteral: unknown literal type '" + type.name + "'");
+    }
 
-    return bindLiteral(literal, [type = std::move(type)](const ast::Node &) -> std::optional<TypeId> {
-        return type;
-    });
+    return bindLiteral(literal, [type = std::move(type)](const ast::Node &) -> std::optional<TypeId> { return type; });
 }
 
 /**
@@ -709,7 +755,8 @@ registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralInfo &
  * @param resolver Value supplied for `resolver`.
  * @return Value produced by the operation.
  */
-registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralFeature &literal, LiteralTypeResolver resolver) {
+registry::RegisterStatus
+TypeController::bindLiteral(const atomic::LiteralFeature &literal, LiteralTypeResolver resolver) {
     return bindLiteral(literal.info(), std::move(resolver));
 }
 
@@ -723,8 +770,9 @@ registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralFeatur
 registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralInfo &literal, LiteralTypeResolver resolver) {
     ensureMutable("TypeController::bindLiteral");
     validateLiteralInfo(literal);
-    if (!resolver)
+    if (!resolver) {
         throw std::runtime_error("TypeController::bindLiteral: resolver cannot be empty");
+    }
 
     LiteralBinding binding{literal.id, literal.nodeKind, std::move(resolver)};
     const auto found{literalBindingsByFeature_.find(literal.id)};
@@ -735,22 +783,24 @@ registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralInfo &
     }
 
     switch (options_.duplicatePolicy) {
-        case registry::DuplicatePolicy::Error:
-            throw std::runtime_error("TypeController::bindLiteral: literal feature '" + literal.id + "' already has typing semantics");
-        case registry::DuplicatePolicy::Ignore:
-            return registry::RegisterStatus::Ignored;
-        case registry::DuplicatePolicy::Replace: {
-            const std::string oldKind{found->second.nodeKind};
-            found->second = std::move(binding);
-            if (oldKind != literal.nodeKind) {
-                auto &oldList{literalFeaturesByNodeKind_[oldKind]};
-                oldList.erase(std::remove(oldList.begin(), oldList.end(), literal.id), oldList.end());
-                auto &newList{literalFeaturesByNodeKind_[literal.nodeKind]};
-                if (std::find(newList.begin(), newList.end(), literal.id) == newList.end())
-                    newList.push_back(literal.id);
+    case registry::DuplicatePolicy::Error:
+        throw std::runtime_error(
+            "TypeController::bindLiteral: literal feature '" + literal.id + "' already has typing semantics");
+    case registry::DuplicatePolicy::Ignore:
+        return registry::RegisterStatus::Ignored;
+    case registry::DuplicatePolicy::Replace: {
+        const std::string oldKind{found->second.nodeKind};
+        found->second = std::move(binding);
+        if (oldKind != literal.nodeKind) {
+            auto &oldList{literalFeaturesByNodeKind_[oldKind]};
+            oldList.erase(std::remove(oldList.begin(), oldList.end(), literal.id), oldList.end());
+            auto &newList{literalFeaturesByNodeKind_[literal.nodeKind]};
+            if (std::find(newList.begin(), newList.end(), literal.id) == newList.end()) {
+                newList.push_back(literal.id);
             }
-            return registry::RegisterStatus::Replaced;
         }
+        return registry::RegisterStatus::Replaced;
+    }
     }
 
     throw std::runtime_error("TypeController::bindLiteral: unknown duplicate policy");
@@ -763,14 +813,19 @@ registry::RegisterStatus TypeController::bindLiteral(const atomic::LiteralInfo &
  * @param node Value supplied for `node`.
  * @return Value produced by the operation.
  */
-std::optional<TypeId> TypeController::resolveLiteralBinding(const LiteralBinding &binding, const ast::Node &node) const {
-    std::optional<TypeId> result = binding.resolver(node);
-    if (!result)
+std::optional<TypeId>
+TypeController::resolveLiteralBinding(const LiteralBinding &binding, const ast::Node &node) const {
+    std::optional<TypeId> result{binding.resolver(node)};
+    if (!result) {
         return std::nullopt;
+    }
 
     *result = canonical(std::move(*result));
-    if (!hasConcreteType(*result))
-        throw std::runtime_error("TypeController::resolveLiteral: resolver for literal feature '" + binding.featureId + "' returned unknown type '" + result->name + "'");
+    if (!hasConcreteType(*result)) {
+        throw std::runtime_error(
+            "TypeController::resolveLiteral: resolver for literal feature '" + binding.featureId +
+            "' returned unknown type '" + result->name + "'");
+    }
 
     return result;
 }
@@ -782,7 +837,8 @@ std::optional<TypeId> TypeController::resolveLiteralBinding(const LiteralBinding
  * @param node Value supplied for `node`.
  * @return Value produced by the operation.
  */
-std::optional<TypeId> TypeController::resolveLiteral(const atomic::LiteralFeature &literal, const ast::Node &node) const {
+std::optional<TypeId>
+TypeController::resolveLiteral(const atomic::LiteralFeature &literal, const ast::Node &node) const {
     return resolveLiteral(literal.info(), node);
 }
 
@@ -796,8 +852,12 @@ std::optional<TypeId> TypeController::resolveLiteral(const atomic::LiteralFeatur
 std::optional<TypeId> TypeController::resolveLiteral(const atomic::LiteralInfo &literal, const ast::Node &node) const {
     validateLiteralInfo(literal);
     const auto found{literalBindingsByFeature_.find(literal.id)};
-    if (found == literalBindingsByFeature_.end()) return std::nullopt;
-    if (found->second.nodeKind != node.kind()) return std::nullopt;
+    if (found == literalBindingsByFeature_.end()) {
+        return std::nullopt;
+    }
+    if (found->second.nodeKind != node.kind()) {
+        return std::nullopt;
+    }
 
     return resolveLiteralBinding(found->second, node);
 }
@@ -810,32 +870,41 @@ std::optional<TypeId> TypeController::resolveLiteral(const atomic::LiteralInfo &
  */
 std::optional<TypeId> TypeController::resolveLiteral(const ast::Node &node) const {
     const auto byKind{literalFeaturesByNodeKind_.find(node.kind())};
-    if (byKind == literalFeaturesByNodeKind_.end())
+    if (byKind == literalFeaturesByNodeKind_.end()) {
         return std::nullopt;
+    }
 
-    std::optional<TypeId> resolved;
+    std::optional<TypeId> resolved{};
     for (const std::string &featureId : byKind->second) {
         const auto binding{literalBindingsByFeature_.find(featureId)};
-        if (binding == literalBindingsByFeature_.end())
+        if (binding == literalBindingsByFeature_.end()) {
             continue;
+        }
 
-        std::optional<TypeId> candidate = resolveLiteralBinding(binding->second, node);
-        if (!candidate)
+        std::optional<TypeId> candidate{resolveLiteralBinding(binding->second, node)};
+        if (!candidate) {
             continue;
+        }
 
-        if (!resolved)
+        if (!resolved) {
             resolved = std::move(candidate);
-        
-        else if (!equivalent(*resolved, *candidate))
-            throw std::runtime_error("TypeController::resolveLiteral: AST node kind '" + node.kind() + "' matches multiple literal features with different types; resolve using the LiteralFeature identity");
+        }
+
+        else if (!equivalent(*resolved, *candidate)) {
+            throw std::runtime_error(
+                "TypeController::resolveLiteral: AST node kind '" + node.kind() +
+                "' matches multiple literal features with different types; resolve using the LiteralFeature identity");
+        }
     }
     return resolved;
 }
 
 // Operation semantics
 
-registry::RegisterStatus TypeController::registerOperation(const atomic::OperationFeature &operation, std::vector<TypeId> operands, TypeId result, ExtensionSet extensions) {
-    return registerOperation(operation.info(), OperationSignature{std::move(operands), std::move(result), std::move(extensions)});
+registry::RegisterStatus TypeController::registerOperation(
+    const atomic::OperationFeature &operation, std::vector<TypeId> operands, TypeId result, ExtensionSet extensions) {
+    return registerOperation(
+        operation.info(), OperationSignature{std::move(operands), std::move(result), std::move(extensions)});
 }
 
 /**
@@ -845,21 +914,23 @@ registry::RegisterStatus TypeController::registerOperation(const atomic::Operati
  * @param signature Value supplied for `signature`.
  * @return Value produced by the operation.
  */
-registry::RegisterStatus TypeController::registerOperation(const atomic::OperationInfo &operation, OperationSignature signature) {
+registry::RegisterStatus
+TypeController::registerOperation(const atomic::OperationInfo &operation, OperationSignature signature) {
     ensureMutable("TypeController::registerOperation");
     validateOperationInfo(operation);
-    for (TypeId &operand : signature.operands)
+    for (TypeId &operand : signature.operands) {
         operand = canonical(std::move(operand));
+    }
 
     signature.result = canonical(std::move(signature.result));
     validateSignature(operation, signature);
     signature.extensions.freeze();
 
     auto &bucket{operations_[operation.id]};
-    const auto existing = std::find_if(bucket.begin(), bucket.end(),[&](const std::shared_ptr<const OperationSignature> &candidate) {
+    const auto existing{
+        std::find_if(bucket.begin(), bucket.end(), [&](const std::shared_ptr<const OperationSignature> &candidate) {
             return sameOperands(*candidate, signature);
-        }
-    );
+        })};
 
     auto stored{std::make_shared<const OperationSignature>(std::move(signature))};
     if (existing == bucket.end()) {
@@ -868,13 +939,14 @@ registry::RegisterStatus TypeController::registerOperation(const atomic::Operati
     }
 
     switch (options_.duplicatePolicy) {
-        case registry::DuplicatePolicy::Error:
-            throw std::runtime_error("TypeController::registerOperation: duplicate typed overload for operation '" + operation.id + "'");
-        case registry::DuplicatePolicy::Ignore:
-            return registry::RegisterStatus::Ignored;
-        case registry::DuplicatePolicy::Replace:
-            *existing = std::move(stored);
-            return registry::RegisterStatus::Replaced;
+    case registry::DuplicatePolicy::Error:
+        throw std::runtime_error(
+            "TypeController::registerOperation: duplicate typed overload for operation '" + operation.id + "'");
+    case registry::DuplicatePolicy::Ignore:
+        return registry::RegisterStatus::Ignored;
+    case registry::DuplicatePolicy::Replace:
+        *existing = std::move(stored);
+        return registry::RegisterStatus::Replaced;
     }
 
     throw std::runtime_error("TypeController::registerOperation: unknown duplicate policy");
@@ -887,7 +959,8 @@ registry::RegisterStatus TypeController::registerOperation(const atomic::Operati
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-std::optional<OperationResolution> TypeController::resolveOperation(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const {
+std::optional<OperationResolution>
+TypeController::resolveOperation(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const {
     return resolveOperation(operation.info(), operands);
 }
 
@@ -898,8 +971,9 @@ std::optional<OperationResolution> TypeController::resolveOperation(const atomic
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-std::optional<OperationResolution> TypeController::resolveOperation(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const {
-    OperationResolutionResult result = resolveOperationDetailed(operation, operands);
+std::optional<OperationResolution>
+TypeController::resolveOperation(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const {
+    OperationResolutionResult result{resolveOperationDetailed(operation, operands)};
     return result.ok() ? result.resolution : std::nullopt;
 }
 
@@ -910,7 +984,8 @@ std::optional<OperationResolution> TypeController::resolveOperation(const atomic
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-OperationResolutionResult TypeController::resolveOperationDetailed(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const {
+OperationResolutionResult TypeController::resolveOperationDetailed(
+    const atomic::OperationFeature &operation, std::span<const TypeId> operands) const {
     return resolveOperationDetailed(operation.info(), operands);
 }
 
@@ -921,29 +996,35 @@ OperationResolutionResult TypeController::resolveOperationDetailed(const atomic:
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-OperationResolutionResult TypeController::resolveOperationDetailed(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const {
+OperationResolutionResult TypeController::resolveOperationDetailed(
+    const atomic::OperationInfo &operation, std::span<const TypeId> operands) const {
     validateOperationInfo(operation);
     const size_t arity{expectedArity(operation)};
     if (operands.size() != arity) {
-        return OperationResolutionResult::invalidArity("operation '" + operation.id + "' expects " + std::to_string(arity) + " operand(s), got " + std::to_string(operands.size()));
+        return OperationResolutionResult::invalidArity(
+            "operation '" + operation.id + "' expects " + std::to_string(arity) + " operand(s), got " +
+            std::to_string(operands.size()));
     }
 
-    std::vector<TypeId> canonicalOperands;
+    std::vector<TypeId> canonicalOperands{};
     canonicalOperands.reserve(operands.size());
     for (const TypeId &operand : operands) {
-        if (!operand.valid())
-            return OperationResolutionResult::unknownOperand("operation '" + operation.id + "' received an empty operand type");
+        if (!operand.valid()) {
+            return OperationResolutionResult::unknownOperand(
+                "operation '" + operation.id + "' received an empty operand type");
+        }
 
         const TypeId resolved{canonical(operand)};
-        if (!hasConcreteType(resolved))
-            return OperationResolutionResult::unknownOperand("operation '" + operation.id + "' received unknown operand type '" + operand.name + "'");
+        if (!hasConcreteType(resolved)) {
+            return OperationResolutionResult::unknownOperand(
+                "operation '" + operation.id + "' received unknown operand type '" + operand.name + "'");
+        }
 
         canonicalOperands.push_back(resolved);
     }
 
-    OperationResolutionResult fixed = resolveRegisteredOperations(operation.id, canonicalOperands);
-    if (fixed.status == OperationResolutionStatus::Resolved ||
-        fixed.status == OperationResolutionStatus::Ambiguous ||
+    OperationResolutionResult fixed{resolveRegisteredOperations(operation.id, canonicalOperands)};
+    if (fixed.status == OperationResolutionStatus::Resolved || fixed.status == OperationResolutionStatus::Ambiguous ||
         fixed.status == OperationResolutionStatus::InvalidConfiguration) {
         return fixed;
     }
@@ -956,7 +1037,8 @@ OperationResolutionResult TypeController::resolveOperationDetailed(const atomic:
  * @param operation Value supplied for `operation`.
  * @param rule Value supplied for `rule`.
  */
-void TypeController::registerSemanticRule(const atomic::OperationFeature &operation, std::unique_ptr<OperationSemanticRule> rule) {
+void TypeController::registerSemanticRule(
+    const atomic::OperationFeature &operation, std::unique_ptr<OperationSemanticRule> rule) {
     registerSemanticRule(operation.info(), std::move(rule));
 }
 
@@ -966,11 +1048,13 @@ void TypeController::registerSemanticRule(const atomic::OperationFeature &operat
  * @param operation Value supplied for `operation`.
  * @param rule Value supplied for `rule`.
  */
-void TypeController::registerSemanticRule(const atomic::OperationInfo &operation, std::unique_ptr<OperationSemanticRule> rule) {
+void TypeController::registerSemanticRule(
+    const atomic::OperationInfo &operation, std::unique_ptr<OperationSemanticRule> rule) {
     ensureMutable("TypeController::registerSemanticRule");
     validateOperationInfo(operation);
-    if (!rule)
+    if (!rule) {
         throw std::runtime_error("TypeController::registerSemanticRule: rule cannot be null");
+    }
 
     std::shared_ptr<const OperationSemanticRule> stored{std::move(rule)};
     semanticRules_[operation.id].push_back(std::move(stored));
@@ -983,10 +1067,13 @@ void TypeController::registerSemanticRule(const atomic::OperationInfo &operation
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-OperationResolutionResult TypeController::resolveRegisteredOperations(const std::string &operationId, std::span<const TypeId> operands) const {
-    const auto bucket = operations_.find(operationId);
-    if (bucket == operations_.end())
-        return OperationResolutionResult::noMatch("no typed overload is registered for operation '" + operationId + "'");
+OperationResolutionResult
+TypeController::resolveRegisteredOperations(const std::string &operationId, std::span<const TypeId> operands) const {
+    const auto bucket{operations_.find(operationId)};
+    if (bucket == operations_.end()) {
+        return OperationResolutionResult::noMatch(
+            "no typed overload is registered for operation '" + operationId + "'");
+    }
 
     std::shared_ptr<const OperationSignature> best{};
     std::vector<ConversionStep> bestConversions{};
@@ -994,8 +1081,9 @@ OperationResolutionResult TypeController::resolveRegisteredOperations(const std:
     std::vector<OperationCandidateDiagnostic> bestCandidates{};
 
     for (const auto &signature : bucket->second) {
-        if (signature->operands.size() != operands.size())
+        if (signature->operands.size() != operands.size()) {
             continue;
+        }
 
         std::vector<ConversionStep> conversions{};
         size_t cost{};
@@ -1036,14 +1124,18 @@ OperationResolutionResult TypeController::resolveRegisteredOperations(const std:
         }
     }
 
-    if (bestCandidates.size() > 1)
-        return OperationResolutionResult::ambiguous("ambiguous overload for operation '" + operationId + "' with operands " + formatTypeList(operands), std::move(bestCandidates));
+    if (bestCandidates.size() > 1) {
+        return OperationResolutionResult::ambiguous(
+            "ambiguous overload for operation '" + operationId + "' with operands " + formatTypeList(operands),
+            std::move(bestCandidates));
+    }
 
-    if (!best)
-        return OperationResolutionResult::noMatch("no matching overload for operation '" + operationId + "' with operands " + formatTypeList(operands));
+    if (!best) {
+        return OperationResolutionResult::noMatch(
+            "no matching overload for operation '" + operationId + "' with operands " + formatTypeList(operands));
+    }
 
-
-    OperationResolution result;
+    OperationResolution result{};
     result.result = best->result;
     result.conversions = std::move(bestConversions);
     result.signature = best;
@@ -1058,11 +1150,13 @@ OperationResolutionResult TypeController::resolveRegisteredOperations(const std:
  * @param operands Value supplied for `operands`.
  * @return Value produced by the operation.
  */
-OperationResolutionResult TypeController::resolveCustomRules(const std::string &operationId, std::span<const TypeId> operands) const {
+OperationResolutionResult
+TypeController::resolveCustomRules(const std::string &operationId, std::span<const TypeId> operands) const {
     const auto bucket{semanticRules_.find(operationId)};
-    if (bucket == semanticRules_.end())
-        return OperationResolutionResult::noMatch("no semantic rule matched operation '" + operationId + "' with operands " + formatTypeList(operands));
-
+    if (bucket == semanticRules_.end()) {
+        return OperationResolutionResult::noMatch(
+            "no semantic rule matched operation '" + operationId + "' with operands " + formatTypeList(operands));
+    }
 
     int bestPriority{std::numeric_limits<int>::min()};
     std::optional<OperationResolution> best{};
@@ -1070,9 +1164,10 @@ OperationResolutionResult TypeController::resolveCustomRules(const std::string &
 
     for (const auto &rule : bucket->second) {
         try {
-            std::optional<SemanticOperationResolution> semantic = rule->resolve(*this, operands);
-            if (!semantic)
+            std::optional<SemanticOperationResolution> semantic{rule->resolve(*this, operands)};
+            if (!semantic) {
                 continue;
+            }
 
             OperationResolution candidate{materializeSemanticResolution(operands, std::move(*semantic))};
 
@@ -1080,20 +1175,26 @@ OperationResolutionResult TypeController::resolveCustomRules(const std::string &
                 bestPriority = rule->priority();
                 best = std::move(candidate);
                 bestRuleCount = 1;
-            } 
-            else if (rule->priority() == bestPriority)
+            } else if (rule->priority() == bestPriority) {
                 ++bestRuleCount;
+            }
 
         } catch (const std::exception &error) {
-            return OperationResolutionResult::invalidConfiguration("semantic rule for operation '" + operationId + "' is invalid: " + error.what());
+            return OperationResolutionResult::invalidConfiguration(
+                "semantic rule for operation '" + operationId + "' is invalid: " + error.what());
         }
     }
 
-    if (bestRuleCount > 1)
-        return OperationResolutionResult::ambiguous("multiple semantic rules with priority " + std::to_string(bestPriority) +" match operation '" + operationId + "'");
+    if (bestRuleCount > 1) {
+        return OperationResolutionResult::ambiguous(
+            "multiple semantic rules with priority " + std::to_string(bestPriority) + " match operation '" +
+            operationId + "'");
+    }
 
-    if (!best)
-        return OperationResolutionResult::noMatch("no semantic rule matched operation '" + operationId + "' with operands " + formatTypeList(operands));
+    if (!best) {
+        return OperationResolutionResult::noMatch(
+            "no semantic rule matched operation '" + operationId + "' with operands " + formatTypeList(operands));
+    }
 
     return OperationResolutionResult::resolved(std::move(*best));
 }
@@ -1120,17 +1221,24 @@ void TypeController::validateTypeDefinition(const TypeDefinition &type) {
  */
 void TypeController::validatePrimitive(const PrimitiveType &type) const {
     validateTypeDefinition(type);
-    if (hasAlias(type.id))
-        throw std::runtime_error("TypeController::registerPrimitive: name '" + type.id.name + "' is already a type alias");
+    if (hasAlias(type.id)) {
+        throw std::runtime_error(
+            "TypeController::registerPrimitive: name '" + type.id.name + "' is already a type alias");
+    }
 
-    if (type.bits == 0)
-        throw std::runtime_error("TypeController::registerPrimitive: primitive '" + type.id.name + "' must use at least one bit");
+    if (type.bits == 0) {
+        throw std::runtime_error(
+            "TypeController::registerPrimitive: primitive '" + type.id.name + "' must use at least one bit");
+    }
 
-    if (type.alignmentBits == 0)
-        throw std::runtime_error("TypeController::registerPrimitive: alignment for '" + type.id.name + "' must be non-zero");
+    if (type.alignmentBits == 0) {
+        throw std::runtime_error(
+            "TypeController::registerPrimitive: alignment for '" + type.id.name + "' must be non-zero");
+    }
 
-    if (!type.representation)
+    if (!type.representation) {
         throw std::runtime_error("TypeController::registerPrimitive: primitive representation cannot be null");
+    }
 }
 
 /**
@@ -1142,14 +1250,21 @@ void TypeController::validatePrimitive(const PrimitiveType &type) const {
 void TypeController::validateConversion(const TypeId &source, const TypeConversion &conversion) const {
     requireTypeId(source, "TypeController::registerConversion: source type cannot be empty");
     requireTypeId(conversion.target, "TypeController::registerConversion: target type cannot be empty");
-    if (!isDeclared(source))
-        throw std::runtime_error("TypeController::registerConversion: source type '" + source.name + "' is neither registered nor declared");
+    if (!isDeclared(source)) {
+        throw std::runtime_error(
+            "TypeController::registerConversion: source type '" + source.name + "' is neither registered nor declared");
+    }
 
-    if (!isDeclared(conversion.target))
-        throw std::runtime_error("TypeController::registerConversion: target type '" + conversion.target.name + "' is neither registered nor declared");
+    if (!isDeclared(conversion.target)) {
+        throw std::runtime_error(
+            "TypeController::registerConversion: target type '" + conversion.target.name +
+            "' is neither registered nor declared");
+    }
 
-    if (conversion.kind == ConversionKind::Implicit && conversion.rank == 0)
-        throw std::runtime_error("TypeController::registerConversion: implicit conversion rank must be greater than zero");
+    if (conversion.kind == ConversionKind::Implicit && conversion.rank == 0) {
+        throw std::runtime_error(
+            "TypeController::registerConversion: implicit conversion rank must be greater than zero");
+    }
 }
 
 /**
@@ -1158,11 +1273,13 @@ void TypeController::validateConversion(const TypeId &source, const TypeConversi
  * @param literal Value supplied for `literal`.
  */
 void TypeController::validateLiteralInfo(const atomic::LiteralInfo &literal) {
-    if (literal.id.empty())
+    if (literal.id.empty()) {
         throw std::runtime_error("TypeController::bindLiteral: literal id cannot be empty");
-    
-    if (literal.nodeKind.empty())
+    }
+
+    if (literal.nodeKind.empty()) {
         throw std::runtime_error("TypeController::bindLiteral: literal node kind cannot be empty");
+    }
 }
 
 /**
@@ -1171,8 +1288,9 @@ void TypeController::validateLiteralInfo(const atomic::LiteralInfo &literal) {
  * @param operation Value supplied for `operation`.
  */
 void TypeController::validateOperationInfo(const atomic::OperationInfo &operation) {
-    if (operation.id.empty())
+    if (operation.id.empty()) {
         throw std::runtime_error("TypeController: operation id cannot be empty");
+    }
 }
 
 /**
@@ -1183,11 +1301,11 @@ void TypeController::validateOperationInfo(const atomic::OperationInfo &operatio
  */
 size_t TypeController::expectedArity(const atomic::OperationInfo &operation) noexcept {
     switch (operation.arity) {
-        case atomic::OperationArity::Unary:
-        case atomic::OperationArity::Postfix:
-            return 1;
-        case atomic::OperationArity::Binary:
-            return 2;
+    case atomic::OperationArity::Unary:
+    case atomic::OperationArity::Postfix:
+        return 1;
+    case atomic::OperationArity::Binary:
+        return 2;
     }
     return 0;
 }
@@ -1198,21 +1316,27 @@ size_t TypeController::expectedArity(const atomic::OperationInfo &operation) noe
  * @param operation Value supplied for `operation`.
  * @param signature Value supplied for `signature`.
  */
-void TypeController::validateSignature(const atomic::OperationInfo &operation, const OperationSignature &signature) const {
+void TypeController::validateSignature(
+    const atomic::OperationInfo &operation, const OperationSignature &signature) const {
     const size_t arity{expectedArity(operation)};
     if (signature.operands.size() != arity) {
-        throw std::runtime_error("TypeController::registerOperation: operation '" + operation.id + "' expects " + std::to_string(arity) + " operand type(s), got " + std::to_string(signature.operands.size()));
+        throw std::runtime_error(
+            "TypeController::registerOperation: operation '" + operation.id + "' expects " + std::to_string(arity) +
+            " operand type(s), got " + std::to_string(signature.operands.size()));
     }
-    
+
     for (const TypeId &operand : signature.operands) {
         requireTypeId(operand, "TypeController::registerOperation: operand type cannot be empty");
-        if (!hasConcreteType(operand))
+        if (!hasConcreteType(operand)) {
             throw std::runtime_error("TypeController::registerOperation: unknown operand type '" + operand.name + "'");
+        }
     }
     requireTypeId(signature.result, "TypeController::registerOperation: result type cannot be empty");
-    
-    if (!hasConcreteType(signature.result))
-        throw std::runtime_error("TypeController::registerOperation: unknown result type '" + signature.result.name + "'");
+
+    if (!hasConcreteType(signature.result)) {
+        throw std::runtime_error(
+            "TypeController::registerOperation: unknown result type '" + signature.result.name + "'");
+    }
 }
 
 /**
@@ -1222,37 +1346,47 @@ void TypeController::validateSignature(const atomic::OperationInfo &operation, c
  * @param semantic Value supplied for `semantic`.
  * @return Value produced by the operation.
  */
-OperationResolution TypeController::materializeSemanticResolution(std::span<const TypeId> operands, SemanticOperationResolution semantic) const {
+OperationResolution TypeController::materializeSemanticResolution(
+    std::span<const TypeId> operands, SemanticOperationResolution semantic) const {
     requireTypeId(semantic.result, "TypeController::resolveOperation: semantic rule returned an empty result type");
     semantic.result = canonical(std::move(semantic.result));
-    
-    if (!hasConcreteType(semantic.result))
-        throw std::runtime_error("TypeController::resolveOperation: semantic rule returned unknown result type '" + semantic.result.name + "'");
 
-    OperationResolution result;
+    if (!hasConcreteType(semantic.result)) {
+        throw std::runtime_error(
+            "TypeController::resolveOperation: semantic rule returned unknown result type '" + semantic.result.name +
+            "'");
+    }
+
+    OperationResolution result{};
     result.result = std::move(semantic.result);
     result.extensions = std::move(semantic.extensions);
     result.extensions.freeze();
 
     std::vector<bool> converted(operands.size(), false);
     for (SemanticConversionRequest request : semantic.conversions) {
-        if (request.operandIndex >= operands.size())
+        if (request.operandIndex >= operands.size()) {
             throw std::runtime_error("semantic rule returned an out-of-range operand index");
+        }
 
-        if (converted[request.operandIndex])
+        if (converted[request.operandIndex]) {
             throw std::runtime_error("semantic rule requested multiple conversions for one operand");
+        }
 
         converted[request.operandIndex] = true;
         requireTypeId(request.target, "semantic rule returned an empty conversion target");
         request.target = canonical(std::move(request.target));
 
         const TypeId &source{operands[request.operandIndex]};
-        if (equivalent(source, request.target))
+        if (equivalent(source, request.target)) {
             continue;
+        }
 
         const TypeConversion *registered{findConversion(source, request.target)};
-        if (!registered || !registered->isImplicit())
-            throw std::runtime_error("semantic rule requested conversion from '" + source.name + "' to '" + request.target.name + "', but no direct implicit conversion is registered");
+        if (!registered || !registered->isImplicit()) {
+            throw std::runtime_error(
+                "semantic rule requested conversion from '" + source.name + "' to '" + request.target.name +
+                "', but no direct implicit conversion is registered");
+        }
 
         result.conversions.push_back(ConversionStep{request.operandIndex, source, request.target, *registered});
     }

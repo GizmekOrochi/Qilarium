@@ -1,10 +1,12 @@
 #include "tester.hpp"
+
 #include <Qilarium.hpp>
 #include <limits>
 #include <optional>
 #include <string>
 
 namespace {
+
 using namespace qilarium;
 using controllers::EngineController;
 using ids::TokenKind;
@@ -18,14 +20,17 @@ using token::Token;
 int number(ParserContext &c) {
     return std::stoi(c.advance().text);
 }
+
 int add(ParserContext &, int left, const Token &, int right) {
     return left + right;
 }
+
 int twice(ParserContext &, int value, const Token &) {
     return 2 * value;
 }
 
-template <class F> bool rejects(F fn) {
+template <class F>
+bool rejects(F fn) {
     try {
         fn();
     } catch (const std::runtime_error &) {
@@ -33,7 +38,9 @@ template <class F> bool rejects(F fn) {
     }
     return false;
 }
-template <class F> std::string diagnosticCode(F fn) {
+
+template <class F>
+std::string diagnosticCode(F fn) {
     try {
         fn();
     } catch (const diagnostics::DiagnosticException &e) {
@@ -43,9 +50,7 @@ template <class F> std::string diagnosticCode(F fn) {
 }
 
 template <class Owner, class Fn>
-concept CanRegisterIntInfix = requires(Owner &owner, Fn fn) {
-    owner.template infix<int>("expr", "+", 10, fn);
-};
+concept CanRegisterIntInfix = requires(Owner &owner, Fn fn) { owner.template infix<int>("expr", "+", 10, fn); };
 using BadOperands = int (*)(ParserContext &, std::string, const Token &, std::string);
 using BadResult = std::string (*)(ParserContext &, int, const Token &, int);
 static_assert(CanRegisterIntInfix<ParserRegistry, decltype(&add)>);
@@ -54,10 +59,11 @@ static_assert(!CanRegisterIntInfix<ParserRegistry, BadOperands>);
 static_assert(!CanRegisterIntInfix<EngineController, BadResult>);
 static_assert(!parser::DomainValue<std::unique_ptr<int>>);
 static_assert(!parser::DomainValue<int &>);
+
 } // namespace
 
 TEST(TypedRules, EngineAndRegistryShareOneDomain) {
-    EngineController engine;
+    EngineController engine{};
     engine.symbol("+");
     engine.symbol("!");
     const ids::ParseDomain domain{"expr"};
@@ -69,7 +75,7 @@ TEST(TypedRules, EngineAndRegistryShareOneDomain) {
 }
 
 TEST(TypedRules, CategoryKeysNeedNoCastsOrSeparateDeclaration) {
-    controllers::EngineControllerOptions options;
+    controllers::EngineControllerOptions options{};
     options.startDomain = "expr";
     options.lexerDefaults = lexer::LexerDefaults::Empty;
     options.selectionPolicy = lexer::SelectionPolicy::LongestMatch;
@@ -85,10 +91,10 @@ TEST(TypedRules, CategoryKeysNeedNoCastsOrSeparateDeclaration) {
 }
 
 TEST(TypedRules, TypedOperatorsPreserveAssociativity) {
-    EngineController engine;
+    EngineController engine{};
     engine.symbol("-");
     engine.symbol("<");
-    const auto subtract = [](ParserContext &, int a, const Token &, int b) { return a - b; };
+    const auto subtract{[](ParserContext &, int a, const Token &, int b) { return a - b; }};
     engine.prefix<int>("left", "$int", number);
     engine.prefix<int>("right", "$int", number);
     engine.infix<int>("left", "-", 10, subtract);
@@ -103,27 +109,26 @@ TEST(TypedRules, AstCallbacksWorkWithTokenCategories) {
     lexer::LexerRegistry lexer{registry::DuplicatePolicy::Error, lexer::LexerDefaults::Empty};
     lexer.regex("n", TokenKind{"N"}, "[0-9]+");
     lexer.literal("twice", TokenKind{"TWICE"}, "!");
-    ParserRegistry parser;
+    ParserRegistry parser{};
     parser.prefix("expr", TokenKind{"N"}, [](ParserContext &c) {
-        auto n = ast::Node::make("Number");
+        auto n{ast::Node::make("Number")};
         n->set("value", number(c));
         return n;
     });
-    parser.postfix<ast::NodePtr>("expr", TokenKind{"TWICE"}, 20,
-                                 [](ParserContext &, ast::NodePtr n, const Token &) {
-                                     n->set("value", n->integer("value") * 2);
-                                     return n;
-                                 });
-    const auto node = Parser{parser, "expr"}.parse(lexer::Lexer{lexer}.tokenize("21!"));
+    parser.postfix<ast::NodePtr>("expr", TokenKind{"TWICE"}, 20, [](ParserContext &, ast::NodePtr n, const Token &) {
+        n->set("value", n->integer("value") * 2);
+        return n;
+    });
+    const auto node{Parser{parser, "expr"}.parse(lexer::Lexer{lexer}.tokenize("21!"))};
     CHECK(node->integer("value") == 42);
 }
 
 TEST(TypedRules, RejectedFallbacksRewindAndZeroIsAValue) {
-    EngineController engine;
-    const auto reject = [](ParserContext &c) -> std::optional<int> {
+    EngineController engine{};
+    const auto reject{[](ParserContext &c) -> std::optional<int> {
         c.advance();
         return std::nullopt;
-    };
+    }};
     engine.prefixFallback<int>("n", "$int", reject);
     engine.prefix<int>("n", "$int", number);
     engine.fallback<int>("root", reject);
@@ -137,8 +142,8 @@ TEST(TypedRules, RejectedFallbacksRewindAndZeroIsAValue) {
 }
 
 TEST(TypedRules, DirectRuleChecksProgressAndExplicitEpsilon) {
-    ParserRegistry parser;
-    const auto empty = [](ParserContext &) { return 0; };
+    ParserRegistry parser{};
+    const auto empty{[](ParserContext &) { return 0; }};
     parser.rule<int>("valid", TokenKind{"$end"}, empty, true);
     parser.rule<int>("stuck", TokenKind{"$end"}, empty);
     parser.rule<int>("reject", TokenKind{"$end"}, [](ParserContext &) { return std::nullopt; });
@@ -148,7 +153,7 @@ TEST(TypedRules, DirectRuleChecksProgressAndExplicitEpsilon) {
 }
 
 TEST(TypedRules, ConflictingDomainTypesLeaveInstalledRulesAlone) {
-    EngineController engine;
+    EngineController engine{};
     engine.prefix<int>("n", "$int", number);
     engine.parser().declareDomain<int>("n");
     CHECK(rejects([&] { engine.parser().declareDomain<std::string>("n"); }));
@@ -159,7 +164,7 @@ TEST(TypedRules, ConflictingDomainTypesLeaveInstalledRulesAlone) {
 }
 
 TEST(TypedRules, InvalidArgumentsDoNotReserveDomainTypes) {
-    ParserRegistry p;
+    ParserRegistry p{};
     CHECK(rejects([&] { p.prefix<int>("", "$int", number); }));
     CHECK(rejects([&] { p.prefix<int>("x", TokenKind{""}, number); }));
     CHECK(rejects([&] { p.prefix<int>("x", "$int", {}); }));
@@ -174,7 +179,7 @@ TEST(TypedRules, InvalidArgumentsDoNotReserveDomainTypes) {
 }
 
 TEST(TypedRules, AmbiguousRegistrationsAreRejected) {
-    ParserRegistry p;
+    ParserRegistry p{};
     p.prefix<int>("expr", TokenKind{"N"}, number);
     CHECK(rejects([&] { p.rule<int>("expr", TokenKind{"N"}, number); }));
     p.infix<int>("expr", TokenKind{"ADD"}, 10, add);
@@ -189,8 +194,7 @@ TEST(TypedRules, CompatibilityAdaptersShareKeysAndDuplicatePolicy) {
     const TokenKind end{"$end"};
     CHECK(rejects([&] { p.valueRule("x", end, [](auto &) -> parser::ParseResult { return 0; }, true); }));
     p.rule<int>("x", end, [](auto &) { return 1; }, true);
-    CHECK(p.valueRule("x", end, [](auto &) -> parser::ParseResult { return 2; }, true) ==
-          RegisterStatus::Replaced);
+    CHECK(p.valueRule("x", end, [](auto &) -> parser::ParseResult { return 2; }, true) == RegisterStatus::Replaced);
     CHECK((Parser{p, "x"}.parseAs<int>({}) == 2));
     CHECK(p.rule<int>("x", end, [](auto &) { return 3; }, true) == RegisterStatus::Replaced);
     CHECK((Parser{p, "x"}.parseAs<int>({}) == 3));
@@ -201,24 +205,35 @@ TEST(TypedRules, CompatibilityAdaptersShareKeysAndDuplicatePolicy) {
 }
 
 TEST(TypedRules, GeneratedRulesRemainProtected) {
-    parser::Grammar grammar;
+    parser::Grammar grammar{};
     grammar.start = "x";
     grammar.domain<int>("x");
     grammar.productions.push_back({"empty", "x", {}, [](auto &) { return 42; }});
     ParserRegistry p{registry::DuplicatePolicy::Replace};
     grammar.install(p);
-    const auto other = [](auto &) { return 0; };
+    const auto other{[](auto &) { return 0; }};
     CHECK(rejects([&] { p.rule<int>("x", TokenKind{"$end"}, other, true); }));
-    CHECK(rejects([&] { p.rule<int>("x", "\x1f" "$end", other, true); }));
+    CHECK(rejects([&] {
+        p.rule<int>(
+            "x",
+            "\x1f"
+            "$end",
+            other,
+            true);
+    }));
     CHECK((Parser{p, "x"}.parseAs<int>({}) == 42));
 }
 
 TEST(TypedRules, MutationDuringParsingFailsWithoutAddingADomain) {
-    ParserRegistry p;
-    p.rule<int>("current", TokenKind{"$end"}, [&](ParserContext &) {
-        p.prefix<int>("new", "$int", number);
-        return 0;
-    }, true);
+    ParserRegistry p{};
+    p.rule<int>(
+        "current",
+        TokenKind{"$end"},
+        [&](ParserContext &) {
+            p.prefix<int>("new", "$int", number);
+            return 0;
+        },
+        true);
     CHECK(diagnosticCode([&] { Parser{p, "current"}.parseValue({}); }) == "parser.callback-error");
     CHECK(!p.hasEntry("new"));
     CHECK(!p.isParsing());

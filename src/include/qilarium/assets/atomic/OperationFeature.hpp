@@ -1,4 +1,5 @@
 #pragma once
+
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
 #include "qilarium/assets/atomic/AtomicPattern.hpp"
@@ -182,15 +183,17 @@ class ConfigurableOperation : public OperationFeature {
 protected:
     /// @brief Initializes a pattern, binding power and grouping policy.
     ConfigurableOperation(TokenPattern pattern, int precedence, parser::Associativity associativity);
-    TokenPattern pattern_;
-    int precedence_;
-    parser::Associativity associativity_;
+    TokenPattern pattern_{};
+    int precedence_{};
+    parser::Associativity associativity_{};
 
 private:
     /// @brief Accepts token text or a parser key. Infix rules do not consume suffixes.
     void setPattern(const TokenPattern &pattern) override;
+
     /// @brief Rejects binding powers outside the parser's supported range.
     void setPrecedence(int precedence) override;
+
     /// @brief Changes grouping for binary operators only.
     void setAssociativity(parser::Associativity value) override;
 };

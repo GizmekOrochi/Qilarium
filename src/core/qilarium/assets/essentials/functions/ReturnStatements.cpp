@@ -12,7 +12,14 @@ namespace qilarium::assets::essentials::functions {
  * @return Value produced by the operation.
  */
 EssentialInfo ReturnStatementsFeature::info() const {
-    return {"essentials.functions.return", "0.1.0", "Return statements", {"ReturnStatement"}, {traits::Statement}, {"statement.return"}, {}};
+    return {
+        "essentials.functions.return",
+        "0.1.0",
+        "Return statements",
+        {"ReturnStatement"},
+        {traits::Statement},
+        {"statement.return"},
+        {}};
 }
 
 /**
@@ -28,35 +35,41 @@ void ReturnStatementsFeature::install(EssentialsController &controller) const {
     controller.engine().keyword(options.returnKeyword);
     controller.engine().ensureSymbol(core.semicolonToken);
 
-    controller.engine().node({
-        options.returnNodeKind,
-        {helpers::nodeField(options.valueField, false, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
-        {traits::Statement},
-        "Return statement."
-    });
+    controller.engine().node(
+        {options.returnNodeKind,
+         {helpers::nodeField(options.valueField, false, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
+         {traits::Statement},
+         "Return statement."});
 
-    controller.engine().rule(core.statementDomain, options.returnKeyword, [core, options](parser::ParserContext &context) {
-        context.consume(options.returnKeyword);
+    controller.engine().rule(
+        core.statementDomain, options.returnKeyword, [core, options](parser::ParserContext &context) {
+            context.consume(options.returnKeyword);
 
-        ast::NodePtr value{};
+            ast::NodePtr value{};
 
-        if (!context.check(core.semicolonToken))
-            value = context.parse(core.expressionDomain);
+            if (!context.check(core.semicolonToken)) {
+                value = context.parse(core.expressionDomain);
+            }
 
-        context.consume(core.semicolonToken);
+            context.consume(core.semicolonToken);
 
-        ast::NodePtr node{ast::Node::make(options.returnNodeKind)};
+            ast::NodePtr node{ast::Node::make(options.returnNodeKind)};
 
-        if (value)
-            node->set(options.valueField, value);
+            if (value) {
+                node->set(options.valueField, value);
+            }
 
-        return node;
-    });
+            return node;
+        });
 
-    controller.engine().statement(options.returnNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        if (node.has(options.valueField)) context.returnValue(context.eval(*node.child(options.valueField)));
-        else context.returnValue(runtime::Value::voidValue());
-    });
+    controller.engine().statement(
+        options.returnNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            if (node.has(options.valueField)) {
+                context.returnValue(context.eval(*node.child(options.valueField)));
+            } else {
+                context.returnValue(runtime::Value::voidValue());
+            }
+        });
 }
 
 /**

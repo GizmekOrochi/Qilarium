@@ -1,0 +1,7 @@
+int total = 0;
+for (int i = 0; i < 2000; i++) {
+    int values[3] = {i, 1, 2};
+    int *p = &values[1];
+    total += *p;
+}
+print(total);

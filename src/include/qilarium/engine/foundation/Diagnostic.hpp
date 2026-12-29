@@ -52,7 +52,7 @@ struct SourceLocation {
 
     /** One-based source column. */
     int column{1};
-    bool operator==(const SourceLocation&) const = default;
+    bool operator==(const SourceLocation &) const = default;
 };
 
 /**
@@ -68,9 +68,8 @@ struct SourceSpan {
 
     /** First source position after the range. */
     SourceLocation end{};
-    bool operator==(const SourceSpan&) const = default;
+    bool operator==(const SourceSpan &) const = default;
 };
-
 
 /** Secondary source annotation attached to a diagnostic. */
 struct DiagnosticLabel {
@@ -127,12 +126,14 @@ struct Diagnostic {
 class DiagnosticException : public std::runtime_error {
 public:
     explicit DiagnosticException(Diagnostic diagnostic)
-        : std::runtime_error(diagnostic.message), diagnostic_{std::move(diagnostic)} {}
+        : std::runtime_error{diagnostic.message}, diagnostic_{std::move(diagnostic)} {}
 
-    const Diagnostic &diagnostic() const noexcept { return diagnostic_; }
+    const Diagnostic &diagnostic() const noexcept {
+        return diagnostic_;
+    }
 
 private:
-    Diagnostic diagnostic_;
+    Diagnostic diagnostic_{};
 };
 
 /**
@@ -275,7 +276,7 @@ private:
      */
     static std::string severityName(DiagnosticSeverity severity);
 
-    std::vector<Diagnostic> diagnostics_;
+    std::vector<Diagnostic> diagnostics_{};
 };
 
 } // namespace qilarium::diagnostics

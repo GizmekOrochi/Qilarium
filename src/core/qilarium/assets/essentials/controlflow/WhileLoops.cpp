@@ -21,8 +21,7 @@ EssentialInfo WhileLoopsFeature::info() const {
         {"WhileStatement"},
         {traits::Statement},
         {"controlflow.while"},
-        {}
-    };
+        {}};
 }
 
 /**
@@ -37,47 +36,46 @@ void WhileLoopsFeature::install(EssentialsController &controller) const {
 
     controller.engine().keyword(options.whileKeyword);
 
-    controller.engine().node({
-        options.whileNodeKind,
-        {
-            helpers::nodeField(options.conditionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression})),
-            helpers::nodeField(options.bodyField, true, {}, helpers::maybeTraits(enforce, {traits::Statement}))
-        },
-        {traits::Statement},
-        "While loop."
-    });
+    controller.engine().node(
+        {options.whileNodeKind,
+         {helpers::nodeField(options.conditionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression})),
+          helpers::nodeField(options.bodyField, true, {}, helpers::maybeTraits(enforce, {traits::Statement}))},
+         {traits::Statement},
+         "While loop."});
 
-    controller.engine().rule(core.statementDomain, options.whileKeyword, [core, options](parser::ParserContext &context) {
-        context.consume(options.whileKeyword);
-        ast::NodePtr condition{context.parse(core.expressionDomain)};
-        ast::NodePtr body{context.parse(core.statementDomain)};
+    controller.engine().rule(
+        core.statementDomain, options.whileKeyword, [core, options](parser::ParserContext &context) {
+            context.consume(options.whileKeyword);
+            ast::NodePtr condition{context.parse(core.expressionDomain)};
+            ast::NodePtr body{context.parse(core.statementDomain)};
 
-        ast::NodePtr node{ast::Node::make(options.whileNodeKind)};
-        node->set(options.conditionField, condition);
-        node->set(options.bodyField, body);
-        return node;
-    });
+            ast::NodePtr node{ast::Node::make(options.whileNodeKind)};
+            node->set(options.conditionField, condition);
+            node->set(options.bodyField, body);
+            return node;
+        });
 
-    controller.engine().statement(options.whileNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        int iterations{};
+    controller.engine().statement(
+        options.whileNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            int iterations{};
 
-        while (true) {
-            const runtime::Value condition{context.eval(*node.child(options.conditionField))};
-            if (context.hasSignal() || !condition.truthy()) {
-                break;
+            while (true) {
+                const runtime::Value condition{context.eval(*node.child(options.conditionField))};
+                if (context.hasSignal() || !condition.truthy()) {
+                    break;
+                }
+
+                if (options.maxLoopIterations > 0 && iterations++ >= options.maxLoopIterations) {
+                    throw std::runtime_error("WhileLoopsFeature: maximum loop iteration count exceeded");
+                }
+
+                context.exec(*node.child(options.bodyField));
+
+                if (context.hasSignal()) {
+                    break;
+                }
             }
-
-            if (options.maxLoopIterations > 0 && iterations++ >= options.maxLoopIterations) {
-                throw std::runtime_error("WhileLoopsFeature: maximum loop iteration count exceeded");
-            }
-
-            context.exec(*node.child(options.bodyField));
-
-            if (context.hasSignal()) {
-                break;
-            }
-        }
-    });
+        });
 }
 
 /**
@@ -90,6 +88,5 @@ EssentialPack whileLoops() {
     pack.add<WhileLoopsFeature>();
     return pack;
 }
-
 
 } // namespace qilarium::assets::essentials::controlflow

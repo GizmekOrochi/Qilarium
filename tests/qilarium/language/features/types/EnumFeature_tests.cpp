@@ -1,13 +1,14 @@
 /// @file EnumFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, EnumAndAlias) {
-    Session s;
+    Session s{};
     CHECK(s.run("enum Color { Red=3, Blue }; Color c=Blue; c!=Red;").asBool());
     CHECK_EQ(s.run("typedef int Count; Count n=4; n+2;").asInt(), 6);
-    CHECK(s.fails("Red=Blue;"));
+    CHECK(s.fails("Red=Blue;", "Cannot write to a constant"));
 }
 
 TEST(EnumFeature, ImplicitOrdinal) {

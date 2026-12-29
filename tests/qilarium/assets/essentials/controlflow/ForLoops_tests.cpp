@@ -145,7 +145,7 @@ func main() {
 }
 )")};
 
-    CHECK(throwsRuntimeError([&]() {engine.eval(*program);}));
+    CHECK(throwsRuntimeError([&]() { engine.eval(*program); }));
 }
 
 TEST(ControlFlow, ForPropagatesLanguageDefinedControlSignal) {
@@ -160,10 +160,11 @@ TEST(ControlFlow, ForPropagatesLanguageDefinedControlSignal) {
     engine.expression("Always", [](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
         return qilarium::runtime::Value::boolean(true);
     });
-    engine.statement("Stop", [&stops, stopSignal](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &context) {
-        ++stops;
-        context.signal({stopSignal, qilarium::runtime::Value::voidValue()});
-    });
+    engine.statement(
+        "Stop", [&stops, stopSignal](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &context) {
+            ++stops;
+            context.signal({stopSignal, qilarium::runtime::Value::voidValue()});
+        });
 
     auto loop{qilarium::ast::Node::make("ForStatement")};
     loop->set("condition", qilarium::ast::Node::make("Always"));
@@ -175,4 +176,5 @@ TEST(ControlFlow, ForPropagatesLanguageDefinedControlSignal) {
     CHECK_EQ(stops, 1);
     CHECK(context.hasSignal(stopSignal));
 }
+
 } // namespace

@@ -11,49 +11,49 @@ using qilarium::assets::atomic::TokenPatternMode;
 using qilarium::assets::atomic::AtomicController;
 
 namespace test {
-    // Implémentation concrète pour les tests
-    class IntegerLiteralFeature : public LiteralFeature {
-    public:
-        LiteralInfo info() const override {
-            return LiteralInfo{
-                "integer_literal",
-                "1.0.0",
-                "Represents integer literals like 42 or 0xFF",
-                "IntegerLiteral",
-                TokenPattern::text("42"),
-                {"literal", "integer"},
-                {"lexer"}
-            };
-        }
 
-        void install(AtomicController &controller) const override {
-            (void)controller;
-        }
-    };
+// Implémentation concrète pour les tests
+class IntegerLiteralFeature : public LiteralFeature {
+public:
+    LiteralInfo info() const override {
+        return LiteralInfo{
+            "integer_literal",
+            "1.0.0",
+            "Represents integer literals like 42 or 0xFF",
+            "IntegerLiteral",
+            TokenPattern::text("42"),
+            {"literal", "integer"},
+            {"lexer"}};
+    }
 
-    class KeywordLiteralFeature : public LiteralFeature {
-    public:
-        LiteralInfo info() const override {
-            return LiteralInfo{
-                "true_keyword",
-                "0.2.0",
-                "Boolean true literal",
-                "BooleanLiteral",
-                TokenPattern::keywordText("true"),
-                {"literal", "boolean"},
-                {"lexer"}
-            };
-        }
+    void install(AtomicController &controller) const override {
+        (void)controller;
+    }
+};
 
-        void install(AtomicController &controller) const override {
-            (void)controller;
-        }
-    };
+class KeywordLiteralFeature : public LiteralFeature {
+public:
+    LiteralInfo info() const override {
+        return LiteralInfo{
+            "true_keyword",
+            "0.2.0",
+            "Boolean true literal",
+            "BooleanLiteral",
+            TokenPattern::keywordText("true"),
+            {"literal", "boolean"},
+            {"lexer"}};
+    }
+
+    void install(AtomicController &controller) const override {
+        (void)controller;
+    }
+};
+
 } // namespace test
 
 TEST(LiteralFeature, InfoReturnsCorrectDefaultMetadata) {
-    test::IntegerLiteralFeature feature;
-    LiteralInfo info = feature.info();
+    test::IntegerLiteralFeature feature{};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.id == "integer_literal");
     CHECK(info.version == "1.0.0");
@@ -70,8 +70,8 @@ TEST(LiteralFeature, InfoReturnsCorrectDefaultMetadata) {
 }
 
 TEST(LiteralFeature, InfoHandlesKeywordPattern) {
-    test::KeywordLiteralFeature feature;
-    LiteralInfo info = feature.info();
+    test::KeywordLiteralFeature feature{};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.id == "true_keyword");
     CHECK(info.pattern.mode == TokenPatternMode::Text);

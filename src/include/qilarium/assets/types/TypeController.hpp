@@ -16,10 +16,12 @@
 #include <vector>
 
 namespace qilarium::assets::atomic {
+
 class LiteralFeature;
 struct LiteralInfo;
 class OperationFeature;
 struct OperationInfo;
+
 } // namespace qilarium::assets::atomic
 
 namespace qilarium::assets::types {
@@ -61,16 +63,22 @@ public:
 
         /** @brief Sets the exact number of bits occupied by the primitive. */
         PrimitiveBuilder &bits(std::size_t bits);
+
         /** @brief Sets the exact storage alignment in bits. */
         PrimitiveBuilder &alignmentBits(std::size_t alignmentBits);
+
         /** @brief Convenience setter for byte-based alignments. */
         PrimitiveBuilder &alignmentBytes(std::size_t alignmentBytes);
+
         /** @brief Sets primitive signedness explicitly. */
         PrimitiveBuilder &signedness(PrimitiveSignedness value);
+
         /** @brief Marks the primitive as signed. */
         PrimitiveBuilder &signedType();
+
         /** @brief Marks the primitive as unsigned. */
         PrimitiveBuilder &unsignedType();
+
         /** @brief Marks signedness as not applicable. */
         PrimitiveBuilder &signless();
 
@@ -83,7 +91,9 @@ public:
          */
         template <typename Representation, typename... Args>
         PrimitiveBuilder &representation(Args &&...args) {
-            static_assert(std::is_base_of_v<PrimitiveRepresentation, Representation>, "Representation must derive from PrimitiveRepresentation");
+            static_assert(
+                std::is_base_of_v<PrimitiveRepresentation, Representation>,
+                "Representation must derive from PrimitiveRepresentation");
             type_.setRepresentation(std::make_shared<const Representation>(std::forward<Args>(args)...));
             return *this;
         }
@@ -122,7 +132,8 @@ public:
          * @param rank Relative conversion cost used by overload resolution.
          * @return This builder.
          */
-        PrimitiveBuilder &conversionTo(TypeId target, ConversionKind kind = ConversionKind::Explicit, std::size_t rank = 1);
+        PrimitiveBuilder &
+        conversionTo(TypeId target, ConversionKind kind = ConversionKind::Explicit, std::size_t rank = 1);
 
         /**
          * @brief Attaches metadata to a conversion previously declared by conversionTo().
@@ -136,8 +147,10 @@ public:
         template <typename Extension, typename... Args>
         PrimitiveBuilder &conversionExtension(const TypeId &target, Args &&...args) {
             auto it{pendingConversions_.find(target)};
-            if (it == pendingConversions_.end())
-                throw std::runtime_error("TypeController::PrimitiveBuilder::conversionExtension: conversion must be declared first");
+            if (it == pendingConversions_.end()) {
+                throw std::runtime_error(
+                    "TypeController::PrimitiveBuilder::conversionExtension: conversion must be declared first");
+            }
 
             it->second.extensions.emplace<Extension>(std::forward<Args>(args)...);
             return *this;
@@ -146,7 +159,9 @@ public:
         /**
          * @brief Returns the primitive descriptor currently accumulated by the builder.
          */
-        const PrimitiveType &definition() const noexcept { return type_; }
+        const PrimitiveType &definition() const noexcept {
+            return type_;
+        }
 
         /**
          * @brief Validates and registers the primitive and its pending conversions.
@@ -155,7 +170,7 @@ public:
         registry::RegisterStatus commit();
 
     private:
-        TypeController *controller_{nullptr};
+        TypeController *controller_{};
         PrimitiveType type_{};
         std::unordered_map<TypeId, TypeConversion, TypeIdHash> pendingConversions_{};
     };
@@ -178,7 +193,9 @@ public:
      * @brief Declares a type name that may be defined later.
      * @param name Source-level type name.
      */
-    void declareType(std::string name) { declareType(TypeId{std::move(name)}); }
+    void declareType(std::string name) {
+        declareType(TypeId{std::move(name)});
+    }
 
     /**
      * @brief Checks whether a type identifier has been declared.
@@ -198,7 +215,9 @@ public:
     bool hasType(const TypeId &id) const;
 
     /** @brief Checks whether a concrete type exists for name. */
-    bool hasType(const std::string &name) const { return hasType(TypeId{name}); }
+    bool hasType(const std::string &name) const {
+        return hasType(TypeId{name});
+    }
 
     /**
      * @brief Finds a registered type.
@@ -271,7 +290,9 @@ public:
     PrimitiveBuilder definePrimitive(TypeId id);
 
     /** @brief Starts fluent construction of a primitive type from a name. */
-    PrimitiveBuilder definePrimitive(std::string name) { return definePrimitive(TypeId{std::move(name)}); }
+    PrimitiveBuilder definePrimitive(std::string name) {
+        return definePrimitive(TypeId{std::move(name)});
+    }
 
     /**
      * @brief Registers an already constructed primitive descriptor.
@@ -284,7 +305,9 @@ public:
     bool hasPrimitive(const TypeId &id) const;
 
     /** @brief Checks whether name resolves to a registered PrimitiveType. */
-    bool hasPrimitive(const std::string &name) const { return hasPrimitive(TypeId{name}); }
+    bool hasPrimitive(const std::string &name) const {
+        return hasPrimitive(TypeId{name});
+    }
 
     /**
      * @brief Finds a registered primitive descriptor.
@@ -301,7 +324,9 @@ public:
     const PrimitiveType &requirePrimitive(const TypeId &id) const;
 
     /** @brief Retrieves a registered primitive descriptor by name. */
-    const PrimitiveType &requirePrimitive(const std::string &name) const { return requirePrimitive(TypeId{name}); }
+    const PrimitiveType &requirePrimitive(const std::string &name) const {
+        return requirePrimitive(TypeId{name});
+    }
 
     /** @brief Returns the identifiers of all registered primitive descriptors. */
     std::vector<TypeId> primitiveIds() const;
@@ -320,7 +345,12 @@ public:
      * @param extensions Optional typed metadata associated with the conversion.
      * @return Registration status.
      */
-    registry::RegisterStatus registerConversion(TypeId source, TypeId target, ConversionKind kind = ConversionKind::Explicit, std::size_t rank = 1, ExtensionSet extensions = {});
+    registry::RegisterStatus registerConversion(
+        TypeId source,
+        TypeId target,
+        ConversionKind kind = ConversionKind::Explicit,
+        std::size_t rank = 1,
+        ExtensionSet extensions = {});
 
     /**
      * @brief Finds a registered direct conversion.
@@ -349,7 +379,9 @@ public:
     void finalize();
 
     /** @brief Reports whether finalize() has been called successfully. */
-    bool finalized() const noexcept { return finalized_; }
+    bool finalized() const noexcept {
+        return finalized_;
+    }
 
     // Literal semantics
 
@@ -403,7 +435,11 @@ public:
      * @param extensions Optional metadata associated with the signature.
      * @return Registration status.
      */
-    registry::RegisterStatus registerOperation(const atomic::OperationFeature &operation, std::vector<TypeId> operands, TypeId result, ExtensionSet extensions = {});
+    registry::RegisterStatus registerOperation(
+        const atomic::OperationFeature &operation,
+        std::vector<TypeId> operands,
+        TypeId result,
+        ExtensionSet extensions = {});
 
     /**
      * @brief Registers a concrete overload using OperationInfo.
@@ -419,10 +455,12 @@ public:
      * @param operands Operand types.
      * @return Resolution when successful, otherwise std::nullopt.
      */
-    std::optional<OperationResolution> resolveOperation(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const;
+    std::optional<OperationResolution>
+    resolveOperation(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const;
 
     /** @brief Resolves an operation described by OperationInfo. */
-    std::optional<OperationResolution> resolveOperation(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const;
+    std::optional<OperationResolution>
+    resolveOperation(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const;
 
     /**
      * @brief Resolves an operation with explicit status and diagnostics.
@@ -430,10 +468,12 @@ public:
      * @param operands Operand types.
      * @return Detailed resolution result.
      */
-    OperationResolutionResult resolveOperationDetailed(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const;
+    OperationResolutionResult
+    resolveOperationDetailed(const atomic::OperationFeature &operation, std::span<const TypeId> operands) const;
 
     /** @brief Resolves an OperationInfo with explicit status and diagnostics. */
-    OperationResolutionResult resolveOperationDetailed(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const;
+    OperationResolutionResult
+    resolveOperationDetailed(const atomic::OperationInfo &operation, std::span<const TypeId> operands) const;
 
     /**
      * @brief Registers an owned fallback semantic rule for an operation.
@@ -485,7 +525,7 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> literalFeaturesByNodeKind_{};
     std::unordered_map<std::string, std::vector<std::shared_ptr<const OperationSignature>>> operations_{};
     std::unordered_map<std::string, std::vector<std::shared_ptr<const OperationSemanticRule>>> semanticRules_{};
-    bool finalized_{false};
+    bool finalized_{};
 
     /**
      * @brief Ensures the invariant required by `ensureMutable`.
@@ -493,6 +533,7 @@ private:
      * @param owner Value supplied for `owner`.
      */
     void ensureMutable(const char *owner) const;
+
     /**
      * @brief Checks the condition represented by `hasConcreteType`.
      *
@@ -500,6 +541,7 @@ private:
      * @return Value produced by the operation.
      */
     bool hasConcreteType(const TypeId &id) const noexcept;
+
     /**
      * @brief Performs the `wouldCreateAliasCycle` operation.
      *
@@ -508,18 +550,21 @@ private:
      * @return Value produced by the operation.
      */
     bool wouldCreateAliasCycle(const TypeId &alias, const TypeId &target) const;
+
     /**
      * @brief Validates data through `validateTypeDefinition`.
      *
      * @param type Value supplied for `type`.
      */
     static void validateTypeDefinition(const TypeDefinition &type);
+
     /**
      * @brief Validates data through `validatePrimitive`.
      *
      * @param type Value supplied for `type`.
      */
     void validatePrimitive(const PrimitiveType &type) const;
+
     /**
      * @brief Validates data through `validateConversion`.
      *
@@ -535,7 +580,8 @@ private:
      * @param conversions Value supplied for `conversions`.
      * @return Value produced by the operation.
      */
-    registry::RegisterStatus commitPrimitive(PrimitiveType type, std::unordered_map<TypeId, TypeConversion, TypeIdHash> conversions);
+    registry::RegisterStatus
+    commitPrimitive(PrimitiveType type, std::unordered_map<TypeId, TypeConversion, TypeIdHash> conversions);
 
     /**
      * @brief Validates data through `validateLiteralInfo`.
@@ -543,12 +589,14 @@ private:
      * @param literal Value supplied for `literal`.
      */
     static void validateLiteralInfo(const atomic::LiteralInfo &literal);
+
     /**
      * @brief Validates data through `validateOperationInfo`.
      *
      * @param operation Value supplied for `operation`.
      */
     static void validateOperationInfo(const atomic::OperationInfo &operation);
+
     /**
      * @brief Validates data through `validateSignature`.
      *
@@ -564,7 +612,8 @@ private:
      * @param resolution Value supplied for `resolution`.
      * @return Value produced by the operation.
      */
-    OperationResolution materializeSemanticResolution(std::span<const TypeId> operands, SemanticOperationResolution resolution) const;
+    OperationResolution
+    materializeSemanticResolution(std::span<const TypeId> operands, SemanticOperationResolution resolution) const;
 
     /**
      * @brief Performs the `expectedArity` operation.
@@ -573,6 +622,7 @@ private:
      * @return Value produced by the operation.
      */
     static std::size_t expectedArity(const atomic::OperationInfo &operation) noexcept;
+
     /**
      * @brief Resolves data through `resolveLiteralBinding`.
      *
@@ -581,6 +631,7 @@ private:
      * @return Value produced by the operation.
      */
     std::optional<TypeId> resolveLiteralBinding(const LiteralBinding &binding, const ast::Node &node) const;
+
     /**
      * @brief Resolves data through `resolveRegisteredOperations`.
      *
@@ -588,7 +639,9 @@ private:
      * @param operands Value supplied for `operands`.
      * @return Value produced by the operation.
      */
-    OperationResolutionResult resolveRegisteredOperations(const std::string &operationId, std::span<const TypeId> operands) const;
+    OperationResolutionResult
+    resolveRegisteredOperations(const std::string &operationId, std::span<const TypeId> operands) const;
+
     /**
      * @brief Resolves data through `resolveCustomRules`.
      *
@@ -596,7 +649,8 @@ private:
      * @param operands Value supplied for `operands`.
      * @return Value produced by the operation.
      */
-    OperationResolutionResult resolveCustomRules(const std::string &operationId, std::span<const TypeId> operands) const;
+    OperationResolutionResult
+    resolveCustomRules(const std::string &operationId, std::span<const TypeId> operands) const;
 };
 
 } // namespace qilarium::assets::types

@@ -40,6 +40,7 @@ public:
      * @param message Value supplied for `message`.
      */
     MemoryError(MemoryErrorCode code, std::string message);
+
     /**
      * @brief Performs the `code` operation.
      *
@@ -48,17 +49,19 @@ public:
     MemoryErrorCode code() const noexcept;
 
 private:
-    MemoryErrorCode code_;
+    MemoryErrorCode code_{};
 };
 
 struct AddressSpaceId {
-    std::size_t value{0};
+    std::size_t value{};
+
     /**
      * @brief Performs the `valid` operation.
      *
      * @return Value produced by the operation.
      */
     bool valid() const noexcept;
+
     /**
      * @brief Implements the `operator bool` operation.
      *
@@ -69,13 +72,15 @@ struct AddressSpaceId {
 };
 
 struct RegionId {
-    std::size_t value{0};
+    std::size_t value{};
+
     /**
      * @brief Performs the `valid` operation.
      *
      * @return Value produced by the operation.
      */
     bool valid() const noexcept;
+
     /**
      * @brief Implements the `operator bool` operation.
      *
@@ -86,13 +91,15 @@ struct RegionId {
 };
 
 struct AllocationId {
-    std::size_t value{0};
+    std::size_t value{};
+
     /**
      * @brief Performs the `valid` operation.
      *
      * @return Value produced by the operation.
      */
     bool valid() const noexcept;
+
     /**
      * @brief Implements the `operator bool` operation.
      *
@@ -103,13 +110,15 @@ struct AllocationId {
 };
 
 struct LifetimeId {
-    std::size_t value{0};
+    std::size_t value{};
+
     /**
      * @brief Performs the `valid` operation.
      *
      * @return Value produced by the operation.
      */
     bool valid() const noexcept;
+
     /**
      * @brief Implements the `operator bool` operation.
      *
@@ -128,6 +137,7 @@ struct AddressSpaceIdHash {
      */
     std::size_t operator()(AddressSpaceId id) const noexcept;
 };
+
 struct RegionIdHash {
     /**
      * @brief Invokes the callable object.
@@ -137,6 +147,7 @@ struct RegionIdHash {
      */
     std::size_t operator()(RegionId id) const noexcept;
 };
+
 struct AllocationIdHash {
     /**
      * @brief Invokes the callable object.
@@ -146,6 +157,7 @@ struct AllocationIdHash {
      */
     std::size_t operator()(AllocationId id) const noexcept;
 };
+
 struct LifetimeIdHash {
     /**
      * @brief Invokes the callable object.
@@ -159,7 +171,7 @@ struct LifetimeIdHash {
 /** Bit-precise address within one Qilarium address space. */
 struct Address {
     AddressSpaceId space{};
-    std::size_t bitOffset{0};
+    std::size_t bitOffset{};
 
     /**
      * @brief Performs the `advanced` operation.
@@ -174,7 +186,7 @@ struct Address {
 /** Continuous bit range constrained to one address space. */
 struct AddressRange {
     Address begin{};
-    std::size_t bitSize{0};
+    std::size_t bitSize{};
 
     /**
      * @brief Checks the condition represented by `empty`.
@@ -182,12 +194,14 @@ struct AddressRange {
      * @return Value produced by the operation.
      */
     bool empty() const noexcept;
+
     /**
      * @brief Completes the operation represented by `endBitOffset`.
      *
      * @return Value produced by the operation.
      */
     std::size_t endBitOffset() const;
+
     /**
      * @brief Checks the condition represented by `contains`.
      *
@@ -195,6 +209,7 @@ struct AddressRange {
      * @return Value produced by the operation.
      */
     bool contains(Address address) const;
+
     /**
      * @brief Checks the condition represented by `contains`.
      *
@@ -202,6 +217,7 @@ struct AddressRange {
      * @return Value produced by the operation.
      */
     bool contains(const AddressRange &other) const;
+
     /**
      * @brief Checks the condition represented by `overlaps`.
      *
@@ -215,7 +231,7 @@ struct AddressRange {
 struct AddressSpaceDefinition {
     AddressSpaceId id{};
     std::string name{};
-    std::size_t bitSize{0};
+    std::size_t bitSize{};
     types::ExtensionSet extensions{};
     MemoryCapabilitySet capabilities{};
 };
@@ -229,10 +245,7 @@ struct MemoryRegion {
     MemoryCapabilitySet capabilities{};
 };
 
-enum class AllocationState {
-    Active,
-    Released
-};
+enum class AllocationState { Active, Released };
 
 /** Reserved raw bit range. Allocations intentionally carry no TypeId. */
 struct Allocation {

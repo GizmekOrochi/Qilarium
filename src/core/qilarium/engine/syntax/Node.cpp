@@ -11,8 +11,7 @@ namespace qilarium::ast {
  *
  * @param kind Value supplied for `kind`.
  */
-Node::Node(std::string kind)
-    : kind_{std::move(kind)}, fields_{}, span_{}, metadata_{} {
+Node::Node(std::string kind) : kind_{std::move(kind)}, fields_{}, span_{}, metadata_{} {
     if (kind_.empty()) {
         throw std::runtime_error("Node::Node: kind cannot be empty");
     }
@@ -23,8 +22,7 @@ Node::Node(std::string kind)
  *
  * @param kind Value supplied for `kind`.
  */
-Node::Node(const ids::NodeKind &kind)
-    : Node{kind.value} {}
+Node::Node(const ids::NodeKind &kind) : Node{kind.value} {}
 
 /**
  * @brief Creates a value through `make`.
@@ -285,8 +283,7 @@ const metadata::MetadataStore &Node::metadata() const noexcept {
  *
  * @param duplicatePolicy Value supplied for `duplicatePolicy`.
  */
-NodeRegistry::NodeRegistry(registry::DuplicatePolicy duplicatePolicy)
-    : schemas_{}, duplicatePolicy_{duplicatePolicy} {}
+NodeRegistry::NodeRegistry(registry::DuplicatePolicy duplicatePolicy) : schemas_{}, duplicatePolicy_{duplicatePolicy} {}
 
 /**
  * @brief Registers data through `registerNode`.
@@ -425,7 +422,8 @@ bool NodeRegistry::fieldMatchesKind(const Field &field, FieldKind kind) {
  */
 void NodeRegistry::validateFieldKnown(const NodeSchema &schema, const std::string &fieldName, const Node &node) const {
     if (!findFieldSchema(schema, fieldName)) {
-        throw std::runtime_error("NodeRegistry::validateFieldKnown: node kind '" + node.kind() + "' has unknown field '" + fieldName + "'");
+        throw std::runtime_error(
+            "NodeRegistry::validateFieldKnown: node kind '" + node.kind() + "' has unknown field '" + fieldName + "'");
     }
 }
 
@@ -442,7 +440,9 @@ void NodeRegistry::validateRequiredFields(const NodeSchema &schema, const Node &
         }
 
         if (!node.has(fieldSchema.name)) {
-            throw std::runtime_error("NodeRegistry::validateRequiredFields: node kind '" + node.kind() + "' is missing required field '" + fieldSchema.name + "'");
+            throw std::runtime_error(
+                "NodeRegistry::validateRequiredFields: node kind '" + node.kind() + "' is missing required field '" +
+                fieldSchema.name + "'");
         }
     }
 }
@@ -466,14 +466,18 @@ void NodeRegistry::validateFieldTypes(const NodeSchema &schema, const Node &node
         }
 
         if (!fieldMatchesKind(field, fieldSchema->kind)) {
-            throw std::runtime_error("NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName + "' has invalid type");
+            throw std::runtime_error(
+                "NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName +
+                "' has invalid type");
         }
 
         if (fieldSchema->kind == FieldKind::Node) {
             const NodePtr &child{std::get<NodePtr>(field)};
 
             if (!child) {
-                throw std::runtime_error("NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName + "' contains null child");
+                throw std::runtime_error(
+                    "NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName +
+                    "' contains null child");
             }
 
             validateChildConstraints(*fieldSchema, *child, node);
@@ -484,7 +488,9 @@ void NodeRegistry::validateFieldTypes(const NodeSchema &schema, const Node &node
 
             for (const NodePtr &child : children) {
                 if (!child) {
-                    throw std::runtime_error("NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName + "' contains null child");
+                    throw std::runtime_error(
+                        "NodeRegistry::validateFieldTypes: node kind '" + node.kind() + "' field '" + fieldName +
+                        "' contains null child");
                 }
 
                 validateChildConstraints(*fieldSchema, *child, node);
@@ -500,14 +506,16 @@ void NodeRegistry::validateFieldTypes(const NodeSchema &schema, const Node &node
  * @param child Value supplied for `child`.
  * @param owner Value supplied for `owner`.
  */
-void NodeRegistry::validateChildConstraints(const FieldSchema &fieldSchema, const Node &child, const Node &owner) const {
+void NodeRegistry::validateChildConstraints(
+    const FieldSchema &fieldSchema, const Node &child, const Node &owner) const {
     if (!fieldSchema.allowedNodeKinds.empty()) {
-        const auto iter{std::find(fieldSchema.allowedNodeKinds.begin(), fieldSchema.allowedNodeKinds.end(), child.kind())};
+        const auto iter{
+            std::find(fieldSchema.allowedNodeKinds.begin(), fieldSchema.allowedNodeKinds.end(), child.kind())};
 
         if (iter == fieldSchema.allowedNodeKinds.end()) {
             throw std::runtime_error(
-                "NodeRegistry::validateChildConstraints: node kind '" + owner.kind() + "' field '" + fieldSchema.name
-                + "' rejects child kind '" + child.kind() + "'");
+                "NodeRegistry::validateChildConstraints: node kind '" + owner.kind() + "' field '" + fieldSchema.name +
+                "' rejects child kind '" + child.kind() + "'");
         }
     }
 
@@ -523,8 +531,8 @@ void NodeRegistry::validateChildConstraints(const FieldSchema &fieldSchema, cons
 
         if (!matched) {
             throw std::runtime_error(
-                "NodeRegistry::validateChildConstraints: node kind '" + owner.kind() + "' field '" + fieldSchema.name
-                + "' rejects child kind '" + child.kind() + "' because it has none of the required traits");
+                "NodeRegistry::validateChildConstraints: node kind '" + owner.kind() + "' field '" + fieldSchema.name +
+                "' rejects child kind '" + child.kind() + "' because it has none of the required traits");
         }
     }
 }

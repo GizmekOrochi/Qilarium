@@ -6,10 +6,16 @@
 #include <utility>
 
 namespace {
+
 using namespace qilarium;
 
-template <class Fn> bool fails(Fn &&fn) {
-    try { fn(); } catch (const std::runtime_error &) { return true; }
+template <class Fn>
+bool fails(Fn &&fn) {
+    try {
+        fn();
+    } catch (const std::runtime_error &) {
+        return true;
+    }
     return false;
 }
 
@@ -78,11 +84,12 @@ TEST(EngineFoundationDiagnostics, FormatsAllSourceLocationsAndCodes) {
     diagnostic.span.begin = {"main.nova", 10, 3, 7};
     diagnostic.span.end = {"main.nova", 11, 3, 8};
     diagnostic.labels.push_back({{{"lib.nova", 4, 1, 5}, {"lib.nova", 5, 1, 6}}, "declared here"});
-    diagnostic.notes.push_back({"from included source", diagnostics::SourceSpan{{"lib.nova", 4, 1, 5}, {"lib.nova", 5, 1, 6}}});
+    diagnostic.notes.push_back(
+        {"from included source", diagnostics::SourceSpan{{"lib.nova", 4, 1, 5}, {"lib.nova", 5, 1, 6}}});
     diagnostic.fixes.push_back({{{"main.nova", 10, 3, 7}, {"main.nova", 11, 3, 8}}, ";", "insert punctuation"});
     engine.report(std::move(diagnostic));
     engine.warning("warning without location");
-    const auto text = engine.format();
+    const auto text{engine.format()};
     CHECK(text.find("error: main.nova:3:7: expected ';' [parser.expected-token]") != std::string::npos);
     CHECK(text.find("label: lib.nova:1:5: declared here") != std::string::npos);
     CHECK(text.find("note: lib.nova:1:5: from included source") != std::string::npos);
@@ -95,7 +102,7 @@ TEST(EngineFoundationDiagnostics, LexerExceptionKeepsFileAndStableCode) {
     const source::Source bad{"main.nova", "main.nova", "ok @\n"};
     CHECK(fails([&] { engine.tokenizeSource(bad); }));
     CHECK(engine.diagnostics().diagnostics().size() == 1);
-    const auto &d = engine.diagnostics().diagnostics()[0];
+    const auto &d{engine.diagnostics().diagnostics()[0]};
     CHECK(d.code == "lexer.unexpected-character");
     CHECK(d.span.begin.file == "main.nova");
     CHECK(d.span.begin.line == 1);
@@ -109,7 +116,7 @@ TEST(EngineFoundationDiagnostics, ParserFailureCarriesTokenSourceSpan) {
     lexer::Lexer scan{engine.lexer()};
     CHECK(fails([&] { engine.parseTokens(scan.tokenize("abc", "included.nova"), "expr"); }));
     CHECK(engine.diagnostics().diagnostics().size() == 1);
-    const auto &d = engine.diagnostics().diagnostics()[0];
+    const auto &d{engine.diagnostics().diagnostics()[0]};
     CHECK(d.code == "parser.no-rule");
     CHECK(d.span.begin.file == "included.nova");
     CHECK(d.span.begin.line == 1);

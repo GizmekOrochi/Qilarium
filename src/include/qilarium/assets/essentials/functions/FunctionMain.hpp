@@ -43,4 +43,4 @@ public:
  */
 EssentialPack functionMain();
 
-}
+} // namespace qilarium::assets::essentials::functions

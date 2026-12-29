@@ -28,3 +28,5 @@ cmake --build build --parallel
 ```
 
 On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/qilarium.exe`. Git Bash is required for CLI integration tests.
+
+Run the [test suite](tests/README.md) with `ctest --test-dir build -C Release --output-on-failure`.

@@ -20,9 +20,12 @@ namespace {
  * @return Value produced by the operation.
  */
 std::string trim(std::string value) {
-    const auto isSpace = [](unsigned char ch) { return std::isspace(ch) != 0; };
-    auto begin = std::find_if_not(value.begin(), value.end(), [&](char ch) { return isSpace(static_cast<unsigned char>(ch)); });
-    auto end = std::find_if_not(value.rbegin(), value.rend(), [&](char ch) { return isSpace(static_cast<unsigned char>(ch)); }).base();
+    const auto isSpace{[](unsigned char ch) { return std::isspace(ch) != 0; }};
+    auto begin{
+        std::find_if_not(value.begin(), value.end(), [&](char ch) { return isSpace(static_cast<unsigned char>(ch)); })};
+    auto end{std::find_if_not(value.rbegin(), value.rend(), [&](char ch) {
+                 return isSpace(static_cast<unsigned char>(ch));
+             }).base()};
     if (begin >= end) {
         return {};
     }
@@ -48,18 +51,14 @@ bool startsWithAt(const std::string &text, std::size_t pos, const std::string &n
  * @param text Value supplied for `text`.
  * @param origin Value supplied for `origin`.
  */
-void appendFragment(
-    std::vector<SourceFragment> &output,
-    std::string text,
-    diagnostics::SourceLocation origin) {
+void appendFragment(std::vector<SourceFragment> &output, std::string text, diagnostics::SourceLocation origin) {
     if (text.empty()) {
         return;
     }
 
     if (!output.empty()) {
         SourceFragment &last{output.back()};
-        if (last.origin.file == origin.file
-            && last.origin.offset + last.text.size() == origin.offset) {
+        if (last.origin.file == origin.file && last.origin.offset + last.text.size() == origin.offset) {
             last.text += std::move(text);
             return;
         }
@@ -68,11 +67,7 @@ void appendFragment(
     output.push_back({std::move(text), std::move(origin)});
 }
 
-enum class BlockCommentState {
-    None,
-    Source,
-    SuppressedDirective
-};
+enum class BlockCommentState { None, Source, SuppressedDirective };
 
 struct LineScanResult {
     std::optional<Directive> directive{};
@@ -161,8 +156,7 @@ LineScanResult scanLine(
         if (!seenCode && startsWithAt(lineText, index, options.directivePrefix)) {
             const std::size_t directiveStart{index};
             index += options.directivePrefix.size();
-            while (index < lineText.size()
-                && std::isspace(static_cast<unsigned char>(lineText[index])) != 0) {
+            while (index < lineText.size() && std::isspace(static_cast<unsigned char>(lineText[index])) != 0) {
                 ++index;
             }
 
@@ -177,13 +171,11 @@ LineScanResult scanLine(
 
             if (nameStart == index) {
                 throw std::runtime_error(
-                    "PreprocessorController::process: expected directive name at line "
-                    + std::to_string(lineNumber));
+                    "PreprocessorController::process: expected directive name at line " + std::to_string(lineNumber));
             }
 
             const std::string name{lineText.substr(nameStart, index - nameStart)};
-            while (index < lineText.size()
-                && std::isspace(static_cast<unsigned char>(lineText[index])) != 0) {
+            while (index < lineText.size() && std::isspace(static_cast<unsigned char>(lineText[index])) != 0) {
                 ++index;
             }
 
@@ -253,15 +245,14 @@ LineScanResult scanLine(
                 ++cursor;
             }
 
-            const auto isSpace = [](unsigned char ch) { return std::isspace(ch) != 0; };
+            const auto isSpace{[](unsigned char ch) { return std::isspace(ch) != 0; }};
             std::size_t argumentBegin{};
-            while (argumentBegin < argumentsText.size()
-                && isSpace(static_cast<unsigned char>(argumentsText[argumentBegin]))) {
+            while (argumentBegin < argumentsText.size() &&
+                   isSpace(static_cast<unsigned char>(argumentsText[argumentBegin]))) {
                 ++argumentBegin;
             }
             std::size_t argumentEnd{argumentsText.size()};
-            while (argumentEnd > argumentBegin
-                && isSpace(static_cast<unsigned char>(argumentsText[argumentEnd - 1]))) {
+            while (argumentEnd > argumentBegin && isSpace(static_cast<unsigned char>(argumentsText[argumentEnd - 1]))) {
                 --argumentEnd;
             }
 
@@ -273,9 +264,10 @@ LineScanResult scanLine(
             directive.arguments = argumentsText.substr(argumentBegin, argumentEnd - argumentBegin);
             directive.span = {
                 {fileName, lineOffset + directiveStart, lineNumber, static_cast<int>(directiveStart + 1)},
-                {fileName, lineOffset + (directive.arguments.empty() ? nameStart + name.size() : sourceArgumentEnd),
-                    lineNumber,
-                    static_cast<int>((directive.arguments.empty() ? nameStart + name.size() : sourceArgumentEnd) + 1)}};
+                {fileName,
+                 lineOffset + (directive.arguments.empty() ? nameStart + name.size() : sourceArgumentEnd),
+                 lineNumber,
+                 static_cast<int>((directive.arguments.empty() ? nameStart + name.size() : sourceArgumentEnd) + 1)}};
             directive.argumentsSpan = {
                 {fileName, lineOffset + sourceArgumentBegin, lineNumber, static_cast<int>(sourceArgumentBegin + 1)},
                 {fileName, lineOffset + sourceArgumentEnd, lineNumber, static_cast<int>(sourceArgumentEnd + 1)}};
@@ -335,11 +327,7 @@ SplitWordResult splitFirstWord(const std::string &text) {
  * @return Value produced by the operation.
  */
 diagnostics::SourceLocation sourceEndLocation(const Source &source) {
-    diagnostics::SourceLocation location{
-        source.name.empty() ? source.id : source.name,
-        0,
-        1,
-        1};
+    diagnostics::SourceLocation location{source.name.empty() ? source.id : source.name, 0, 1, 1};
 
     for (char ch : source.text) {
         ++location.offset;
@@ -521,10 +509,8 @@ PreprocessorController::PreprocessorController(registry::DuplicatePolicy duplica
  * @param mode Value supplied for `mode`.
  * @return Value produced by the operation.
  */
-registry::RegisterStatus PreprocessorController::directive(
-    std::string name,
-    DirectiveHandler handler,
-    DirectiveMode mode) {
+registry::RegisterStatus
+PreprocessorController::directive(std::string name, DirectiveHandler handler, DirectiveMode mode) {
     if (name.empty()) {
         throw std::runtime_error("PreprocessorController::directive: name cannot be empty");
     }
@@ -536,8 +522,11 @@ registry::RegisterStatus PreprocessorController::directive(
     }
 
     return registry::registerEntry(
-        directives_, std::move(name), DirectiveEntry{std::move(handler), mode},
-        duplicatePolicy_, "PreprocessorController::directive");
+        directives_,
+        std::move(name),
+        DirectiveEntry{std::move(handler), mode},
+        duplicatePolicy_,
+        "PreprocessorController::directive");
 }
 
 /**
@@ -594,18 +583,21 @@ PreprocessedSource PreprocessorController::process(
     std::vector<std::string> sourceStack{};
     std::vector<SourceFragment> output{};
 
-    std::function<void(const Source &)> processSource;
-    processSource = [&](const Source &current) {
+    std::function<void(const Source &)> processSource{[&](const Source &current) {
         if (current.id.empty()) {
             throw std::runtime_error("PreprocessorController::process: included source id cannot be empty");
         }
         if (std::find(sourceStack.begin(), sourceStack.end(), current.id) != sourceStack.end()) {
             std::string chain{};
             for (const std::string &id : sourceStack) {
-                if (!chain.empty()) chain += " -> ";
+                if (!chain.empty()) {
+                    chain += " -> ";
+                }
                 chain += id;
             }
-            if (!chain.empty()) chain += " -> ";
+            if (!chain.empty()) {
+                chain += " -> ";
+            }
             chain += current.id;
             throw std::runtime_error("PreprocessorController::process: cyclic source inclusion detected: " + chain);
         }
@@ -648,8 +640,7 @@ PreprocessedSource PreprocessorController::process(
             const std::size_t end{newline == std::string::npos ? current.text.size() : newline + 1};
             const std::string_view line{current.text.data() + offset, end - offset};
 
-            LineScanResult scanned{scanLine(
-                current, line, offset, lineNumber, blockComment, lexerRules, options)};
+            LineScanResult scanned{scanLine(current, line, offset, lineNumber, blockComment, lexerRules, options)};
             blockComment = scanned.blockComment;
 
             if (scanned.directive) {
@@ -717,8 +708,8 @@ PreprocessedSource PreprocessorController::process(
 
         if (blockComment == BlockCommentState::SuppressedDirective) {
             throw std::runtime_error(
-                "PreprocessorController::process: unterminated block comment in directive from source '"
-                + current.id + "'");
+                "PreprocessorController::process: unterminated block comment in directive from source '" + current.id +
+                "'");
         }
 
         if (conditionals.size() != conditionalFloor) {
@@ -727,7 +718,7 @@ PreprocessedSource PreprocessorController::process(
         }
 
         sourceStack.pop_back();
-    };
+    }};
 
     processSource(root);
     return {std::move(output), sourceEndLocation(root)};

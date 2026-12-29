@@ -31,8 +31,10 @@ using LiteralTypeResolver = std::function<std::optional<TypeId>(const ast::Node 
 struct OperationSignature {
     /** @brief Ordered operand types accepted by the overload. */
     std::vector<TypeId> operands{};
+
     /** @brief Type produced by the operation. */
     TypeId result{};
+
     /** @brief Language-defined metadata attached to the overload. */
     ExtensionSet extensions{};
 };
@@ -42,11 +44,14 @@ struct OperationSignature {
  */
 struct ConversionStep {
     /** @brief Zero-based index of the converted operand. */
-    std::size_t operandIndex{0};
+    std::size_t operandIndex{};
+
     /** @brief Canonical source type of the operand. */
     TypeId source{};
+
     /** @brief Canonical target type required by the selected overload. */
     TypeId target{};
+
     /** @brief Registered conversion descriptor used for the step. */
     TypeConversion conversion{};
 };
@@ -61,10 +66,13 @@ struct ConversionStep {
 struct OperationResolution {
     /** @brief Type produced after applying the selected semantic resolution. */
     TypeId result{};
+
     /** @brief Ordered set of operand conversions required by the resolution. */
     std::vector<ConversionStep> conversions{};
+
     /** @brief Selected registered signature, or nullptr for a custom rule. */
     std::shared_ptr<const OperationSignature> signature{};
+
     /** @brief Metadata associated with the resolved operation. */
     ExtensionSet extensions{};
 
@@ -72,7 +80,9 @@ struct OperationResolution {
      * @brief Reports whether the resolution requires no operand conversion.
      * @return true when every operand already has the required type.
      */
-    bool exact() const noexcept { return conversions.empty(); }
+    bool exact() const noexcept {
+        return conversions.empty();
+    }
 };
 
 /**
@@ -83,7 +93,8 @@ struct OperationResolution {
  */
 struct SemanticConversionRequest {
     /** @brief Zero-based index of the operand to convert. */
-    std::size_t operandIndex{0};
+    std::size_t operandIndex{};
+
     /** @brief Requested canonical target type. */
     TypeId target{};
 };
@@ -97,8 +108,10 @@ struct SemanticConversionRequest {
 struct SemanticOperationResolution {
     /** @brief Type produced by the semantic rule. */
     TypeId result{};
+
     /** @brief Operand conversion requests required by the rule. */
     std::vector<SemanticConversionRequest> conversions{};
+
     /** @brief Optional language-defined metadata attached to the result. */
     ExtensionSet extensions{};
 };
@@ -109,10 +122,12 @@ struct SemanticOperationResolution {
 struct OperationCandidateDiagnostic {
     /** @brief Operand types expected by the candidate. */
     std::vector<TypeId> operands{};
+
     /** @brief Result type produced by the candidate. */
     TypeId result{};
+
     /** @brief Total implicit-conversion cost of the candidate. */
-    std::size_t conversionCost{0};
+    std::size_t conversionCost{};
 };
 
 /**
@@ -121,6 +136,7 @@ struct OperationCandidateDiagnostic {
 struct OperationResolutionDiagnostic {
     /** @brief Diagnostic summary. */
     std::string message{};
+
     /** @brief Relevant overload candidates, when available. */
     std::vector<OperationCandidateDiagnostic> candidates{};
 };
@@ -152,8 +168,10 @@ enum class OperationResolutionStatus {
 struct OperationResolutionResult {
     /** @brief Resolution status. */
     OperationResolutionStatus status{OperationResolutionStatus::NoMatch};
+
     /** @brief Successful resolution when status is Resolved. */
     std::optional<OperationResolution> resolution{};
+
     /** @brief Diagnostic information for success or failure analysis. */
     OperationResolutionDiagnostic diagnostic{};
 
@@ -181,7 +199,8 @@ struct OperationResolutionResult {
      * @param candidates Equally viable overload candidates.
      * @return A result with status Ambiguous.
      */
-    static OperationResolutionResult ambiguous(std::string message = {}, std::vector<OperationCandidateDiagnostic> candidates = {}) {
+    static OperationResolutionResult
+    ambiguous(std::string message = {}, std::vector<OperationCandidateDiagnostic> candidates = {}) {
         return {OperationResolutionStatus::Ambiguous, std::nullopt, {std::move(message), std::move(candidates)}};
     }
 
@@ -236,7 +255,9 @@ public:
      * @brief Returns the priority used when several semantic rules match.
      * @return Rule priority. Higher-level selection semantics are controlled by TypeController.
      */
-    virtual int priority() const noexcept { return 0; }
+    virtual int priority() const noexcept {
+        return 0;
+    }
 
     /**
      * @brief Attempts to resolve an operation for the supplied operand types.
@@ -244,7 +265,8 @@ public:
      * @param operands Canonical operand types supplied to the operation.
      * @return A declarative resolution when the rule matches, otherwise std::nullopt.
      */
-    virtual std::optional<SemanticOperationResolution> resolve(const TypeController &types, std::span<const TypeId> operands) const = 0;
+    virtual std::optional<SemanticOperationResolution>
+    resolve(const TypeController &types, std::span<const TypeId> operands) const = 0;
 };
 
 } // namespace qilarium::assets::types

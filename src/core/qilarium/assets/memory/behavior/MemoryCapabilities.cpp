@@ -48,8 +48,9 @@ bool MemoryCapabilitySet::empty() const noexcept {
  * @brief Ensures the invariant required by `ensureMutable`.
  */
 void MemoryCapabilitySet::ensureMutable() const {
-    if (frozen_)
+    if (frozen_) {
         throw std::runtime_error("MemoryCapabilitySet: committed behavior is immutable");
+    }
 }
 
 } // namespace qilarium::assets::memory

@@ -8,12 +8,12 @@
 
 namespace {
 
-qilarium::controllers::EngineController makeEngine(
-    std::unordered_map<std::string, qilarium::source::Source> files) {
+qilarium::controllers::EngineController makeEngine(std::unordered_map<std::string, qilarium::source::Source> files) {
     qilarium::controllers::EngineController engine{};
     engine.sources().resolver(
         "memory",
-        [files = std::move(files)](const qilarium::source::SourceRequest &request) -> std::optional<qilarium::source::Source> {
+        [files = std::move(files)](
+            const qilarium::source::SourceRequest &request) -> std::optional<qilarium::source::Source> {
             const auto iter{files.find(request.specifier)};
             if (iter == files.end()) {
                 return std::nullopt;
@@ -38,8 +38,7 @@ bool throwsRuntimeError(const std::function<void()> &fn) {
 TEST(Preprocessor, ConditionalCompilationRunsBeforeLanguageLexer) {
     auto engine{makeEngine({})};
     const qilarium::source::Source source{
-        "main", "main.nova",
-        "#if NEVER\n@@@ invalid language syntax @@@\n#else\nvisible\n#endif\n"};
+        "main", "main.nova", "#if NEVER\n@@@ invalid language syntax @@@\n#else\nvisible\n#endif\n"};
 
     const std::vector<qilarium::token::Token> tokens{engine.tokenizeSource(source)};
     CHECK_EQ(tokens.size(), std::size_t{2});
@@ -49,9 +48,7 @@ TEST(Preprocessor, ConditionalCompilationRunsBeforeLanguageLexer) {
 }
 
 TEST(Preprocessor, IncludePreservesIncludedSourceLocations) {
-    auto engine{makeEngine({
-        {"child", {"pkg:child", "child.nova", "inside\n"}}
-    })};
+    auto engine{makeEngine({{"child", {"pkg:child", "child.nova", "inside\n"}}})};
     const qilarium::source::Source main{"main", "main.nova", "#include \"child\"\nafter\n"};
 
     const std::vector<qilarium::token::Token> tokens{engine.tokenizeSource(main)};
@@ -65,12 +62,9 @@ TEST(Preprocessor, IncludePreservesIncludedSourceLocations) {
 }
 
 TEST(Preprocessor, ImportProcessesCanonicalSourceOnlyOnce) {
-    auto engine{makeEngine({
-        {"one", {"canonical", "module.nova", "item\n"}},
-        {"alias", {"canonical", "module.nova", "item\n"}}
-    })};
-    const qilarium::source::Source main{
-        "main", "main.nova", "#import \"one\"\n#import \"alias\"\nend\n"};
+    auto engine{makeEngine(
+        {{"one", {"canonical", "module.nova", "item\n"}}, {"alias", {"canonical", "module.nova", "item\n"}}})};
+    const qilarium::source::Source main{"main", "main.nova", "#import \"one\"\n#import \"alias\"\nend\n"};
 
     const std::vector<qilarium::token::Token> tokens{engine.tokenizeSource(main)};
     CHECK_EQ(tokens.size(), std::size_t{3});
@@ -79,11 +73,8 @@ TEST(Preprocessor, ImportProcessesCanonicalSourceOnlyOnce) {
 }
 
 TEST(Preprocessor, IncludeProcessesSourceEveryTime) {
-    auto engine{makeEngine({
-        {"child", {"canonical", "module.nova", "item\n"}}
-    })};
-    const qilarium::source::Source main{
-        "main", "main.nova", "#include \"child\"\n#include \"child\"\n"};
+    auto engine{makeEngine({{"child", {"canonical", "module.nova", "item\n"}}})};
+    const qilarium::source::Source main{"main", "main.nova", "#include \"child\"\n#include \"child\"\n"};
 
     const std::vector<qilarium::token::Token> tokens{engine.tokenizeSource(main)};
     CHECK_EQ(tokens.size(), std::size_t{3});
@@ -92,33 +83,24 @@ TEST(Preprocessor, IncludeProcessesSourceEveryTime) {
 }
 
 TEST(Preprocessor, DetectsIncludeCycles) {
-    auto engine{makeEngine({
-        {"a", {"a", "a.nova", "#include \"b\"\n"}},
-        {"b", {"b", "b.nova", "#include \"a\"\n"}}
-    })};
+    auto engine{makeEngine({{"a", {"a", "a.nova", "#include \"b\"\n"}}, {"b", {"b", "b.nova", "#include \"a\"\n"}}})};
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({"main", "main.nova", "#include \"a\"\n"});
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#include \"a\"\n"}); }));
 }
 
 TEST(Preprocessor, DetectsImportCyclesBeforeDeduplication) {
-    auto engine{makeEngine({
-        {"a", {"a", "a.nova", "#import \"b\"\n"}},
-        {"b", {"b", "b.nova", "#import \"a\"\n"}}
-    })};
+    auto engine{makeEngine({{"a", {"a", "a.nova", "#import \"b\"\n"}}, {"b", {"b", "b.nova", "#import \"a\"\n"}}})};
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({"main", "main.nova", "#import \"a\"\n"});
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#import \"a\"\n"}); }));
 }
 
 TEST(Preprocessor, PragmasAreLanguageExtensible) {
     auto engine{makeEngine({})};
     std::string received{};
-    engine.pragma("dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
-        received = directive.arguments;
-    });
+    engine.pragma(
+        "dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
+            received = directive.arguments;
+        });
 
     const qilarium::source::Source main{"main", "main.nova", "#pragma dialect strict\nvalue\n"};
     const auto tokens{engine.tokenizeSource(main)};
@@ -130,8 +112,7 @@ TEST(Preprocessor, PragmasAreLanguageExtensible) {
 TEST(Preprocessor, DirectivesInsideCommentsAreIgnored) {
     auto engine{makeEngine({})};
     const qilarium::source::Source main{
-        "main", "main.nova",
-        "/*\n#include \"missing\"\n*/\n// #include \"missing\"\nvalue\n"};
+        "main", "main.nova", "/*\n#include \"missing\"\n*/\n// #include \"missing\"\nvalue\n"};
 
     const auto tokens{engine.tokenizeSource(main)};
     CHECK_EQ(tokens.size(), std::size_t{2});
@@ -141,8 +122,7 @@ TEST(Preprocessor, DirectivesInsideCommentsAreIgnored) {
 TEST(Preprocessor, DirectiveAfterClosingBlockCommentKeepsLexicalCommentBalanced) {
     auto engine{makeEngine({})};
     const qilarium::source::Source main{
-        "main", "main.nova",
-        "/* comment\n*/ #define READY\n#if READY\nvalue\n#endif\n"};
+        "main", "main.nova", "/* comment\n*/ #define READY\n#if READY\nvalue\n#endif\n"};
 
     const auto tokens{engine.tokenizeSource(main)};
     CHECK_EQ(tokens.size(), std::size_t{2});
@@ -151,11 +131,10 @@ TEST(Preprocessor, DirectiveAfterClosingBlockCommentKeepsLexicalCommentBalanced)
 }
 
 TEST(Preprocessor, StandardDirectivesAllowTrailingLineComments) {
-    auto engine{makeEngine({
-        {"child", {"child", "child.nova", "item\n"}}
-    })};
+    auto engine{makeEngine({{"child", {"child", "child.nova", "item\n"}}})};
     const qilarium::source::Source main{
-        "main", "main.nova",
+        "main",
+        "main.nova",
         "#define ENABLED // comment\n#if ENABLED // comment\n#include \"child\" // comment\n#endif\n"};
 
     const auto tokens{engine.tokenizeSource(main)};
@@ -166,7 +145,8 @@ TEST(Preprocessor, StandardDirectivesAllowTrailingLineComments) {
 TEST(Preprocessor, BlockCommentStartedAfterDirectiveSuppressesNestedDirectives) {
     auto engine{makeEngine({})};
     const qilarium::source::Source main{
-        "main", "main.nova",
+        "main",
+        "main.nova",
         "#define READY /* comment\n"
         "#include \"missing\"\n"
         "*/\n"
@@ -184,10 +164,11 @@ TEST(Preprocessor, PragmaArgumentsSpanMatchesDispatchedArguments) {
     auto engine{makeEngine({})};
     qilarium::diagnostics::SourceSpan received{};
     std::string arguments{};
-    engine.pragma("dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
-        arguments = directive.arguments;
-        received = directive.argumentsSpan;
-    });
+    engine.pragma(
+        "dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
+            arguments = directive.arguments;
+            received = directive.argumentsSpan;
+        });
 
     engine.tokenizeSource({"main", "main.nova", "#pragma dialect strict\n"});
 
@@ -199,9 +180,7 @@ TEST(Preprocessor, PragmaArgumentsSpanMatchesDispatchedArguments) {
 }
 
 TEST(Preprocessor, EndTokenStaysAtRootSourceEndAfterInclude) {
-    auto engine{makeEngine({
-        {"child", {"child", "child.nova", "item\n"}}
-    })};
+    auto engine{makeEngine({{"child", {"child", "child.nova", "item\n"}}})};
     const qilarium::source::Source main{"main", "main.nova", "#include \"child\"\n"};
 
     const auto tokens{engine.tokenizeSource(main)};
@@ -215,8 +194,7 @@ TEST(Preprocessor, EndTokenStaysAtRootSourceEndAfterInclude) {
 
 TEST(Preprocessor, EndTokenStaysAtRootEndWhenAllTextIsFiltered) {
     auto engine{makeEngine({})};
-    const qilarium::source::Source main{
-        "main", "main.nova", "#if NEVER\nhidden\n#endif\n"};
+    const qilarium::source::Source main{"main", "main.nova", "#if NEVER\nhidden\n#endif\n"};
 
     const auto tokens{engine.tokenizeSource(main)};
     CHECK_EQ(tokens.size(), std::size_t{1});
@@ -228,43 +206,34 @@ TEST(Preprocessor, EndTokenStaysAtRootEndWhenAllTextIsFiltered) {
 }
 
 TEST(Preprocessor, IncludeDepthCountsLevelsBelowRoot) {
-    auto engine{makeEngine({
-        {"child", {"child", "child.nova", "value\n"}},
-        {"middle", {"middle", "middle.nova", "#include \"child\"\n"}}
-    })};
+    auto engine{makeEngine(
+        {{"child", {"child", "child.nova", "value\n"}},
+         {"middle", {"middle", "middle.nova", "#include \"child\"\n"}}})};
 
     qilarium::source::PreprocessOptions options{};
     options.maxIncludeDepth = 1;
 
-    const auto oneLevel{engine.tokenizeSource(
-        {"main", "main.nova", "#include \"child\"\n"}, options)};
+    const auto oneLevel{engine.tokenizeSource({"main", "main.nova", "#include \"child\"\n"}, options)};
     CHECK_EQ(oneLevel.size(), std::size_t{2});
     CHECK(oneLevel[0].text == "value");
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource(
-            {"main", "main.nova", "#include \"middle\"\n"}, options);
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#include \"middle\"\n"}, options); }));
 }
 
 TEST(Preprocessor, UnterminatedDirectiveBlockCommentIsRejected) {
     auto engine{makeEngine({})};
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({"main", "main.nova", "#define READY /* never closes\n"});
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#define READY /* never closes\n"}); }));
 }
 
 TEST(Preprocessor, BlockCommentsInsideDirectiveArgumentsBehaveAsWhitespace) {
     auto engine{makeEngine({})};
     std::string received{};
-    engine.pragma("dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
-        received = directive.arguments;
-    });
+    engine.pragma(
+        "dialect", [&](const qilarium::source::Directive &directive, qilarium::source::PreprocessorContext &) {
+            received = directive.arguments;
+        });
 
-    engine.tokenizeSource({
-        "main",
-        "main.nova",
-        "#pragma dialect before /* note */ after\n"});
+    engine.tokenizeSource({"main", "main.nova", "#pragma dialect before /* note */ after\n"});
 
     CHECK(received.find("before") != std::string::npos);
     CHECK(received.find("after") != std::string::npos);
@@ -273,43 +242,24 @@ TEST(Preprocessor, BlockCommentsInsideDirectiveArgumentsBehaveAsWhitespace) {
 TEST(Preprocessor, StandardDirectiveDoesNotSilentlyDropTextAfterBlockComment) {
     auto engine{makeEngine({})};
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({
-            "main",
-            "main.nova",
-            "#define READY /* note */ garbage\n"});
-    }));
+    CHECK(throwsRuntimeError(
+        [&] { engine.tokenizeSource({"main", "main.nova", "#define READY /* note */ garbage\n"}); }));
 }
 
 TEST(Preprocessor, ElseAndEndifRejectArguments) {
     auto engine{makeEngine({})};
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({
-            "main",
-            "main.nova",
-            "#if NEVER\n#else unexpected\n#endif\n"});
-    }));
+    CHECK(throwsRuntimeError(
+        [&] { engine.tokenizeSource({"main", "main.nova", "#if NEVER\n#else unexpected\n#endif\n"}); }));
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({
-            "main",
-            "main.nova",
-            "#if NEVER\n#endif unexpected\n"});
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#if NEVER\n#endif unexpected\n"}); }));
 }
 
 TEST(Preprocessor, IncludeAndImportRequireQuotedOrBracketedSpecifiers) {
-    auto engine{makeEngine({
-        {"child", {"child", "child.nova", "item\n"}}
-    })};
+    auto engine{makeEngine({{"child", {"child", "child.nova", "item\n"}}})};
 
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({"main", "main.nova", "#include child\n"});
-    }));
-    CHECK(throwsRuntimeError([&] {
-        engine.tokenizeSource({"main", "main.nova", "#import child\n"});
-    }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#include child\n"}); }));
+    CHECK(throwsRuntimeError([&] { engine.tokenizeSource({"main", "main.nova", "#import child\n"}); }));
 
     const auto tokens{engine.tokenizeSource({"main", "main.nova", "#include <child>\n"})};
     CHECK_EQ(tokens.size(), std::size_t{2});

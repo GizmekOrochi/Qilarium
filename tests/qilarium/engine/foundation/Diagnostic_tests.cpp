@@ -11,11 +11,16 @@ using qilarium::diagnostics::DiagnosticSeverity;
 using qilarium::diagnostics::SourceLocation;
 using qilarium::diagnostics::SourceSpan;
 
-SourceSpan span(std::string file = "sample.qilarium", std::size_t beginOffset = 2, int beginLine = 3, int beginColumn = 4, std::size_t endOffset = 8, int endLine = 3, int endColumn = 10) {
+SourceSpan span(
+    std::string file = "sample.qilarium",
+    std::size_t beginOffset = 2,
+    int beginLine = 3,
+    int beginColumn = 4,
+    std::size_t endOffset = 8,
+    int endLine = 3,
+    int endColumn = 10) {
     return SourceSpan{
-        SourceLocation{file, beginOffset, beginLine, beginColumn},
-        SourceLocation{file, endOffset, endLine, endColumn}
-    };
+        SourceLocation{file, beginOffset, beginLine, beginColumn}, SourceLocation{file, endOffset, endLine, endColumn}};
 }
 
 } // namespace
@@ -48,10 +53,7 @@ TEST(SourceSpan, DefaultConstruction) {
 }
 
 TEST(SourceSpan, StoresBeginAndEndLocations) {
-    SourceSpan sourceSpan{
-        SourceLocation{"main.qilarium", 1, 2, 3},
-        SourceLocation{"main.qilarium", 4, 2, 6}
-    };
+    SourceSpan sourceSpan{SourceLocation{"main.qilarium", 1, 2, 3}, SourceLocation{"main.qilarium", 4, 2, 6}};
 
     CHECK(sourceSpan.begin.file == "main.qilarium");
     CHECK(sourceSpan.begin.offset == 1);
@@ -74,11 +76,7 @@ TEST(Diagnostic, DefaultConstruction) {
 }
 
 TEST(Diagnostic, StoresValues) {
-    Diagnostic diagnostic{
-        DiagnosticSeverity::Warning,
-        "careful",
-        span("main.qilarium", 0, 1, 2, 5, 1, 7)
-    };
+    Diagnostic diagnostic{DiagnosticSeverity::Warning, "careful", span("main.qilarium", 0, 1, 2, 5, 1, 7)};
 
     CHECK(diagnostic.severity == DiagnosticSeverity::Warning);
     CHECK(diagnostic.message == "careful");
@@ -100,11 +98,7 @@ TEST(DiagnosticEngine, StartsEmpty) {
 TEST(DiagnosticEngine, ReportsDiagnosticDirectly) {
     DiagnosticEngine engine{};
 
-    engine.report(Diagnostic{
-        DiagnosticSeverity::Note,
-        "hello",
-        span()
-    });
+    engine.report(Diagnostic{DiagnosticSeverity::Note, "hello", span()});
 
     CHECK(!engine.empty());
     CHECK(!engine.hasErrors());

@@ -1,0 +1,7 @@
+int saved = 17;
+for (int i = 0; i < 1000; i++) {
+    language.types.int.size = 4 + (i % 2) * 4;
+}
+print(language.version, sizeof(saved), sizeof(int));
+print(V0::type::int.size, V1::type::int.size, V2::type::int.size);
+print(V999::type::int.size, V1000::type::int.size);

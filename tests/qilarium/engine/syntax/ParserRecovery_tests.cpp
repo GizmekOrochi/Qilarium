@@ -7,6 +7,7 @@
 #include <vector>
 
 namespace {
+
 using qilarium::ast::Node;
 using qilarium::ast::NodePtr;
 using qilarium::parser::ParserContext;
@@ -17,7 +18,10 @@ using qilarium::token::Token;
 Token tok(Kind kind, std::string text) {
     return Token{kind, std::move(text), "", {}, 1, 1};
 }
-Token endTok() { return tok(Kind::End, ""); }
+
+Token endTok() {
+    return tok(Kind::End, "");
+}
 
 TEST(CoreReliability, AdvancingAtEndIsStable) {
     ParserRegistry registry{};

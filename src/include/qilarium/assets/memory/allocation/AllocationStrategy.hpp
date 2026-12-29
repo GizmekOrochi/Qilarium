@@ -10,12 +10,12 @@ namespace qilarium::assets::memory {
 
 struct AllocationRequest {
     AddressRange region{};
-    std::size_t bitSize{0};
+    std::size_t bitSize{};
     std::size_t alignmentBits{1};
 };
 
 struct AllocationPlacement {
-    std::size_t regionRelativeBitOffset{0};
+    std::size_t regionRelativeBitOffset{};
 };
 
 class AllocationStrategy {
@@ -24,6 +24,7 @@ public:
      * @brief Destroys the `AllocationStrategy` instance.
      */
     virtual ~AllocationStrategy() = default;
+
     /**
      * @brief Performs the `place` operation.
      *
@@ -31,10 +32,8 @@ public:
      * @param existing Value supplied for `existing`.
      * @return Value produced by the operation.
      */
-    virtual std::optional<AllocationPlacement> place(
-        const AllocationRequest &request,
-        std::span<const Allocation> existing
-    ) = 0;
+    virtual std::optional<AllocationPlacement>
+    place(const AllocationRequest &request, std::span<const Allocation> existing) = 0;
 };
 
 /** Default first-fit strategy using active allocations as occupied ranges. */
@@ -47,10 +46,8 @@ public:
      * @param existing Value supplied for `existing`.
      * @return Value produced by the operation.
      */
-    std::optional<AllocationPlacement> place(
-        const AllocationRequest &request,
-        std::span<const Allocation> existing
-    ) override;
+    std::optional<AllocationPlacement>
+    place(const AllocationRequest &request, std::span<const Allocation> existing) override;
 
 private:
     /**
@@ -61,6 +58,7 @@ private:
      * @return Value produced by the operation.
      */
     static std::size_t alignUp(std::size_t value, std::size_t alignment);
+
     /**
      * @brief Performs the `fits` operation.
      *

@@ -126,7 +126,7 @@ TEST(Environment, ConstResolveFindsValues) {
 
 /// @brief Une affectation atteint le parent visible le plus proche, y compris après masquage.
 TEST(Environment, AssignStopsAtNearestBinding) {
-    Environment root;
+    Environment root{};
     Environment parent{&root};
     Environment local{&parent};
     CHECK(root.define("x", Value::integer(1)));
@@ -140,11 +140,11 @@ TEST(Environment, AssignStopsAtNearestBinding) {
 
 /// @brief Les nouvelles insertions, les doublons et les affectations préservent l’adresse de la case.
 TEST(Environment, BindingSurvivesRehashAndAssignment) {
-    Environment scope;
+    Environment scope{};
     CHECK(scope.define("key", Value::integer(7)));
-    Value *const slot = scope.resolve("key");
+    Value *const slot{scope.resolve("key")};
     REQUIRE(slot != nullptr);
-    for (int i = 0; i < 2048; ++i) {
+    for (int i{}; i < 2048; ++i) {
         CHECK(scope.define(std::to_string(i), Value::integer(i)));
     }
     CHECK(!scope.define("key", Value::integer(8)));
@@ -157,12 +157,12 @@ TEST(Environment, BindingSurvivesRehashAndAssignment) {
 
 /// @brief Exerce la recherche réussie et infructueuse à grande profondeur dans les deux modes d’accès.
 TEST(Environment, DeepParentChain) {
-    std::deque<Environment> chain;
+    std::deque<Environment> chain{};
     chain.emplace_back().define("root", Value::integer(1));
-    for (int i = 0; i < 16384; ++i) {
+    for (int i{}; i < 16384; ++i) {
         chain.emplace_back(&chain.back());
     }
-    auto &leaf = chain.back();
+    auto &leaf{chain.back()};
     CHECK(leaf.assign("root", Value::integer(42)));
     CHECK_EQ(std::as_const(leaf).resolve("root"), chain.front().resolve("root"));
     CHECK_EQ(chain.front().resolve("root")->asInt(), 42);

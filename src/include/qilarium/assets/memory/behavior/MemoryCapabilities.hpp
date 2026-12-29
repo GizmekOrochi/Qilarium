@@ -102,22 +102,26 @@ public:
      * @brief Resets state through `clear`.
      */
     void clear();
+
     /**
      * @brief Performs the `freeze` operation.
      */
     void freeze() noexcept;
+
     /**
      * @brief Performs the `frozen` operation.
      *
      * @return Value produced by the operation.
      */
     bool frozen() const noexcept;
+
     /**
      * @brief Performs the `size` operation.
      *
      * @return Value produced by the operation.
      */
     std::size_t size() const noexcept;
+
     /**
      * @brief Checks the condition represented by `empty`.
      *
@@ -132,7 +136,7 @@ private:
     void ensureMutable() const;
 
     std::unordered_map<std::type_index, std::shared_ptr<MemoryCapability>> values_{};
-    bool frozen_{false};
+    bool frozen_{};
 };
 
 /** Typed handler interface for a memory operation unknown to Qilarium core. */
@@ -146,6 +150,7 @@ public:
      * @brief Destroys the `MemoryOperationHandler<Operation>` instance.
      */
     ~MemoryOperationHandler() override = default;
+
     /**
      * @brief Executes the behavior handled by `execute`.
      *

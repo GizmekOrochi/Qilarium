@@ -62,7 +62,7 @@ TEST(EssentialsProgram, NullTopLevelNodeThrows) {
     auto program{qilarium::ast::Node::make("Program")};
     program->set("statements", qilarium::ast::NodeList{nullptr});
 
-    CHECK(throwsRuntimeError([&]() {engine.eval(*program);}));
+    CHECK(throwsRuntimeError([&]() { engine.eval(*program); }));
 }
 
 TEST(EssentialsProgram, CustomProgramSchemaExecutes) {

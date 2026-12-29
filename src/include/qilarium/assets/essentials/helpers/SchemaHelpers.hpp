@@ -44,7 +44,11 @@ inline std::vector<std::string> maybeTraits(bool enabled, std::initializer_list<
  * @param allowedTraits Optional semantic trait restrictions.
  * @return Configured node field schema.
  */
-inline ast::FieldSchema nodeField(std::string name, bool required, std::vector<std::string> allowedKinds = {}, std::vector<std::string> allowedTraits = {}) {
+inline ast::FieldSchema nodeField(
+    std::string name,
+    bool required,
+    std::vector<std::string> allowedKinds = {},
+    std::vector<std::string> allowedTraits = {}) {
     return {std::move(name), ast::FieldKind::Node, required, std::move(allowedKinds), std::move(allowedTraits)};
 }
 
@@ -60,8 +64,13 @@ inline ast::FieldSchema nodeField(std::string name, bool required, std::vector<s
  * @param allowedTraits Optional semantic trait restrictions.
  * @return Configured node-list field schema.
  */
-inline ast::FieldSchema nodeListField(std::string name, bool required, std::vector<std::string> allowedKinds = {}, std::vector<std::string> allowedTraits = {}) {
-    return {std::move(name), ast::FieldKind::NodeListField, required, std::move(allowedKinds), std::move(allowedTraits)};
+inline ast::FieldSchema nodeListField(
+    std::string name,
+    bool required,
+    std::vector<std::string> allowedKinds = {},
+    std::vector<std::string> allowedTraits = {}) {
+    return {
+        std::move(name), ast::FieldKind::NodeListField, required, std::move(allowedKinds), std::move(allowedTraits)};
 }
 
 /**

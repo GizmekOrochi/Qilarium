@@ -6,9 +6,11 @@
 namespace qilarium::ids {
 
 struct TokenKind {
-    std::string value;
+    std::string value{};
+
     explicit TokenKind(std::string name) : value{std::move(name)} {}
-    bool operator==(const TokenKind&) const = default;
+
+    bool operator==(const TokenKind &) const = default;
 };
 
 /**

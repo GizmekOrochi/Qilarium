@@ -16,8 +16,7 @@ inline int checkedAdd(int left, int right) {
     constexpr int min{std::numeric_limits<int>::min()};
     constexpr int max{std::numeric_limits<int>::max()};
 
-    if ((right > 0 && left > max - right) ||
-        (right < 0 && left < min - right)) {
+    if ((right > 0 && left > max - right) || (right < 0 && left < min - right)) {
         throw std::runtime_error("integer overflow in addition");
     }
 
@@ -29,8 +28,7 @@ inline int checkedSubtract(int left, int right) {
     constexpr int min{std::numeric_limits<int>::min()};
     constexpr int max{std::numeric_limits<int>::max()};
 
-    if ((right < 0 && left > max + right) ||
-        (right > 0 && left < min + right)) {
+    if ((right < 0 && left > max + right) || (right > 0 && left < min + right)) {
         throw std::runtime_error("integer overflow in subtraction");
     }
 
@@ -47,13 +45,11 @@ inline int checkedMultiply(int left, int right) {
     }
 
     if (left > 0) {
-        if ((right > 0 && left > max / right) ||
-            (right < 0 && right < min / left)) {
+        if ((right > 0 && left > max / right) || (right < 0 && right < min / left)) {
             throw std::runtime_error("integer overflow in multiplication");
         }
     } else {
-        if ((right > 0 && left < min / right) ||
-            (right < 0 && left < max / right)) {
+        if ((right > 0 && left < min / right) || (right < 0 && left < max / right)) {
             throw std::runtime_error("integer overflow in multiplication");
         }
     }

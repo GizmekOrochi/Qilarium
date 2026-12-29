@@ -32,8 +32,9 @@ void RuntimeRegistry::setBinaryNodeKind(std::string kind) {
         throw std::runtime_error("RuntimeRegistry::setBinaryNodeKind: kind cannot be empty");
     }
     if (binaryDispatcherInstalled_) {
-        throw std::runtime_error("RuntimeRegistry::setBinaryNodeKind: cannot change binary node kind "
-                                 "after binary dispatcher installation");
+        throw std::runtime_error(
+            "RuntimeRegistry::setBinaryNodeKind: cannot change binary node kind "
+            "after binary dispatcher installation");
     }
     binaryNodeKind_ = std::move(kind);
 }
@@ -43,8 +44,12 @@ void RuntimeRegistry::ensureBinaryDispatcher() {
     if (binaryDispatcherInstalled_) {
         return;
     }
-    registry::registerEntry(expressions_, binaryNodeKind_, ExprHandler{dispatchBinary}, duplicatePolicy_,
-                            "RuntimeRegistry::binaryOperator.dispatcher");
+    registry::registerEntry(
+        expressions_,
+        binaryNodeKind_,
+        ExprHandler{dispatchBinary},
+        duplicatePolicy_,
+        "RuntimeRegistry::binaryOperator.dispatcher");
     binaryDispatcherInstalled_ = true;
 }
 
@@ -63,8 +68,8 @@ registry::RegisterStatus RuntimeRegistry::binaryOperator(std::string op, BinaryH
 
 /// @details L’identifiant est emprunté au nœud, même pour les noms dépassant la capacité locale d’une chaîne.
 Value RuntimeRegistry::evalBinary(const ast::Node &node, RuntimeContext &context) const {
-    const auto &op = node.str("op");
-    const auto it = binaryOperators_.find(op);
+    const auto &op{node.str("op")};
+    const auto it{binaryOperators_.find(op)};
     if (it == binaryOperators_.end()) [[unlikely]] {
         throw std::runtime_error("RuntimeRegistry::evalBinary: no runtime binary operator handler for '" + op + "'");
     }

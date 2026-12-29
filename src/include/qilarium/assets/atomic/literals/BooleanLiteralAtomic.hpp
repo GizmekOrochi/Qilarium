@@ -62,19 +62,23 @@ public:
 private:
     /// @brief Exposes both keywords as a single value to support atomic swaps.
     void reflect(Properties &properties) const override;
+
     /// @brief Updates the true keyword through the generic pattern interface.
     void setPattern(const TokenPattern &pattern) override;
+
     /// @brief Rejects empty or colliding boolean keywords.
     void setTokens(BooleanLiteralTokens tokens);
 
     /// @brief Changes the node produced on the next installation.
     void setNodeKind(const std::string &name) override {
-        if (name.empty()) throw std::invalid_argument("Empty node kind");
+        if (name.empty()) {
+            throw std::invalid_argument("Empty node kind");
+        }
         nodeKind_ = name;
     }
 
-    std::string nodeKind_;
-    BooleanLiteralTokens tokens_;
+    std::string nodeKind_{};
+    BooleanLiteralTokens tokens_{};
 };
 
 } // namespace qilarium::assets::atomic::literals

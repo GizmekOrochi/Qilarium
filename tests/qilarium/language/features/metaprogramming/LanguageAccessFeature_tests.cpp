@@ -1,10 +1,11 @@
 /// @file LanguageAccessFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, ForkAndMergeLanguageHandles) {
-    Session s;
+    Session s{};
     s.run(R"(
         Language a=language.current().fork();
         Language b=language.current().fork();
@@ -28,11 +29,13 @@ TEST(LanguageAccessFeature, IndependentHead) {
 }
 
 TEST(LanguageAccessFeature, ActivationSelectsFork) {
-    programs::integer(R"(Language child=language.fork();child.types.int.size=8;language.activate(child);sizeof(int);)", 8);
+    programs::integer(
+        R"(Language child=language.fork();child.types.int.size=8;language.activate(child);sizeof(int);)", 8);
 }
 
 TEST(LanguageAccessFeature, NewestEditWinsMerge) {
-    programs::integer(R"(Language a=fork();Language b=fork();b.types.int.size=8;a.types.int.size=6;merge(a,b).types.int.size;)", 6);
+    programs::integer(
+        R"(Language a=fork();Language b=fork();b.types.int.size=8;a.types.int.size=6;merge(a,b).types.int.size;)", 6);
 }
 
 TEST(LanguageAccessFeature, UnknownVersion) {

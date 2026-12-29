@@ -1,0 +1,4 @@
+if (input()) {
+    language.grammar.add("repeat");
+}
+repeat 3 times { print("unreachable"); }

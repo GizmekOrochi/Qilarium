@@ -12,8 +12,9 @@ namespace qilarium::assets::memory {
 struct LoadBitsOperation {
     struct Request {
         Address address{};
-        std::size_t bitSize{0};
+        std::size_t bitSize{};
     };
+
     using Result = types::BitValue;
 };
 
@@ -23,6 +24,7 @@ struct StoreBitsOperation {
         Address address{};
         types::BitValue value{};
     };
+
     using Result = void;
 };
 

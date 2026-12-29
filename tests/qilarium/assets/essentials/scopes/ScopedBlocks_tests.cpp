@@ -88,7 +88,7 @@ TEST(ScopedBlocksFeature, LocalVariableDoesNotEscape) {
 x;
 )")};
 
-    CHECK(throwsRuntimeError([&]() {engine.eval(*program);}));
+    CHECK(throwsRuntimeError([&]() { engine.eval(*program); }));
 }
 
 TEST(ScopedBlocksFeature, UnterminatedBlockThrows) {
@@ -179,9 +179,7 @@ TEST(ScopedBlocksFeature, CustomControlSignalStopsRemainingStatements) {
         context.consume("hit");
         return qilarium::ast::Node::make("HitStmt");
     });
-    engine.statement("HitStmt", [&hits](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
-        ++hits;
-    });
+    engine.statement("HitStmt", [&hits](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) { ++hits; });
 
     const auto program{engine.parse("{ stop hit }")};
     CHECK(throwsRuntimeError([&]() { (void)engine.eval(*program); }));

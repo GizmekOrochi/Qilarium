@@ -9,7 +9,6 @@
 
 namespace qilarium::assets::essentials::functions {
 
-
 /**
  * @brief Stores native functions and the configured program entry point.
  *
@@ -87,5 +86,4 @@ private:
     std::string entryPoint_{};
 };
 
-
-}
+} // namespace qilarium::assets::essentials::functions

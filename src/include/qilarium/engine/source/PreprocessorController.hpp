@@ -117,8 +117,7 @@ public:
      *
      * @param duplicatePolicy Value supplied for `duplicatePolicy`.
      */
-    explicit PreprocessorController(
-        registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
+    explicit PreprocessorController(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
 
     /**
      * @brief Registers a source directive handler.
@@ -133,10 +132,8 @@ public:
      * @throws std::runtime_error If the name/handler is empty, "pragma" is used,
      * or duplicate registration is rejected.
      */
-    registry::RegisterStatus directive(
-        std::string name,
-        DirectiveHandler handler,
-        DirectiveMode mode = DirectiveMode::ActiveOnly);
+    registry::RegisterStatus
+    directive(std::string name, DirectiveHandler handler, DirectiveMode mode = DirectiveMode::ActiveOnly);
 
     /**
      * @brief Registers a named handler dispatched by #pragma.
@@ -181,7 +178,7 @@ private:
 
     std::unordered_map<std::string, DirectiveEntry> directives_{};
     std::unordered_map<std::string, PragmaHandler> pragmas_{};
-    registry::DuplicatePolicy duplicatePolicy_;
+    registry::DuplicatePolicy duplicatePolicy_{};
 };
 
 } // namespace qilarium::source

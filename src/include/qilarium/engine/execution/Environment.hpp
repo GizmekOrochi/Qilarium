@@ -68,8 +68,8 @@ private:
     template <class Scope>
     static auto lookup(Scope *scope, const std::string &name);
 
-    Environment *parent_; ///< Lien non propriétaire vers la portée englobante.
-    std::unordered_map<std::string, Value> values_; ///< Variables locales exclusivement.
+    Environment *parent_{};                           ///< Lien non propriétaire vers la portée englobante.
+    std::unordered_map<std::string, Value> values_{}; ///< Variables locales exclusivement.
 };
 
 } // namespace qilarium::runtime

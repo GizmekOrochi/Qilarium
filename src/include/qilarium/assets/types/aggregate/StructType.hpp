@@ -33,21 +33,27 @@ public:
      *
      * @return Value produced by the operation.
      */
-    std::span<const TypeComponent> fields() const noexcept { return fields_; }
+    std::span<const TypeComponent> fields() const noexcept {
+        return fields_;
+    }
 
 protected:
     /// @brief Field descriptions are returned by value, never as a mutable view.
     void reflect(Properties &property) const override {
         TypeDefinition::reflect(property);
-        property.bind<StructType>("fields", [](const auto &t) -> const auto & { return t.fields_; },
+        property.bind<StructType>(
+            "fields",
+            [](const auto &t) -> const auto & { return t.fields_; },
             [](auto &t, const auto &fields) { t.setFields(fields); });
     }
 
 private:
     friend class StructBuilder;
     friend class qilarium::assets::types::TypeController;
+
     /// @brief Resolves aliases and checks declared field types before publication.
     void validateFields(const TypeController &types);
+
     /// @brief Seals field metadata even if a draft is frozen outside a builder.
     void onFreeze() override;
     std::vector<TypeComponent> fields_{};
@@ -101,13 +107,14 @@ public:
      * @param id Value supplied for `id`.
      */
     StructBuilder(TypeController &types, TypeId id);
+
     /**
      * @brief Constructs a `StructBuilder` instance.
      *
      * @param types Value supplied for `types`.
      * @param name Value supplied for `name`.
      */
-    StructBuilder(TypeController &types, std::string name) : StructBuilder(types, TypeId{std::move(name)}) {}
+    StructBuilder(TypeController &types, std::string name) : StructBuilder{types, TypeId{std::move(name)}} {}
 
     /**
      * @brief Performs the `field` operation.
@@ -165,9 +172,15 @@ public:
      *
      * @return Value produced by the operation.
      */
-    const StructType &definition() const noexcept { return type_; }
+    const StructType &definition() const noexcept {
+        return type_;
+    }
+
     /// @brief Provides editable draft access before commit.
-    StructType &definition() noexcept { return type_; }
+    StructType &definition() noexcept {
+        return type_;
+    }
+
     /**
      * @brief Performs the `commit` operation.
      *
@@ -176,7 +189,7 @@ public:
     registry::RegisterStatus commit();
 
 private:
-    TypeController *types_{nullptr};
+    TypeController *types_{};
     StructType type_;
 };
 

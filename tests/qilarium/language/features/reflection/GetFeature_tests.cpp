@@ -1,10 +1,11 @@
 /// @file GetFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, CopyingPropertyDoesNotRetainWriteAccess) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int width=language.types.int.size;width++;width;").asInt(), 5);
     CHECK_EQ(s.vm->version(), 0u);
     CHECK_EQ(s.run("language.types.int.size;").asInt(), 4);

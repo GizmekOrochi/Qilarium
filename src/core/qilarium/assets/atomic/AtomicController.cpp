@@ -42,9 +42,10 @@ struct RegexEscaper {
         std::string result{};
         result.reserve(value.size() * 2);
 
-        for(const char item : value) {
-            if(needsEscape(item))
+        for (const char item : value) {
+            if (needsEscape(item)) {
                 result += '\\';
+            }
 
             result += item;
         }
@@ -61,14 +62,17 @@ struct SuffixNormalizer {
      * @return Value produced by the operation.
      */
     static std::string normalize(std::string suffix) {
-        if(suffix.empty())
+        if (suffix.empty()) {
             throw std::runtime_error("SuffixNormalizer::normalize: suffix cannot be empty");
+        }
 
-        if(suffix.front() == '_')
+        if (suffix.front() == '_') {
             suffix.erase(suffix.begin());
+        }
 
-        if(suffix.empty())
+        if (suffix.empty()) {
             throw std::runtime_error("SuffixNormalizer::normalize: suffix cannot be only '_'");
+        }
 
         return suffix;
     }
@@ -82,13 +86,16 @@ struct TokenPatternFactory {
      * @return Value produced by the operation.
      */
     static TokenPattern token(std::string token) {
-        if(token.empty())
+        if (token.empty()) {
             throw std::runtime_error("TokenPatternFactory::token: token cannot be empty");
+        }
 
-        const bool keyword{std::all_of( token.begin(), token.end(), [](unsigned char value) { return std::isalnum(value) != 0 || value == '_'; })};
+        const bool keyword{std::all_of(
+            token.begin(), token.end(), [](unsigned char value) { return std::isalnum(value) != 0 || value == '_'; })};
 
-        if(keyword)
+        if (keyword) {
             return TokenPattern::keywordText(std::move(token));
+        }
 
         return TokenPattern::text(std::move(token));
     }
@@ -112,8 +119,9 @@ struct TokenPatternFactory {
      * @return Value produced by the operation.
      */
     static TokenPattern suffixRegex(std::string tokenKey, std::string suffixRegex) {
-        if(suffixRegex.empty())
+        if (suffixRegex.empty()) {
             throw std::runtime_error("TokenPatternFactory::suffixRegex: suffix regex cannot be empty");
+        }
 
         return TokenPattern::suffixRegex(std::move(tokenKey), std::move(suffixRegex));
     }
@@ -127,14 +135,16 @@ struct SuffixPatternBuilder {
      * @return Value produced by the operation.
      */
     static std::string regexFromList(const std::vector<std::string> &suffixes) {
-        if(suffixes.empty())
+        if (suffixes.empty()) {
             throw std::runtime_error("SuffixPatternBuilder::regexFromList: suffix list cannot be empty");
+        }
 
         std::string result{"_("};
 
-        for(std::size_t index{}; index < suffixes.size(); ++index) {
-            if(index != 0)
+        for (std::size_t index{}; index < suffixes.size(); ++index) {
+            if (index != 0) {
                 result += '|';
+            }
 
             result += RegexEscaper::literal(SuffixNormalizer::normalize(suffixes[index]));
         }
@@ -165,8 +175,9 @@ struct SuffixPatternBuilder {
  * @return Value produced by the operation.
  */
 LiteralPack &LiteralPack::merge(LiteralPack pack) {
-    for(auto &feature : pack.features)
+    for (auto &feature : pack.features) {
         features.push_back(std::move(feature));
+    }
 
     return *this;
 }
@@ -178,8 +189,9 @@ LiteralPack &LiteralPack::merge(LiteralPack pack) {
  * @return Value produced by the operation.
  */
 OperationPack &OperationPack::merge(OperationPack pack) {
-    for(auto &feature : pack.features)
+    for (auto &feature : pack.features) {
         features.push_back(std::move(feature));
+    }
 
     return *this;
 }
@@ -192,14 +204,17 @@ OperationPack &OperationPack::merge(OperationPack pack) {
  */
 AtomicController::AtomicController(controllers::EngineController &engine, AtomicControllerOptions options)
     : engine_{engine}, options_{std::move(options)} {
-    if(options_.expressionDomain.empty())
+    if (options_.expressionDomain.empty()) {
         throw std::runtime_error("AtomicController::AtomicController: expression domain cannot be empty");
+    }
 
-    if(options_.binaryNodeKind.empty())
+    if (options_.binaryNodeKind.empty()) {
         throw std::runtime_error("AtomicController::AtomicController: binary node kind cannot be empty");
+    }
 
-    if(options_.unaryNodeKind.empty())
+    if (options_.unaryNodeKind.empty()) {
         throw std::runtime_error("AtomicController::AtomicController: unary node kind cannot be empty");
+    }
 
     engine_.setStartDomain(options_.expressionDomain);
 }
@@ -229,8 +244,7 @@ AtomicController &AtomicController::use(const LiteralFeature &feature) {
     try {
         feature.install(*this);
         rememberLiteral(std::move(info));
-    }
-    catch (...) {
+    } catch (...) {
         engine_.restore(engineSnapshot);
         literals_ = literalsSnapshot;
         operations_ = operationsSnapshot;
@@ -273,8 +287,7 @@ AtomicController &AtomicController::use(const OperationFeature &feature) {
     try {
         feature.install(*this);
         rememberOperation(std::move(info));
-    }
-    catch (...) {
+    } catch (...) {
         engine_.restore(engineSnapshot);
         literals_ = literalsSnapshot;
         operations_ = operationsSnapshot;
@@ -299,8 +312,9 @@ AtomicController &AtomicController::use(const OperationFeature &feature) {
  * @return Value produced by the operation.
  */
 AtomicController &AtomicController::use(LiteralPack pack) {
-    for(auto &feature : pack.features)
+    for (auto &feature : pack.features) {
         own(std::move(feature));
+    }
 
     return *this;
 }
@@ -312,8 +326,9 @@ AtomicController &AtomicController::use(LiteralPack pack) {
  * @return Value produced by the operation.
  */
 AtomicController &AtomicController::use(OperationPack pack) {
-    for(auto &feature : pack.features)
+    for (auto &feature : pack.features) {
         own(std::move(feature));
+    }
 
     return *this;
 }
@@ -325,8 +340,9 @@ AtomicController &AtomicController::use(OperationPack pack) {
  * @return Value produced by the operation.
  */
 AtomicController &AtomicController::own(std::unique_ptr<LiteralFeature> feature) {
-    if(!feature)
+    if (!feature) {
         throw std::runtime_error("AtomicController::own: literal feature cannot be null");
+    }
 
     use(*feature);
     ownedLiterals_.push_back(std::move(feature));
@@ -341,8 +357,9 @@ AtomicController &AtomicController::own(std::unique_ptr<LiteralFeature> feature)
  * @return Value produced by the operation.
  */
 AtomicController &AtomicController::own(std::unique_ptr<OperationFeature> feature) {
-    if(!feature)
+    if (!feature) {
         throw std::runtime_error("AtomicController::own: operation feature cannot be null");
+    }
 
     use(*feature);
     ownedOperations_.push_back(std::move(feature));
@@ -620,18 +637,21 @@ const std::vector<OperationInfo> &AtomicController::operations() const {
  * @param pattern Value supplied for `pattern`.
  */
 void AtomicController::registerPattern(const TokenPattern &pattern) {
-    if(pattern.token.empty())
+    if (pattern.token.empty()) {
         return;
+    }
 
     const std::string key{pattern.keyword ? "keyword:" + pattern.token : "symbol:" + pattern.token};
 
-    if(registeredPatterns_.find(key) != registeredPatterns_.end())
+    if (registeredPatterns_.find(key) != registeredPatterns_.end()) {
         return;
+    }
 
-    if(pattern.keyword)
+    if (pattern.keyword) {
         engine_.keyword(pattern.token);
-    else
+    } else {
         engine_.symbol(pattern.token);
+    }
 
     registeredPatterns_.insert(key);
 }
@@ -640,19 +660,24 @@ void AtomicController::registerPattern(const TokenPattern &pattern) {
  * @brief Ensures the invariant required by `ensureBinaryExpressionNode`.
  */
 void AtomicController::ensureBinaryExpressionNode() {
-    if(binaryNodeInstalled_)
+    if (binaryNodeInstalled_) {
         return;
+    }
 
-    engine_.node({
-        .kind = options_.binaryNodeKind,
-        .fields = {
-            {.name = fields::Operation.value, .kind = ast::FieldKind::String, .required = true},
-            {.name = fields::Left.value, .kind = ast::FieldKind::Node, .required = true, .allowedNodeTraits = {qilarium::assets::traits::Expression}},
-            {.name = fields::Right.value, .kind = ast::FieldKind::Node, .required = true, .allowedNodeTraits = {qilarium::assets::traits::Expression}}
-        },
-        .traits = {qilarium::assets::traits::Expression},
-        .doc = "Atomic binary expression carrier"
-    });
+    engine_.node(
+        {.kind = options_.binaryNodeKind,
+         .fields =
+             {{.name = fields::Operation.value, .kind = ast::FieldKind::String, .required = true},
+              {.name = fields::Left.value,
+               .kind = ast::FieldKind::Node,
+               .required = true,
+               .allowedNodeTraits = {qilarium::assets::traits::Expression}},
+              {.name = fields::Right.value,
+               .kind = ast::FieldKind::Node,
+               .required = true,
+               .allowedNodeTraits = {qilarium::assets::traits::Expression}}},
+         .traits = {qilarium::assets::traits::Expression},
+         .doc = "Atomic binary expression carrier"});
 
     engine_.setBinaryNodeKind(options_.binaryNodeKind);
     binaryNodeInstalled_ = true;
@@ -662,18 +687,20 @@ void AtomicController::ensureBinaryExpressionNode() {
  * @brief Ensures the invariant required by `ensureUnaryExpressionNode`.
  */
 void AtomicController::ensureUnaryExpressionNode() {
-    if(unaryNodeInstalled_)
+    if (unaryNodeInstalled_) {
         return;
+    }
 
-    engine_.node({
-        .kind = options_.unaryNodeKind,
-        .fields = {
-            {.name = fields::Operation.value, .kind = ast::FieldKind::String, .required = true},
-            {.name = fields::Expression.value, .kind = ast::FieldKind::Node, .required = true, .allowedNodeTraits = {qilarium::assets::traits::Expression}}
-        },
-        .traits = {qilarium::assets::traits::Expression},
-        .doc = "Atomic unary expression carrier"
-    });
+    engine_.node(
+        {.kind = options_.unaryNodeKind,
+         .fields =
+             {{.name = fields::Operation.value, .kind = ast::FieldKind::String, .required = true},
+              {.name = fields::Expression.value,
+               .kind = ast::FieldKind::Node,
+               .required = true,
+               .allowedNodeTraits = {qilarium::assets::traits::Expression}}},
+         .traits = {qilarium::assets::traits::Expression},
+         .doc = "Atomic unary expression carrier"});
 
     // The engine can outlive this controller. Share the handler storage instead
     // of capturing `this`, so dispatch survives controller moves/destruction.
@@ -682,8 +709,10 @@ void AtomicController::ensureUnaryExpressionNode() {
         const std::string op{node.str(fields::Operation)};
         const auto iter{handlers->find(op)};
 
-        if(iter == handlers->end())
-            throw std::runtime_error("AtomicController::ensureUnaryExpressionNode: missing unary operation handler for '" + op + "'");
+        if (iter == handlers->end()) {
+            throw std::runtime_error(
+                "AtomicController::ensureUnaryExpressionNode: missing unary operation handler for '" + op + "'");
+        }
 
         return iter->second(node, context);
     });
@@ -698,16 +727,19 @@ void AtomicController::ensureUnaryExpressionNode() {
  * @param handler Value supplied for `handler`.
  */
 void AtomicController::registerUnaryOperation(std::string operationId, runtime::ExprHandler handler) {
-    if(operationId.empty())
+    if (operationId.empty()) {
         throw std::runtime_error("AtomicController::registerUnaryOperation: operation id cannot be empty");
+    }
 
-    if(!handler)
+    if (!handler) {
         throw std::runtime_error("AtomicController::registerUnaryOperation: handler cannot be empty");
+    }
 
     const auto result{unaryHandlers_->emplace(std::move(operationId), std::move(handler))};
 
-    if(!result.second)
+    if (!result.second) {
         throw std::runtime_error("AtomicController::registerUnaryOperation: duplicate unary operation handler");
+    }
 }
 
 /**
@@ -716,28 +748,37 @@ void AtomicController::registerUnaryOperation(std::string operationId, runtime::
  * @param info Value supplied for `info`.
  */
 void AtomicController::validateLiteral(const LiteralInfo &info) const {
-    if(info.id.empty())
+    if (info.id.empty()) {
         throw std::runtime_error("AtomicController::validateLiteral: literal id cannot be empty");
-
-    if(info.nodeKind.empty())
-        throw std::runtime_error("AtomicController::validateLiteral: literal node kind cannot be empty");
-
-    if(info.pattern.token.empty() && info.pattern.tokenKey.empty())
-        throw std::runtime_error("AtomicController::validateLiteral: literal pattern cannot be empty");
-
-    if(hasLiteral(info.id))
-        throw std::runtime_error("AtomicController::validateLiteral: duplicate literal '" + info.id + "'");
-
-    for(const std::string &capability : info.capabilities) {
-        if(capability.empty())
-            throw std::runtime_error("AtomicController::validateLiteral: provided capability cannot be empty");
     }
 
-    for(const std::string &requirement : info.requiredCapabilities) {
-        if(requirement.empty())
+    if (info.nodeKind.empty()) {
+        throw std::runtime_error("AtomicController::validateLiteral: literal node kind cannot be empty");
+    }
+
+    if (info.pattern.token.empty() && info.pattern.tokenKey.empty()) {
+        throw std::runtime_error("AtomicController::validateLiteral: literal pattern cannot be empty");
+    }
+
+    if (hasLiteral(info.id)) {
+        throw std::runtime_error("AtomicController::validateLiteral: duplicate literal '" + info.id + "'");
+    }
+
+    for (const std::string &capability : info.capabilities) {
+        if (capability.empty()) {
+            throw std::runtime_error("AtomicController::validateLiteral: provided capability cannot be empty");
+        }
+    }
+
+    for (const std::string &requirement : info.requiredCapabilities) {
+        if (requirement.empty()) {
             throw std::runtime_error("AtomicController::validateLiteral: required capability cannot be empty");
-        if(!hasCapability(requirement))
-            throw std::runtime_error("AtomicController::validateLiteral: missing required capability '" + requirement + "' for literal '" + info.id + "'");
+        }
+        if (!hasCapability(requirement)) {
+            throw std::runtime_error(
+                "AtomicController::validateLiteral: missing required capability '" + requirement + "' for literal '" +
+                info.id + "'");
+        }
     }
 }
 
@@ -747,24 +788,33 @@ void AtomicController::validateLiteral(const LiteralInfo &info) const {
  * @param info Value supplied for `info`.
  */
 void AtomicController::validateOperation(const OperationInfo &info) const {
-    if(info.id.empty())
+    if (info.id.empty()) {
         throw std::runtime_error("AtomicController::validateOperation: operation id cannot be empty");
+    }
 
-    if(info.pattern.token.empty() && info.pattern.tokenKey.empty())
+    if (info.pattern.token.empty() && info.pattern.tokenKey.empty()) {
         throw std::runtime_error("AtomicController::validateOperation: operation pattern cannot be empty");
+    }
 
-    if(hasOperation(info.id))
+    if (hasOperation(info.id)) {
         throw std::runtime_error("AtomicController::validateOperation: duplicate operation '" + info.id + "'");
+    }
 
-    for(const std::string &capability : info.capabilities)
-        if(capability.empty())
+    for (const std::string &capability : info.capabilities) {
+        if (capability.empty()) {
             throw std::runtime_error("AtomicController::validateOperation: provided capability cannot be empty");
+        }
+    }
 
-    for(const std::string &requirement : info.requiredCapabilities) {
-        if(requirement.empty())
+    for (const std::string &requirement : info.requiredCapabilities) {
+        if (requirement.empty()) {
             throw std::runtime_error("AtomicController::validateOperation: required capability cannot be empty");
-        if(!hasCapability(requirement))
-            throw std::runtime_error("AtomicController::validateOperation: missing required capability '" + requirement + "' for operation '" + info.id + "'");
+        }
+        if (!hasCapability(requirement)) {
+            throw std::runtime_error(
+                "AtomicController::validateOperation: missing required capability '" + requirement +
+                "' for operation '" + info.id + "'");
+        }
     }
 }
 
@@ -775,8 +825,9 @@ void AtomicController::validateOperation(const OperationInfo &info) const {
  */
 void AtomicController::rememberLiteral(LiteralInfo info) {
     literalIds_.insert(info.id);
-    for(const std::string &capability : info.capabilities)
+    for (const std::string &capability : info.capabilities) {
         engine_.registerCapability(capability);
+    }
     literals_.push_back(std::move(info));
 }
 
@@ -787,8 +838,9 @@ void AtomicController::rememberLiteral(LiteralInfo info) {
  */
 void AtomicController::rememberOperation(OperationInfo info) {
     operationIds_.insert(info.id);
-    for(const std::string &capability : info.capabilities)
+    for (const std::string &capability : info.capabilities) {
         engine_.registerCapability(capability);
+    }
     operations_.push_back(std::move(info));
 }
 
@@ -801,7 +853,7 @@ namespace literals {
  * @return Value produced by the operation.
  */
 LiteralPack integer(std::string nodeKind) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<IntegerLiteralAtomic>(std::move(nodeKind), TokenPattern::key("$int"));
     return pack;
 }
@@ -814,7 +866,7 @@ LiteralPack integer(std::string nodeKind) {
  * @return Value produced by the operation.
  */
 LiteralPack integer(std::string nodeKind, std::vector<std::string> suffixes) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<IntegerLiteralAtomic>(std::move(nodeKind), detail::SuffixPatternBuilder::regex("$int", suffixes));
     return pack;
 }
@@ -826,7 +878,7 @@ LiteralPack integer(std::string nodeKind, std::vector<std::string> suffixes) {
  * @return Value produced by the operation.
  */
 LiteralPack floating(std::string nodeKind) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<FloatLiteralAtomic>(std::move(nodeKind), TokenPattern::key("$float"));
     return pack;
 }
@@ -839,7 +891,7 @@ LiteralPack floating(std::string nodeKind) {
  * @return Value produced by the operation.
  */
 LiteralPack floating(std::string nodeKind, std::vector<std::string> suffixes) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<FloatLiteralAtomic>(std::move(nodeKind), detail::SuffixPatternBuilder::regex("$float", suffixes));
     return pack;
 }
@@ -851,7 +903,7 @@ LiteralPack floating(std::string nodeKind, std::vector<std::string> suffixes) {
  * @return Value produced by the operation.
  */
 LiteralPack stringLiteral(std::string nodeKind) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<StringLiteralAtomic>(std::move(nodeKind), TokenPattern::key("$string"));
     return pack;
 }
@@ -864,7 +916,7 @@ LiteralPack stringLiteral(std::string nodeKind) {
  * @return Value produced by the operation.
  */
 LiteralPack stringLiteral(std::string nodeKind, std::vector<std::string> suffixes) {
-    LiteralPack pack;
+    LiteralPack pack{};
     pack.add<StringLiteralAtomic>(std::move(nodeKind), detail::SuffixPatternBuilder::regex("$string", suffixes));
     return pack;
 }
@@ -878,8 +930,9 @@ LiteralPack stringLiteral(std::string nodeKind, std::vector<std::string> suffixe
  * @return Value produced by the operation.
  */
 LiteralPack boolean(std::string nodeKind, std::string trueToken, std::string falseToken) {
-    LiteralPack pack;
-    pack.add<BooleanLiteralAtomic>(std::move(nodeKind), BooleanLiteralTokens{std::move(trueToken), std::move(falseToken)});
+    LiteralPack pack{};
+    pack.add<BooleanLiteralAtomic>(
+        std::move(nodeKind), BooleanLiteralTokens{std::move(trueToken), std::move(falseToken)});
     return pack;
 }
 
@@ -889,7 +942,7 @@ LiteralPack boolean(std::string nodeKind, std::string trueToken, std::string fal
  * @return Value produced by the operation.
  */
 LiteralPack standard() {
-    LiteralPack pack;
+    LiteralPack pack{};
 
     pack.merge(integer());
     pack.merge(floating());
@@ -899,7 +952,7 @@ LiteralPack standard() {
     return pack;
 }
 
-}
+} // namespace literals
 
 namespace operations {
 
@@ -910,7 +963,7 @@ namespace operations {
  * @return Value produced by the operation.
  */
 OperationPack numeric(NumericOperationOptions options) {
-    OperationPack pack;
+    OperationPack pack{};
 
     pack.add<AddOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.add)));
     pack.add<SubtractOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.subtract)));
@@ -929,7 +982,7 @@ OperationPack numeric(NumericOperationOptions options) {
  * @return Value produced by the operation.
  */
 OperationPack comparison(ComparisonOperationOptions options) {
-    OperationPack pack;
+    OperationPack pack{};
 
     pack.add<EqualOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.equal)));
     pack.add<NotEqualOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.notEqual)));
@@ -948,7 +1001,7 @@ OperationPack comparison(ComparisonOperationOptions options) {
  * @return Value produced by the operation.
  */
 OperationPack logical(LogicalOperationOptions options) {
-    OperationPack pack;
+    OperationPack pack{};
 
     pack.add<LogicalAndOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.andToken)));
     pack.add<LogicalOrOperationAtomic>(detail::TokenPatternFactory::token(std::move(options.orToken)));
@@ -963,7 +1016,7 @@ OperationPack logical(LogicalOperationOptions options) {
  * @return Value produced by the operation.
  */
 OperationPack standard() {
-    OperationPack pack;
+    OperationPack pack{};
 
     pack.merge(numeric());
     pack.merge(comparison());
@@ -972,6 +1025,6 @@ OperationPack standard() {
     return pack;
 }
 
-}
+} // namespace operations
 
 } // namespace qilarium::assets::atomic

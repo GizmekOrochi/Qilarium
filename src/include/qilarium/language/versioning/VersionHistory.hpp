@@ -1,55 +1,74 @@
 /// @file VersionHistory.hpp
 /// @brief Retains historical definitions and creates independent child revisions.
 #pragma once
+
 #include "LanguageVersion.hpp"
+
 #include <map>
+
 #include "TypeRevision.hpp"
 #include "../definition/PreparedLanguage.hpp"
 
 namespace qilarium::language {
+
 /// Retains historical definitions and creates independent child revisions.
 class VersionHistory {
 public:
     /// Validate V0 immediately and own all later deltas.
     explicit VersionHistory(LanguageDefinition root);
+
     /// Return the permanent root identifier.
     VersionId root() const noexcept;
+
     /// Publish a validated child. Failure consumes no identifier.
     VersionId fork(VersionId parent, LanguageDelta delta);
+
     /// Merge both parents by last edit per key, including removals.
     VersionId merge(VersionId left, VersionId right);
+
     /// Return a stable record for an existing revision.
-    const LanguageVersion& get(VersionId id) const;
+    const LanguageVersion &get(VersionId id) const;
+
     /// Reconstruct the complete definition by applying deltas.
     LanguageDefinition resolve(VersionId id) const;
+
     /// Find one descriptor by walking the first-parent chain.
     Feature resolve(VersionId id, std::string_view feature) const;
+
     /// Return a validated, immutable set of rules, rebuilt lazily after eviction.
     std::shared_ptr<const PreparedLanguage> prepare(VersionId id) const;
+
     /// Find the most recent direct or transitive change to a type.
     TypeRevision revision(VersionId id, std::string_view feature) const;
+
     /// Number of published versions, including the root. IDs are contiguous.
-    std::size_t size() const noexcept { return versions_.size(); }
+    std::size_t size() const noexcept {
+        return versions_.size();
+    }
+
 private:
     using Stamps = std::map<FeatureId, VersionId, std::less<>>;
     Stamps stamps(VersionId id) const;
     VersionId commit(std::vector<VersionId> parents, LanguageDelta delta, Stamps origins);
     // Merges retain the original date of each imported change, even removals.
-    std::map<VersionId, Stamps> imports_;
-    mutable std::shared_ptr<const PreparedLanguage> rootRules_, latest_;
-    mutable std::map<VersionId, std::weak_ptr<const PreparedLanguage>> cache_;
+    std::map<VersionId, Stamps> imports_{};
+    mutable std::shared_ptr<const PreparedLanguage> rootRules_{}, latest_{};
+    mutable std::map<VersionId, std::weak_ptr<const PreparedLanguage>> cache_{};
     bool publishing_{};
     friend class LanguageReflection;
+
     struct Edit {
-        VersionId parent;
-        std::string feature, property;
-        std::any value;
-        VersionId result;
+        VersionId parent{};
+        std::string feature{}, property{};
+        std::any value{};
+        VersionId result{};
     };
-    std::optional<Edit> lastEdit_;
+
+    std::optional<Edit> lastEdit_{};
     VersionId edit(VersionId parent, std::string key, std::string property, std::any value, Feature feature);
     LanguageDefinition root_;
-    std::map<VersionId, LanguageVersion> versions_;
+    std::map<VersionId, LanguageVersion> versions_{};
     VersionId next_{1};
 };
+
 } // namespace qilarium::language

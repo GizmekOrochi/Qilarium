@@ -48,17 +48,13 @@ public:
             "TransactionalLiteral",
             qilarium::assets::atomic::TokenPattern::keywordText("txlit"),
             {"test.literal.transaction"},
-            {}
-        };
+            {}};
     }
 
     void install(AtomicController &controller) const override {
         controller.registerPattern(info().pattern);
-        controller.engine().node({
-            .kind = "TransactionalLiteral",
-            .traits = {"expr"},
-            .doc = "Temporary transactional literal"
-        });
+        controller.engine().node(
+            {.kind = "TransactionalLiteral", .traits = {"expr"}, .doc = "Temporary transactional literal"});
         throw std::runtime_error("literal install failed");
     }
 };
@@ -75,16 +71,14 @@ public:
             80,
             qilarium::parser::Associativity::Right,
             {"test.operation.transaction"},
-            {"expression.atom"}
-        };
+            {"expression.atom"}};
     }
 
     void install(AtomicController &controller) const override {
         controller.registerPattern(info().pattern);
         controller.ensureUnaryExpressionNode();
         controller.registerUnaryOperation(
-            info().id,
-            [](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
+            info().id, [](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
                 return qilarium::runtime::Value::integer(0);
             });
         throw std::runtime_error("operation install failed");
@@ -92,15 +86,15 @@ public:
 };
 
 TEST(AtomicController, DefaultConstruction) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     CHECK(&controller.engine() == &engine);
     CHECK(controller.expressionDomain() == qilarium::assets::atomic::domains::Expression.value);
 }
 
 TEST(AtomicController, CustomOptionsConstruction) {
-    EngineController engine;
-    AtomicControllerOptions options;
+    EngineController engine{};
+    AtomicControllerOptions options{};
     options.expressionDomain = "custom_expr";
     options.binaryNodeKind = "CustomBinary";
     options.unaryNodeKind = "CustomUnary";
@@ -112,32 +106,30 @@ TEST(AtomicController, CustomOptionsConstruction) {
 }
 
 TEST(AtomicController, EmptyExpressionDomainThrows) {
-    EngineController engine;
-    AtomicControllerOptions options;
+    EngineController engine{};
+    AtomicControllerOptions options{};
     options.expressionDomain = "";
     CHECK(throwsRuntimeError([&]() { AtomicController controller{engine, options}; }));
 }
 
 TEST(AtomicController, EmptyBinaryNodeKindThrows) {
-    EngineController engine;
-    AtomicControllerOptions options;
+    EngineController engine{};
+    AtomicControllerOptions options{};
     options.binaryNodeKind = "";
     CHECK(throwsRuntimeError([&]() { AtomicController controller{engine, options}; }));
 }
 
 TEST(AtomicController, EmptyUnaryNodeKindThrows) {
-    EngineController engine;
-    AtomicControllerOptions options;
+    EngineController engine{};
+    AtomicControllerOptions options{};
     options.unaryNodeKind = "";
-    CHECK(throwsRuntimeError([&]() {
-        AtomicController controller{engine, options};
-    }));
+    CHECK(throwsRuntimeError([&]() { AtomicController controller{engine, options}; }));
 }
 
 TEST(AtomicController, FailedLiteralInstallRollsBackEngineAndController) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    ThrowingLiteralFeature feature;
+    ThrowingLiteralFeature feature{};
 
     CHECK(throwsRuntimeError([&]() { controller.use(feature); }));
 
@@ -152,9 +144,9 @@ TEST(AtomicController, FailedLiteralInstallRollsBackEngineAndController) {
 }
 
 TEST(AtomicController, FailedOperationInstallRollsBackEngineAndController) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    ThrowingOperationFeature feature;
+    ThrowingOperationFeature feature{};
 
     controller.integer();
     const std::size_t literalCount{controller.literals().size()};
@@ -169,14 +161,13 @@ TEST(AtomicController, FailedOperationInstallRollsBackEngineAndController) {
     CHECK(engine.nodes().find(controller.unaryNodeKind()) == nullptr);
 
     controller.registerUnaryOperation(
-        "test.operation.transaction",
-        [](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
+        "test.operation.transaction", [](const qilarium::ast::Node &, qilarium::runtime::RuntimeContext &) {
             return qilarium::runtime::Value::integer(1);
         });
 }
 
 TEST(AtomicController, UnaryDispatchSurvivesControllerDestruction) {
-    EngineController engine;
+    EngineController engine{};
     {
         AtomicController controller{engine};
         controller.integer();
@@ -188,7 +179,7 @@ TEST(AtomicController, UnaryDispatchSurvivesControllerDestruction) {
 }
 
 TEST(AtomicController, UnaryDispatchSurvivesControllerMove) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.use(NumericNegateOperationAtomic{});
@@ -199,12 +190,12 @@ TEST(AtomicController, UnaryDispatchSurvivesControllerMove) {
 }
 
 TEST(AtomicController, UnaryDispatchSurvivesFailedOperationRollback) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.use(NumericNegateOperationAtomic{});
 
-    ThrowingOperationFeature failingFeature;
+    ThrowingOperationFeature failingFeature{};
     CHECK(throwsRuntimeError([&]() { controller.use(failingFeature); }));
 
     // Rolling back must restore the shared handler map, without breaking the
@@ -213,13 +204,12 @@ TEST(AtomicController, UnaryDispatchSurvivesFailedOperationRollback) {
     CHECK(engine.eval(*expression).asInt() == -11);
 
     // The handler inserted by the failed installation must also be gone.
-    controller.registerUnaryOperation("test.operation.transaction", [](const auto &, const auto &) {
-        return qilarium::runtime::Value::integer(1);
-    });
+    controller.registerUnaryOperation(
+        "test.operation.transaction", [](const auto &, const auto &) { return qilarium::runtime::Value::integer(1); });
 }
 
 TEST(AtomicController, EmptyLiteralPatternIsRejectedBeforeInstall) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     IntegerLiteralAtomic feature{"BrokenInteger", qilarium::assets::atomic::TokenPattern::text("")};
 
@@ -230,9 +220,9 @@ TEST(AtomicController, EmptyLiteralPatternIsRejectedBeforeInstall) {
 }
 
 TEST(AtomicController, UseLiteralFeature) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    IntegerLiteralAtomic feature;
+    IntegerLiteralAtomic feature{};
 
     controller.use(feature);
     CHECK(controller.hasLiteral("core.literal.integer"));
@@ -240,7 +230,7 @@ TEST(AtomicController, UseLiteralFeature) {
 }
 
 TEST(AtomicController, LiteralProvidesCapabilities) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     CHECK(!controller.hasCapability("expression.atom"));
@@ -251,17 +241,15 @@ TEST(AtomicController, LiteralProvidesCapabilities) {
 }
 
 TEST(AtomicController, MissingOperationCapabilityIsRejected) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
-    CHECK(throwsRuntimeError([&]() {
-        controller.use(AddOperationAtomic{});
-    }));
+    CHECK(throwsRuntimeError([&]() { controller.use(AddOperationAtomic{}); }));
     CHECK(!controller.hasOperation("core.op.add"));
 }
 
 TEST(AtomicController, OperationRequirementUsesCapability) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -273,9 +261,9 @@ TEST(AtomicController, OperationRequirementUsesCapability) {
 }
 
 TEST(AtomicController, UseOperationFeature) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    AddOperationAtomic feature;
+    AddOperationAtomic feature{};
 
     controller.integer();
     controller.use(feature);
@@ -284,7 +272,7 @@ TEST(AtomicController, UseOperationFeature) {
 }
 
 TEST(AtomicController, TemporaryNumericOperationRemainsUsable) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -297,7 +285,7 @@ TEST(AtomicController, TemporaryNumericOperationRemainsUsable) {
 }
 
 TEST(AtomicController, TemporaryComparisonOperationRemainsUsable) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -310,24 +298,20 @@ TEST(AtomicController, TemporaryComparisonOperationRemainsUsable) {
 }
 
 TEST(AtomicController, IntegerAdditionOverflowThrowsAtRuntime) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
     controller.add();
 
-    const std::string source{
-        std::to_string(std::numeric_limits<int>::max()) + " + 1"};
+    const std::string source{std::to_string(std::numeric_limits<int>::max()) + " + 1"};
     const auto expression{engine.parse(source)};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(engine.eval(*expression));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.eval(*expression)); }));
 }
 
-
 TEST(AtomicController, IntegerDivisionByZeroThrowsAtRuntime) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -335,13 +319,11 @@ TEST(AtomicController, IntegerDivisionByZeroThrowsAtRuntime) {
 
     const auto expression{engine.parse("1 / 0")};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(engine.eval(*expression));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.eval(*expression)); }));
 }
 
 TEST(AtomicController, IntegerModuloByZeroThrowsAtRuntime) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -349,13 +331,11 @@ TEST(AtomicController, IntegerModuloByZeroThrowsAtRuntime) {
 
     const auto expression{engine.parse("1 % 0")};
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(engine.eval(*expression));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.eval(*expression)); }));
 }
 
 TEST(AtomicController, IntegerDivisionMinByNegativeOneThrowsAtRuntime) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -372,13 +352,11 @@ TEST(AtomicController, IntegerDivisionMinByNegativeOneThrowsAtRuntime) {
     expression->set("left", left);
     expression->set("right", right);
 
-    CHECK(throwsRuntimeError([&]() {
-        static_cast<void>(engine.eval(*expression));
-    }));
+    CHECK(throwsRuntimeError([&]() { static_cast<void>(engine.eval(*expression)); }));
 }
 
 TEST(AtomicController, IntegerModuloMinByNegativeOneReturnsZero) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.integer();
@@ -399,35 +377,35 @@ TEST(AtomicController, IntegerModuloMinByNegativeOneReturnsZero) {
 }
 
 TEST(AtomicController, IntegerRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     CHECK(controller.hasLiteral("core.literal.integer"));
 }
 
 TEST(AtomicController, FloatingRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.floating();
     CHECK(controller.hasLiteral("core.literal.float"));
 }
 
 TEST(AtomicController, BooleanRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.boolean();
     CHECK(controller.hasLiteral("core.literal.boolean"));
 }
 
 TEST(AtomicController, StringLiteralRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.stringLiteral();
     CHECK(controller.hasLiteral("core.literal.string"));
 }
 
 TEST(AtomicController, AddOperationRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.add();
@@ -435,7 +413,7 @@ TEST(AtomicController, AddOperationRegistration) {
 }
 
 TEST(AtomicController, SubtractOperationRegistration) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.subtract();
@@ -443,7 +421,7 @@ TEST(AtomicController, SubtractOperationRegistration) {
 }
 
 TEST(AtomicController, StandardLiterals) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.standardLiterals();
     CHECK(controller.hasLiteral("core.literal.integer"));
@@ -454,7 +432,7 @@ TEST(AtomicController, StandardLiterals) {
 }
 
 TEST(AtomicController, StandardNumericOperations) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.standardNumericOperations();
@@ -468,7 +446,7 @@ TEST(AtomicController, StandardNumericOperations) {
 }
 
 TEST(AtomicController, StandardComparisonOperations) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.standardComparisonOperations();
@@ -482,7 +460,7 @@ TEST(AtomicController, StandardComparisonOperations) {
 }
 
 TEST(AtomicController, StandardLogicalOperations) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.standardLogicalOperations();
@@ -493,15 +471,15 @@ TEST(AtomicController, StandardLogicalOperations) {
 }
 
 TEST(AtomicController, StandardCore) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.standardCore();
     CHECK(controller.literals().size() == 4);
-    CHECK(controller.operations().size() == 15); 
+    CHECK(controller.operations().size() == 15);
 }
 
 TEST(AtomicController, StandardOperations) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.standardOperations();
@@ -509,20 +487,20 @@ TEST(AtomicController, StandardOperations) {
 }
 
 TEST(AtomicController, DuplicateLiteralThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    IntegerLiteralAtomic feature1;
-    IntegerLiteralAtomic feature2;
+    IntegerLiteralAtomic feature1{};
+    IntegerLiteralAtomic feature2{};
 
     controller.use(feature1);
     CHECK(throwsRuntimeError([&]() { controller.use(feature2); }));
 }
 
 TEST(AtomicController, DuplicateOperationThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    AddOperationAtomic feature1;
-    AddOperationAtomic feature2;
+    AddOperationAtomic feature1{};
+    AddOperationAtomic feature2{};
 
     controller.integer();
     controller.use(feature1);
@@ -530,14 +508,14 @@ TEST(AtomicController, DuplicateOperationThrows) {
 }
 
 TEST(AtomicController, OwnLiteralFeature) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.own(std::make_unique<IntegerLiteralAtomic>());
     CHECK(controller.hasLiteral("core.literal.integer"));
 }
 
 TEST(AtomicController, OwnOperationFeature) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.own(std::make_unique<AddOperationAtomic>());
@@ -545,19 +523,19 @@ TEST(AtomicController, OwnOperationFeature) {
 }
 
 TEST(AtomicController, OwnNullLiteralFeatureThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     CHECK(throwsRuntimeError([&]() { controller.own(std::unique_ptr<IntegerLiteralAtomic>(nullptr)); }));
 }
 
 TEST(AtomicController, OwnNullOperationFeatureThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     CHECK(throwsRuntimeError([&]() { controller.own(std::unique_ptr<AddOperationAtomic>(nullptr)); }));
 }
 
 TEST(AtomicController, IntegerWithSuffix) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer("MyInt", {"i32", "i64"});
     CHECK(controller.hasLiteral("core.literal.integer"));
@@ -565,7 +543,7 @@ TEST(AtomicController, IntegerWithSuffix) {
 }
 
 TEST(AtomicController, CustomBooleanTokens) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.boolean("MyBool", "oui", "non");
     CHECK(controller.hasLiteral("core.literal.boolean"));
@@ -573,7 +551,7 @@ TEST(AtomicController, CustomBooleanTokens) {
 }
 
 TEST(AtomicController, CustomOperationToken) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     controller.integer();
     controller.add("plus");
@@ -581,20 +559,22 @@ TEST(AtomicController, CustomOperationToken) {
 }
 
 TEST(AtomicController, RegisterUnaryOperationWithEmptyIdThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
-    CHECK(throwsRuntimeError([&]() { controller.registerUnaryOperation("", [](const auto&, const auto&) { return qilarium::runtime::Value::integer(0); }); }));
+    CHECK(throwsRuntimeError([&]() {
+        controller.registerUnaryOperation(
+            "", [](const auto &, const auto &) { return qilarium::runtime::Value::integer(0); });
+    }));
 }
 
 TEST(AtomicController, RegisterUnaryOperationWithNullHandlerThrows) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
     CHECK(throwsRuntimeError([&]() { controller.registerUnaryOperation("test", nullptr); }));
 }
 
-
 TEST(AtomicController, ExpressionTraitIsPreservedAcrossAtomicNodes) {
-    EngineController engine;
+    EngineController engine{};
     AtomicController controller{engine};
 
     controller.standardLiterals();

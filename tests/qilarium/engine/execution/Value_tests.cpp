@@ -154,7 +154,7 @@ TEST(Value, ObjectToStringContainsEntries) {
 /// @brief Vérifie la capacité du tampon entier pour les valeurs extrêmes, signe compris.
 TEST(Value, FormatsIntegerLimits) {
     for (const int n : {std::numeric_limits<int>::min(), -1, 0, std::numeric_limits<int>::max()}) {
-        const auto value = Value::integer(n);
+        const auto value{Value::integer(n)};
         CHECK_EQ(value.toString(), std::to_string(n));
         CHECK_EQ(value.asInt(), n);
         CHECK_EQ(value.asFloat(), static_cast<double>(n));
@@ -163,7 +163,7 @@ TEST(Value, FormatsIntegerLimits) {
 
 /// @brief Préserve la règle de vérité et le format du zéro signé et des valeurs non finies.
 TEST(Value, FloatingPointEdges) {
-    const auto zero = Value::floating(-0.0);
+    const auto zero{Value::floating(-0.0)};
     CHECK(!zero.truthy());
     CHECK_EQ(zero.toString(), std::to_string(-0.0));
     if constexpr (std::numeric_limits<double>::has_quiet_NaN) {
@@ -178,7 +178,7 @@ TEST(Value, FloatingPointEdges) {
 TEST(Value, NestedCollectionsPreserveEveryByte) {
     const std::string text{"a\0b", 3};
     Array items{Value::voidValue(), Value::boolean(false), Value::string(text), Value::floating(0.5)};
-    Object record;
+    Object record{};
     record.emplace("items", Value{Value::Data{std::move(items)}});
     const Value value{Value::Data{std::move(record)}};
     CHECK_EQ(value.toString(), "{items: [void, false, " + text + ", " + std::to_string(0.5) + "]}");
@@ -189,15 +189,15 @@ TEST(Value, NestedCollectionsPreserveEveryByte) {
 
 /// @brief Exerce la croissance du tampon d’affichage avec une chaîne profonde et plusieurs réallocations.
 TEST(Value, DeepTextUsesBalancedDelimiters) {
-    constexpr int depth = 64;
+    constexpr int depth{64};
     const std::string text(4096, 'z');
-    Value value = Value::string(text);
-    for (int i = 0; i < depth; ++i) {
-        Array parent;
+    Value value{Value::string(text)};
+    for (int i{}; i < depth; ++i) {
+        Array parent{};
         parent.emplace_back(std::move(value));
         value = Value{Value::Data{std::move(parent)}};
     }
-    const std::string expected = std::string(depth, '[') + text + std::string(depth, ']');
+    const std::string expected{std::string(depth, '[') + text + std::string(depth, ']')};
     CHECK_EQ(value.toString(), expected);
     CHECK_EQ(value.toString(), expected);
 }

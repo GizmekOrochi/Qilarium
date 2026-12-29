@@ -1,15 +1,16 @@
 /// @file IncrementFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, PrefixPostfixAndBitwise) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int n=1; int x=n++; x+ ++n;").asInt(), 4);
     CHECK_EQ(s.run("int mask=1<<4; mask|=3; mask^=1; mask>>1;").asInt(), 9);
     CHECK_EQ(s.run("(~1 & 7) + (4 ^ 2);").asInt(), 12);
-    CHECK(s.fails("1<<32;"));
-    CHECK(s.fails("2>>-1;"));
+    CHECK(s.fails("1<<32;", "Invalid shift count"));
+    CHECK(s.fails("2>>-1;", "Invalid shift count"));
 }
 
 TEST(IncrementFeature, PostfixReturnsPrior) {

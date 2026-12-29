@@ -51,9 +51,10 @@ std::string operatorKey(const OperationInfo &info) {
  * @param pattern Value supplied for `pattern`.
  * @param precedence Value supplied for `precedence`.
  */
-NumericBinaryOperationAtomic::NumericBinaryOperationAtomic(std::string id, std::string description, TokenPattern pattern, int precedence)
-    : ConfigurableOperation(std::move(pattern), precedence, parser::Associativity::Left),
-      id_{std::move(id)}, description_{std::move(description)} {
+NumericBinaryOperationAtomic::NumericBinaryOperationAtomic(
+    std::string id, std::string description, TokenPattern pattern, int precedence)
+    : ConfigurableOperation{std::move(pattern), precedence, parser::Associativity::Left}, id_{std::move(id)},
+      description_{std::move(description)} {
     if (id_.empty()) {
         throw std::runtime_error("NumericBinaryOperationAtomic::NumericBinaryOperationAtomic: id cannot be empty");
     }
@@ -65,8 +66,16 @@ NumericBinaryOperationAtomic::NumericBinaryOperationAtomic(std::string id, std::
  * @return Value produced by the operation.
  */
 OperationInfo NumericBinaryOperationAtomic::info() const {
-    return {id_, "0.1.0", description_, OperationArity::Binary, pattern_, precedence_, associativity_, {"operation.numeric", "operation.binary"}, {"expression.atom"}
-    };
+    return {
+        id_,
+        "0.1.0",
+        description_,
+        OperationArity::Binary,
+        pattern_,
+        precedence_,
+        associativity_,
+        {"operation.numeric", "operation.binary"},
+        {"expression.atom"}};
 }
 
 /**
@@ -84,23 +93,25 @@ void NumericBinaryOperationAtomic::install(AtomicController &controller) const {
     controller.registerPattern(operation.pattern);
     controller.ensureBinaryExpressionNode();
 
-    const auto builder{[binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
-        ast::NodePtr node{ast::Node::make(binaryKind)};
-        node->set(fields::Operation, opId);
-        node->set(fields::Left, left);
-        node->set(fields::Right, right);
-        return node;
-    }};
+    const auto builder{
+        [binaryKind, opId](parser::ParserContext &, ast::NodePtr left, const token::Token &, ast::NodePtr right) {
+            ast::NodePtr node{ast::Node::make(binaryKind)};
+            node->set(fields::Operation, opId);
+            node->set(fields::Left, left);
+            node->set(fields::Right, right);
+            return node;
+        }};
 
     controller.engine().infix(domain, key, operation.precedence, operation.associativity, builder);
 
     const Evaluator evaluator{makeEvaluator()};
 
-    controller.engine().binaryOperator(operation.id, [evaluator](const ast::Node &node, runtime::RuntimeContext &context) {
-        const runtime::Value left{context.eval(*node.child(fields::Left))};
-        const runtime::Value right{context.eval(*node.child(fields::Right))};
-        return evaluator(left, right);
-    });
+    controller.engine().binaryOperator(
+        operation.id, [evaluator](const ast::Node &node, runtime::RuntimeContext &context) {
+            const runtime::Value left{context.eval(*node.child(fields::Left))};
+            const runtime::Value right{context.eval(*node.child(fields::Right))};
+            return evaluator(left, right);
+        });
 }
 
 /**
@@ -188,8 +199,7 @@ DivideOperationAtomic::DivideOperationAtomic(TokenPattern pattern)
 auto DivideOperationAtomic::makeEvaluator() const -> Evaluator {
     return [](const runtime::Value &left, const runtime::Value &right) {
         if (isInteger(left) && isInteger(right)) {
-            return runtime::Value::integer(
-                detail::checkedDivide(left.asInt(), right.asInt()));
+            return runtime::Value::integer(detail::checkedDivide(left.asInt(), right.asInt()));
         }
 
         const double rhs{right.asFloat()};
@@ -218,8 +228,7 @@ ModuloOperationAtomic::ModuloOperationAtomic(TokenPattern pattern)
 auto ModuloOperationAtomic::makeEvaluator() const -> Evaluator {
     return [](const runtime::Value &left, const runtime::Value &right) {
         if (isInteger(left) && isInteger(right)) {
-            return runtime::Value::integer(
-                detail::checkedModulo(left.asInt(), right.asInt()));
+            return runtime::Value::integer(detail::checkedModulo(left.asInt(), right.asInt()));
         }
 
         const double rhs{right.asFloat()};

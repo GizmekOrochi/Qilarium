@@ -45,7 +45,6 @@ struct StatementSpec {
 
     /** Optional runtime statement handler. */
     std::optional<runtime::StmtHandler> runtime{};
-
 };
 
 /**

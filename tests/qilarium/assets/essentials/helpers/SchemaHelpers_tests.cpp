@@ -22,7 +22,8 @@ TEST(SchemaHelpers, MaybeTraitsEnabledReturnsTraits) {
 }
 
 TEST(SchemaHelpers, NodeFieldBuildsSchema) {
-    const auto field{qilarium::assets::essentials::helpers::nodeField("value", false, {"IntegerLiteral"}, {"expression"})};
+    const auto field{
+        qilarium::assets::essentials::helpers::nodeField("value", false, {"IntegerLiteral"}, {"expression"})};
 
     CHECK(field.name == "value");
     CHECK(field.kind == FieldKind::Node);

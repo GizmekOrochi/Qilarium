@@ -1,0 +1,2 @@
+int op(int x, int y) { return x * y; }
+language.infix("@@", 0, op);

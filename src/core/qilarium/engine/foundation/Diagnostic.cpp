@@ -5,6 +5,7 @@
 
 namespace qilarium::diagnostics {
 namespace {
+
 SourceSpan unknownSpan() {
     SourceSpan span{};
     span.begin.line = span.begin.column = 0;
@@ -15,15 +16,19 @@ SourceSpan unknownSpan() {
 void formatLocation(std::ostringstream &output, const SourceLocation &loc) {
     if (!loc.file.empty()) {
         output << loc.file;
-        if (loc.line > 0 && loc.column > 0) output << ':';
-        else { output << ": "; return; }
+        if (loc.line > 0 && loc.column > 0) {
+            output << ':';
+        } else {
+            output << ": ";
+            return;
+        }
     }
     if (loc.line > 0 && loc.column > 0) {
         output << loc.line << ':' << loc.column << ": ";
     }
 }
-} // namespace
 
+} // namespace
 
 /**
  * @brief Implements the `report` operation.
@@ -167,7 +172,9 @@ std::string DiagnosticEngine::format() const {
 
         for (const DiagnosticNote &noteValue : diagnostic.notes) {
             output << "  note: ";
-            if (noteValue.span.has_value()) formatLocation(output, noteValue.span->begin);
+            if (noteValue.span.has_value()) {
+                formatLocation(output, noteValue.span->begin);
+            }
             output << noteValue.message << '\n';
         }
 

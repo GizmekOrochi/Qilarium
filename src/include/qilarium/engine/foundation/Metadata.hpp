@@ -157,24 +157,34 @@ public:
      *
      * @return Value produced by the operation.
      */
-    std::size_t size() const noexcept { return values_.size(); }
+    std::size_t size() const noexcept {
+        return values_.size();
+    }
+
     /**
      * @brief Checks the condition represented by `empty`.
      *
      * @return Value produced by the operation.
      */
-    bool empty() const noexcept { return values_.empty(); }
+    bool empty() const noexcept {
+        return values_.empty();
+    }
 
     /**
      * @brief Performs the `freeze` operation.
      */
-    void freeze() noexcept { frozen_ = true; }
+    void freeze() noexcept {
+        frozen_ = true;
+    }
+
     /**
      * @brief Performs the `frozen` operation.
      *
      * @return Value produced by the operation.
      */
-    bool frozen() const noexcept { return frozen_; }
+    bool frozen() const noexcept {
+        return frozen_;
+    }
 
 private:
     /**
@@ -187,7 +197,7 @@ private:
     }
 
     std::unordered_map<std::string, std::any> values_{};
-    bool frozen_{false};
+    bool frozen_{};
 };
 
 } // namespace qilarium::metadata

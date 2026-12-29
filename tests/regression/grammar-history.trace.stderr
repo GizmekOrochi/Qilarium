@@ -1,0 +1,9 @@
+Language history
+V0  standard
+V1 <- V0  +repeat
+Execution (4 units)
+#0 V0 -> V1  grammar-history.trace.qlm:1 "language.grammar.add(\"repeat\");"
+#1 V1 -> V1  grammar-history.trace.qlm:2 "repeat 2 times { print(7); }"
+#2 parent=#1 V1 -> V1  grammar-history.trace.qlm:2 "print(7);"
+#3 parent=#1 V1 -> V1  grammar-history.trace.qlm:2 "print(7);"
+Active V1

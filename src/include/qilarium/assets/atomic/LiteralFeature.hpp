@@ -1,4 +1,5 @@
 #pragma once
+
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
 #include "qilarium/assets/atomic/AtomicPattern.hpp"
@@ -127,8 +128,9 @@ protected:
 class PatternLiteralFeature : public LiteralFeature {
 protected:
     /// @brief Keeps the initial pattern for this literal.
-    explicit PatternLiteralFeature(TokenPattern pattern) : pattern_(std::move(pattern)) {}
-    TokenPattern pattern_;
+    explicit PatternLiteralFeature(TokenPattern pattern) : pattern_{std::move(pattern)} {}
+
+    TokenPattern pattern_{};
 
 private:
     /// @brief Validates the pattern, including a suffix expression, before replacement.

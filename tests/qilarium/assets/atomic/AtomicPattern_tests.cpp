@@ -17,7 +17,7 @@ TEST(AtomicPattern, DefaultConstruction) {
 }
 
 TEST(AtomicPattern, TextPattern) {
-    TokenPattern pattern = TokenPattern::text("if");
+    TokenPattern pattern{TokenPattern::text("if")};
     CHECK(pattern.mode == TokenPatternMode::Text);
     CHECK(pattern.token == "if");
     CHECK(pattern.tokenKey.empty());
@@ -27,7 +27,7 @@ TEST(AtomicPattern, TextPattern) {
 }
 
 TEST(AtomicPattern, KeyPattern) {
-    TokenPattern pattern = TokenPattern::key("identifier");
+    TokenPattern pattern{TokenPattern::key("identifier")};
     CHECK(pattern.mode == TokenPatternMode::TokenKey);
     CHECK(pattern.tokenKey == "identifier");
     CHECK(pattern.token.empty());
@@ -37,7 +37,7 @@ TEST(AtomicPattern, KeyPattern) {
 }
 
 TEST(AtomicPattern, KeywordTextPattern) {
-    TokenPattern pattern = TokenPattern::keywordText("return");
+    TokenPattern pattern{TokenPattern::keywordText("return")};
     CHECK(pattern.mode == TokenPatternMode::Text);
     CHECK(pattern.token == "return");
     CHECK(pattern.tokenKey.empty());
@@ -47,7 +47,7 @@ TEST(AtomicPattern, KeywordTextPattern) {
 }
 
 TEST(AtomicPattern, SuffixedPattern) {
-    TokenPattern pattern = TokenPattern::suffixed("number", "int");
+    TokenPattern pattern{TokenPattern::suffixed("number", "int")};
     CHECK(pattern.mode == TokenPatternMode::Suffix);
     CHECK(pattern.tokenKey == "number");
     CHECK(pattern.suffix == "int");
@@ -57,7 +57,7 @@ TEST(AtomicPattern, SuffixedPattern) {
 }
 
 TEST(AtomicPattern, SuffixRegexPattern) {
-    TokenPattern pattern = TokenPattern::suffixRegex("number", "^[0-9]+$");
+    TokenPattern pattern{TokenPattern::suffixRegex("number", "^[0-9]+$")};
     CHECK(pattern.mode == TokenPatternMode::SuffixRegex);
     CHECK(pattern.tokenKey == "number");
     CHECK(pattern.suffixPattern == "^[0-9]+$");
@@ -67,23 +67,23 @@ TEST(AtomicPattern, SuffixRegexPattern) {
 }
 
 TEST(AtomicPattern, MoveSemanticsForText) {
-    std::string value = "test";
-    TokenPattern pattern = TokenPattern::text(std::move(value));
+    std::string value{"test"};
+    TokenPattern pattern{TokenPattern::text(std::move(value))};
     CHECK(pattern.token == "test");
     CHECK(value.empty()); // Vérifie que std::move a bien été utilisé
 }
 
 TEST(AtomicPattern, MoveSemanticsForKey) {
-    std::string value = "test_key";
-    TokenPattern pattern = TokenPattern::key(std::move(value));
+    std::string value{"test_key"};
+    TokenPattern pattern{TokenPattern::key(std::move(value))};
     CHECK(pattern.tokenKey == "test_key");
     CHECK(value.empty());
 }
 
 TEST(AtomicPattern, MoveSemanticsForSuffixed) {
-    std::string key = "test_key";
-    std::string suffix = "test_suffix";
-    TokenPattern pattern = TokenPattern::suffixed(std::move(key), std::move(suffix));
+    std::string key{"test_key"};
+    std::string suffix{"test_suffix"};
+    TokenPattern pattern{TokenPattern::suffixed(std::move(key), std::move(suffix))};
     CHECK(pattern.tokenKey == "test_key");
     CHECK(pattern.suffix == "test_suffix");
     CHECK(key.empty());
@@ -91,9 +91,9 @@ TEST(AtomicPattern, MoveSemanticsForSuffixed) {
 }
 
 TEST(AtomicPattern, MoveSemanticsForSuffixRegex) {
-    std::string key = "test_key";
-    std::string regex = "^test$";
-    TokenPattern pattern = TokenPattern::suffixRegex(std::move(key), std::move(regex));
+    std::string key{"test_key"};
+    std::string regex{"^test$"};
+    TokenPattern pattern{TokenPattern::suffixRegex(std::move(key), std::move(regex))};
     CHECK(pattern.tokenKey == "test_key");
     CHECK(pattern.suffixPattern == "^test$");
     CHECK(key.empty());

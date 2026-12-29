@@ -42,7 +42,7 @@ struct AtomicControllerOptions {
 */
 struct LiteralPack {
     /** Literal features contained in this pack. */
-    std::vector<std::unique_ptr<LiteralFeature>> features;
+    std::vector<std::unique_ptr<LiteralFeature>> features{};
 
     /**
     * @brief Constructs and appends a literal feature to the pack.
@@ -82,7 +82,7 @@ struct LiteralPack {
 */
 struct OperationPack {
     /** Operation features contained in this pack. */
-    std::vector<std::unique_ptr<OperationFeature>> features;
+    std::vector<std::unique_ptr<OperationFeature>> features{};
 
     /**
     * @brief Constructs and appends an operation feature to the pack.
@@ -528,14 +528,14 @@ private:
     void rememberOperation(OperationInfo info);
 
     controllers::EngineController &engine_;
-    AtomicControllerOptions options_;
-    std::vector<LiteralInfo> literals_;
-    std::vector<OperationInfo> operations_;
-    std::vector<std::unique_ptr<LiteralFeature>> ownedLiterals_;
-    std::vector<std::unique_ptr<OperationFeature>> ownedOperations_;
-    std::unordered_set<std::string> literalIds_;
-    std::unordered_set<std::string> operationIds_;
-    std::unordered_set<std::string> registeredPatterns_;
+    AtomicControllerOptions options_{};
+    std::vector<LiteralInfo> literals_{};
+    std::vector<OperationInfo> operations_{};
+    std::vector<std::unique_ptr<LiteralFeature>> ownedLiterals_{};
+    std::vector<std::unique_ptr<OperationFeature>> ownedOperations_{};
+    std::unordered_set<std::string> literalIds_{};
+    std::unordered_set<std::string> operationIds_{};
+    std::unordered_set<std::string> registeredPatterns_{};
     // Shared with the engine's unary dispatcher: installed expressions must
     // remain executable when this AtomicController is moved or destroyed.
     std::shared_ptr<std::unordered_map<std::string, runtime::ExprHandler>> unaryHandlers_{
@@ -622,7 +622,8 @@ LiteralPack stringLiteral(std::string nodeKind, std::vector<std::string> suffixe
 * @param falseToken Token recognized as the boolean false literal.
 * @return Literal pack containing the boolean literal feature.
 */
-LiteralPack boolean(std::string nodeKind = "BooleanLiteral", std::string trueToken = "true", std::string falseToken = "false");
+LiteralPack
+boolean(std::string nodeKind = "BooleanLiteral", std::string trueToken = "true", std::string falseToken = "false");
 
 /**
 * @brief Creates a pack containing the standard literal feature set.
@@ -634,7 +635,7 @@ LiteralPack boolean(std::string nodeKind = "BooleanLiteral", std::string trueTok
 */
 LiteralPack standard();
 
-}
+} // namespace literals
 
 namespace operations {
 
@@ -728,6 +729,6 @@ OperationPack logical(LogicalOperationOptions options = {});
 */
 OperationPack standard();
 
-}
+} // namespace operations
 
 } // namespace qilarium::assets::atomic

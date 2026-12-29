@@ -118,9 +118,7 @@ TEST(EngineFeature, InstallsCallbacksInOrder) {
     EngineFeature feature{"core"};
     std::string trace{};
 
-    feature
-        .onInstall([&](EngineController &) { trace += "A"; })
-        .onInstall([&](EngineController &) { trace += "B";});
+    feature.onInstall([&](EngineController &) { trace += "A"; }).onInstall([&](EngineController &) { trace += "B"; });
 
     EngineController engine{};
     feature.install(engine);

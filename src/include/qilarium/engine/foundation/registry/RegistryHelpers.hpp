@@ -29,13 +29,15 @@ namespace qilarium::registry {
  *
  * @throws std::runtime_error If key already exists and duplicatePolicy is DuplicatePolicy::Error.
  */
-template<class Map, class Value>
-RegisterStatus registerEntry(Map &map, std::string key, Value value, DuplicatePolicy duplicatePolicy, const std::string &owner) {
+template <class Map, class Value>
+RegisterStatus
+registerEntry(Map &map, std::string key, Value value, DuplicatePolicy duplicatePolicy, const std::string &owner) {
     const auto iter{map.find(key)};
 
     if (iter != map.end()) {
-        if (duplicatePolicy == DuplicatePolicy::Ignore)
+        if (duplicatePolicy == DuplicatePolicy::Ignore) {
             return RegisterStatus::Ignored;
+        }
 
         if (duplicatePolicy == DuplicatePolicy::Replace) {
             iter->second = std::move(value);

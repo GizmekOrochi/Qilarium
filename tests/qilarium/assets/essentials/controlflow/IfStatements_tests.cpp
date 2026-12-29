@@ -113,4 +113,5 @@ func main() {
     engine.validate(*program);
     CHECK(engine.eval(*program).asInt() == 42);
 }
+
 } // namespace

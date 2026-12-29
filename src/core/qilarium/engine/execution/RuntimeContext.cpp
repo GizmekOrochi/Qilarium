@@ -22,7 +22,7 @@ Environment &RuntimeContext::activeScope() const {
 
 /// @details L’insertion en fin de deque préserve les adresses utilisées par les liens parents.
 void RuntimeContext::pushScope() {
-    Environment &parent = env();
+    Environment &parent{env()};
     if (!scopes_) {
         scopes_ = std::make_unique<std::deque<Environment>>();
     }
@@ -50,7 +50,7 @@ void RuntimeContext::bindNode(std::string name, ast::NodePtr node) {
 
 /// @details Une recherche infructueuse ne crée aucune entrée.
 ast::NodePtr RuntimeContext::boundNode(const std::string &name) const {
-    const auto it = nodeBindings_.find(name);
+    const auto it{nodeBindings_.find(name)};
     return it == nodeBindings_.end() ? nullptr : it->second;
 }
 

@@ -22,8 +22,9 @@ void checkSignal(const RuntimeContext &context, const ids::ControlSignalKind &ki
         throw std::runtime_error("RuntimeContext::signal: signal kind cannot be empty");
     }
     if (context.hasSignal()) [[unlikely]] {
-        throw std::runtime_error("RuntimeContext::signal: cannot raise '" + kind.value
-                                 + "' while control signal '" + context.controlSignal().kind.value + "' is pending");
+        throw std::runtime_error(
+            "RuntimeContext::signal: cannot raise '" + kind.value + "' while control signal '" +
+            context.controlSignal().kind.value + "' is pending");
     }
 }
 
@@ -48,7 +49,7 @@ ControlSignal RuntimeContext::takeSignal() {
     if (!signal_) {
         throw std::runtime_error("RuntimeContext::takeSignal: no control-flow signal is pending");
     }
-    ControlSignal result = std::move(*signal_);
+    ControlSignal result{std::move(*signal_)};
     signal_.reset();
     return result;
 }
@@ -64,7 +65,7 @@ Value RuntimeContext::takeReturn() {
     if (!hasReturn()) {
         return Value::voidValue();
     }
-    Value result = std::move(signal_->payload);
+    Value result{std::move(signal_->payload)};
     signal_.reset();
     return result;
 }

@@ -29,7 +29,8 @@ public:
      *
      * @throws std::runtime_error If the node kind is empty.
      */
-    explicit StringLiteralAtomic(std::string nodeKind = "StringLiteral", TokenPattern pattern = TokenPattern::key("$string"));
+    explicit StringLiteralAtomic(
+        std::string nodeKind = "StringLiteral", TokenPattern pattern = TokenPattern::key("$string"));
 
     /**
      * @brief Returns metadata describing this literal feature.
@@ -61,11 +62,13 @@ public:
 private:
     /// @brief Changes the node produced on the next installation.
     void setNodeKind(const std::string &name) override {
-        if (name.empty()) throw std::invalid_argument("Empty node kind");
+        if (name.empty()) {
+            throw std::invalid_argument("Empty node kind");
+        }
         nodeKind_ = name;
     }
 
-    std::string nodeKind_;
+    std::string nodeKind_{};
 };
 
 } // namespace qilarium::assets::atomic::literals

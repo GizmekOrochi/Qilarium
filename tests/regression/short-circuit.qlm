@@ -1,0 +1,5 @@
+int x = 0;
+false && (++x > 0);
+true || (1 / 0 == 0);
+if (false) { @@@; }
+print(x);

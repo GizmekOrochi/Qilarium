@@ -26,7 +26,6 @@ std::string trim(const std::string &value) {
     return value.substr(begin, end - begin);
 }
 
-
 /**
  * @brief Returns the value required by `requireNoArguments`.
  *
@@ -68,27 +67,26 @@ std::string requireSymbol(const Directive &directive) {
 std::string requireSpecifier(const Directive &directive) {
     const std::string value{trim(directive.arguments)};
     if (value.empty()) {
-        throw std::runtime_error("standard preprocessing: directive '" + directive.name + "' requires a source specifier");
+        throw std::runtime_error(
+            "standard preprocessing: directive '" + directive.name + "' requires a source specifier");
     }
 
     if (value.front() == '"') {
         if (value.size() < 2 || value.back() != '"') {
-            throw std::runtime_error(
-                "standard preprocessing: quoted source specifier must end with '\"'");
+            throw std::runtime_error("standard preprocessing: quoted source specifier must end with '\"'");
         }
         return value.substr(1, value.size() - 2);
     }
     if (value.front() == '<') {
         if (value.size() < 2 || value.back() != '>') {
-            throw std::runtime_error(
-                "standard preprocessing: bracketed source specifier must end with '>'");
+            throw std::runtime_error("standard preprocessing: bracketed source specifier must end with '>'");
         }
         return value.substr(1, value.size() - 2);
     }
 
     throw std::runtime_error(
-        "standard preprocessing: source specifier for directive '" + directive.name
-        + "' must be quoted (\"...\") or bracketed (<...>)");
+        "standard preprocessing: source specifier for directive '" + directive.name +
+        "' must be quoted (\"...\") or bracketed (<...>)");
 }
 
 } // namespace
@@ -100,8 +98,7 @@ std::string requireSpecifier(const Directive &directive) {
  */
 controllers::EngineFeature standardPreprocessing() {
     controllers::EngineFeature feature{"source.standard-preprocessing"};
-    feature
-        .description("Standard Qilarium preprocessing directives")
+    feature.description("Standard Qilarium preprocessing directives")
         .provides("source.preprocessing.standard")
         .onInstall([](controllers::EngineController &engine) {
             engine.directive("define", [](const Directive &directive, PreprocessorContext &context) {

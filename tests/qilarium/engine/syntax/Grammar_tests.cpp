@@ -1,21 +1,25 @@
 #include "tester.hpp"
 #include "Qilarium.hpp"
 #include "qilarium/engine/syntax/Grammar.hpp"
+
 #include <limits>
 #include <algorithm>
 #include <cstdint>
 #include <set>
 
 namespace {
+
 using namespace qilarium;
 using namespace qilarium::lexer;
 using namespace qilarium::parser;
 using ids::TokenKind;
+
 LexerRegistry emptyLexer() {
-    return LexerRegistry{registry::DuplicatePolicy::Error, LexerDefaults::Empty,
-                         SelectionPolicy::LongestMatch};
+    return LexerRegistry{registry::DuplicatePolicy::Error, LexerDefaults::Empty, SelectionPolicy::LongestMatch};
 }
-template <class F> bool rejects(F f) {
+
+template <class F>
+bool rejects(F f) {
     try {
         f();
     } catch (const std::runtime_error &) {
@@ -23,8 +27,9 @@ template <class F> bool rejects(F f) {
     }
     return false;
 }
+
 LexerRegistry calculatorLexer() {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.pattern("DIGIT", "[0-9]");
     l.regex("number", TokenKind{"N"}, "{DIGIT}+");
     l.literal("add", TokenKind{"ADD"}, "+");
@@ -34,8 +39,9 @@ LexerRegistry calculatorLexer() {
     l.skipRegex("spaces", "[ \\t\\n\\r]+");
     return l;
 }
+
 Grammar calculatorGrammar() {
-    Grammar g;
+    Grammar g{};
     g.start = "expr";
     g.domain<int>("expr");
     g.terminals = {"N", "ADD", "MUL", "LP", "RP"};
@@ -64,26 +70,30 @@ Grammar calculatorGrammar() {
          }});
     return g;
 }
+
 } // namespace
+
 TEST(GenericLexer, EmptyAndMaximalMunch) {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     CHECK(Lexer{l}.tokenize("").size() == 1);
-    for (auto s : {"42", "x", " ", "//", "\"a\""})
+    for (auto s : {"42", "x", " ", "//", "\"a\""}) {
         CHECK(rejects([&] { Lexer{l}.tokenize(s); }));
+    }
     l.regex("a", TokenKind{"A"}, "a|ab", 99);
     l.literal("b", TokenKind{"B"}, "abc", -1);
-    auto t = Lexer{l}.tokenize("ababc");
+    auto t{Lexer{l}.tokenize("ababc")};
     CHECK(t.size() == 3);
     CHECK(t[0].rawText == "ab");
     CHECK(t[1].tag == "B");
 }
+
 TEST(GenericLexer, FragmentsPrioritiesAndPositions) {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.pattern("LETTER", "[a-z]");
     l.regex("ident", TokenKind{"ID"}, "{LETTER}+");
     l.literal("if", TokenKind{"IF"}, "if");
     l.skipRegex("ws", "[ \\r\\n]+");
-    auto t = Lexer{l}.tokenize("if\r\nifx", "source");
+    auto t{Lexer{l}.tokenize("if\r\nifx", "source")};
     CHECK(t[0].tag == "IF");
     CHECK(t[1].tag == "ID");
     CHECK(t[1].line == 2);
@@ -91,23 +101,24 @@ TEST(GenericLexer, FragmentsPrioritiesAndPositions) {
     CHECK(t[1].span.begin.offset == 4);
     CHECK(t[1].span.begin.file == "source");
 }
+
 TEST(GenericLexer, InvalidPatternsAndCandidates) {
     for (auto p : {"a*", "(", "[z-a]", "a{1025}", "(?=a)", "{MISSING}"}) {
-        auto l = emptyLexer();
+        auto l{emptyLexer()};
         l.regex("bad", TokenKind{"A"}, p);
         CHECK(rejects([&] { l.validate(); }));
     }
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.pattern("A", "{B}");
     l.pattern("B", "{A}");
     CHECK(rejects([&] { l.validate(); }));
-    auto m = emptyLexer();
-    m.recognize("bad", TokenKind{"BAD"},
-                [](auto) -> std::optional<TokenRuleMatch> { return TokenRuleMatch{}; });
+    auto m{emptyLexer()};
+    m.recognize("bad", TokenKind{"BAD"}, [](auto) -> std::optional<TokenRuleMatch> { return TokenRuleMatch{}; });
     CHECK(rejects([&] { Lexer{m}.tokenize("a"); }));
 }
+
 TEST(GenericLexer, ModesAndErrorCandidates) {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.mode("S");
     l.skipLiteral("open", "[");
     l.setMode("open", "DEFAULT", ModeTransition::Push, "S");
@@ -117,12 +128,12 @@ TEST(GenericLexer, ModesAndErrorCandidates) {
     l.setMode("close", "S", ModeTransition::Pop);
     l.regex("content", TokenKind{"TEXT"}, "[a-z]+");
     l.setMode("content", "S");
-    auto t = Lexer{l}.tokenize("[a[b]c]");
+    auto t{Lexer{l}.tokenize("[a[b]c]")};
     CHECK(t.size() == 4);
     CHECK(t[1].text == "b");
     CHECK(rejects([&] { Lexer{l}.tokenize("[a"); }));
     CHECK(Lexer{l}.tokenize("[]").size() == 1);
-    auto r = emptyLexer();
+    auto r{emptyLexer()};
     r.tokenRule("error", 0, [](auto) -> std::optional<TokenRuleMatch> {
         TokenRuleMatch m{1};
         m.disposition = MatchDisposition::Error;
@@ -133,31 +144,34 @@ TEST(GenericLexer, ModesAndErrorCandidates) {
     CHECK(Lexer{r}.tokenize("ab")[0].tag == "LONG");
     CHECK(rejects([&] { Lexer{r}.tokenize("a"); }));
 }
+
 TEST(GenericLexer, InheritedRuleAndAtomicMerge) {
-    auto parent = emptyLexer();
+    auto parent{emptyLexer()};
     parent.literal("if", TokenKind{"IF"}, "if");
-    auto child = parent;
-    auto e = child.tokenRules().front();
+    auto child{parent};
+    auto e{child.tokenRules().front()};
     e.expression = "si";
     child.replaceRule("if", e);
     CHECK(Lexer{child}.tokenize("si")[0].tag == "IF");
     CHECK(Lexer{parent}.tokenize("if")[0].text == "if");
-    auto invalid = emptyLexer();
+    auto invalid{emptyLexer()};
     invalid.regex("bad", TokenKind{"BAD"}, "a*");
     CHECK(rejects([&] { child.install(invalid); }));
     CHECK(child.tokenRules().size() == 1);
 }
+
 TEST(GenericParser, DeclarativeCalculator) {
-    auto l = calculatorLexer();
-    ParserRegistry p;
+    auto l{calculatorLexer()};
+    ParserRegistry p{};
     calculatorGrammar().install(p);
     CHECK((Parser{p, "expr"}.parseAs<int>(Lexer{l}.tokenize("2 + 10 * 4")) == 42));
     CHECK((Parser{p, "expr"}.parseAs<int>(Lexer{l}.tokenize("(2+10)*4")) == 48));
     CHECK(rejects([&] { Parser{p, "expr"}.parse(Lexer{l}.tokenize("2")); }));
 }
+
 TEST(GenericParser, HeterogeneousValuesAndFallbackRollback) {
-    auto l = calculatorLexer();
-    ParserRegistry p;
+    auto l{calculatorLexer()};
+    ParserRegistry p{};
     p.declareDomain<int>("n");
     p.valueRule("n", TokenKind{"N"}, [](auto &c) -> ParseResult { return std::stoi(c.advance().text); });
     p.declareDomain<std::vector<int>>("list");
@@ -166,12 +180,13 @@ TEST(GenericParser, HeterogeneousValuesAndFallbackRollback) {
         return {};
     });
     p.valueFallback("list", [](auto &c) -> ParseResult {
-        std::vector<int> result;
-        while (!c.end())
+        std::vector<int> result{};
+        while (!c.end()) {
             result.push_back(c.template parseAs<int>("n"));
+        }
         return result;
     });
-    auto v = Parser{p, "list"}.parseAs<std::vector<int>>(Lexer{l}.tokenize("0 2 3"));
+    auto v{Parser{p, "list"}.parseAs<std::vector<int>>(Lexer{l}.tokenize("0 2 3"))};
     CHECK(v.size() == 3);
     CHECK(v[0] == 0);
     p.declareDomain<bool>("boolean");
@@ -181,9 +196,10 @@ TEST(GenericParser, HeterogeneousValuesAndFallbackRollback) {
     });
     CHECK((!Parser{p, "boolean"}.parseAs<bool>(Lexer{l}.tokenize("1"))));
 }
+
 TEST(GenericParser, InvalidTypesRecursionAndEof) {
-    auto l = calculatorLexer();
-    ParserRegistry p;
+    auto l{calculatorLexer()};
+    ParserRegistry p{};
     p.declareDomain<int>("d");
     p.valueRule("d", TokenKind{"N"}, [](auto &c) -> ParseResult {
         c.advance();
@@ -193,33 +209,35 @@ TEST(GenericParser, InvalidTypesRecursionAndEof) {
     p.declareDomain<int>("r");
     p.valueFallback("r", [](auto &c) -> ParseResult { return c.parseValue("r"); });
     CHECK(rejects([&] { Parser{p, "r"}.parseValue(Lexer{l}.tokenize("2")); }));
-    auto t = Lexer{l}.tokenize("2");
+    auto t{Lexer{l}.tokenize("2")};
     t.push_back(t.back());
     CHECK(rejects([&] { Parser{p, "d"}.parseValue(t); }));
 }
+
 TEST(GenericGrammar, EpsilonAmbiguityAndCycles) {
     using S = GrammarSymbol;
-    Grammar g;
+    Grammar g{};
     g.start = "d";
     g.domain<int>("d");
     g.productions.push_back({"empty", "d", {}, [](auto &) { return 0; }});
-    ParserRegistry p;
+    ParserRegistry p{};
     g.install(p);
     CHECK((Parser{p, "d"}.parseAs<int>({}) == 0));
     g.productions.push_back({"other", "d", {}, [](auto &) { return 1; }});
     CHECK(rejects([&] {
-        ParserRegistry q;
+        ParserRegistry q{};
         g.install(q);
     }));
     g.productions = {{"loop", "d", {S::nonterminal("d")}, [](auto &) { return 0; }}};
     CHECK(rejects([&] {
-        ParserRegistry q;
+        ParserRegistry q{};
         g.install(q);
     }));
 }
+
 TEST(GenericEngine, FeatureDiamondRollbackAndPreprocess) {
     using namespace qilarium::controllers;
-    EngineControllerOptions o;
+    EngineControllerOptions o{};
     o.startDomain = "expr";
     o.lexerDefaults = LexerDefaults::Empty;
     o.selectionPolicy = SelectionPolicy::LongestMatch;
@@ -241,42 +259,45 @@ TEST(GenericEngine, FeatureDiamondRollbackAndPreprocess) {
     CHECK(e.parseAs<int>("42") == 42);
     CHECK(e.diagnostics().hasErrors());
 }
+
 TEST(GenericParser, DeferredClosure) {
     using State = std::unordered_map<std::string, int>;
     using Fn = std::function<void(State &)>;
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.literal("loop", TokenKind{"LOOP"}, "loop");
     l.regex("number", TokenKind{"N"}, "[0-9]+");
     l.skipLiteral("space", " ");
-    Fn program;
+    Fn program{};
     {
-        ParserRegistry p;
+        ParserRegistry p{};
         p.declareDomain<Fn>("program");
         p.valueRule("program", TokenKind{"LOOP"}, [](auto &c) -> ParseResult {
             c.advance();
-            int limit = std::stoi(c.consumeKind(TokenKind{"N"}).text);
+            int limit{std::stoi(c.consumeKind(TokenKind{"N"}).text)};
             return Fn{[limit](State &state) {
-                while (state["x"] < limit)
+                while (state["x"] < limit) {
                     ++state["x"];
+                }
             }};
         });
         program = Parser{p, "program"}.parseAs<Fn>(Lexer{l}.tokenize("loop 3"));
         CHECK(rejects([&] { Parser{p, "program"}.parseAs<Fn>(Lexer{l}.tokenize("loop 3 4")); }));
     }
-    State a, b;
+    State a{}, b{};
     program(a);
     program(b);
     CHECK(a["x"] == 3);
     CHECK(b["x"] == 3);
 }
+
 TEST(GenericEngine, StructuredFeaturesAcrossDependencies) {
     using namespace qilarium::controllers;
-    EngineControllerOptions o;
+    EngineControllerOptions o{};
     o.startDomain = "expr";
     o.lexerDefaults = LexerDefaults::Empty;
     o.selectionPolicy = SelectionPolicy::LongestMatch;
     o.preprocessMode = PreprocessMode::Disabled;
-    auto grammar = calculatorGrammar();
+    auto grammar{calculatorGrammar()};
     EngineFeature numbers{"numbers"};
     numbers.lexicalContributions().regex("number", TokenKind{"N"}, "{DIGIT}+");
     numbers.grammarContributions().domain<int>("expr");
@@ -300,8 +321,8 @@ TEST(GenericEngine, StructuredFeaturesAcrossDependencies) {
     b.installFeatures({mul, add, fragments});
     CHECK(a.parseAs<int>("2 + 10 * 4") == 42);
     CHECK(b.parseAs<int>("2 + 10 * 4") == 42);
-    auto variant = add.derived("sum");
-    auto rule = variant.lexicalContributions().tokenRules()[0];
+    auto variant{add.derived("sum")};
+    auto rule{variant.lexicalContributions().tokenRules()[0]};
     rule.expression = "plus";
     variant.lexicalContributions().replaceRule("plus", rule);
     EngineController c{o};
@@ -309,17 +330,18 @@ TEST(GenericEngine, StructuredFeaturesAcrossDependencies) {
     CHECK(c.parseAs<int>("2 plus 10 * 4") == 42);
     CHECK(rejects([&] { a.parseAs<int>("2 plus 10 * 4"); }));
 }
+
 TEST(GenericParser, NonAssociativeAndMutation) {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.regex("num", TokenKind{"N"}, "[0-9]+");
     l.literal("less", TokenKind{"LT"}, "<");
-    ParserRegistry p;
+    ParserRegistry p{};
     p.declareDomain<int>("d");
     p.valuePrefix("d", TokenKind{"N"}, [](auto &c) -> ParseResult { return std::stoi(c.advance().text); });
-    p.valueInfix("d", TokenKind{"LT"}, 5, Associativity::None,
-                 [](auto &, auto a, const auto &, auto b) -> SemanticValue {
-                     return int(std::any_cast<int>(a) < std::any_cast<int>(b));
-                 });
+    p.valueInfix(
+        "d", TokenKind{"LT"}, 5, Associativity::None, [](auto &, auto a, const auto &, auto b) -> SemanticValue {
+            return int(std::any_cast<int>(a) < std::any_cast<int>(b));
+        });
     CHECK(rejects([&] { Parser{p, "d"}.parseValue(Lexer{l}.tokenize("1<2<3")); }));
     p.declareDomain<int>("m");
     p.valueRule("m", TokenKind{"N"}, [&](auto &c) -> ParseResult {
@@ -329,9 +351,10 @@ TEST(GenericParser, NonAssociativeAndMutation) {
     });
     CHECK(rejects([&] { Parser{p, "m"}.parseValue(Lexer{l}.tokenize("1")); }));
 }
+
 TEST(GenericEngine, CapabilityResolutionAndCycles) {
     using namespace qilarium::controllers;
-    EngineController engine;
+    EngineController engine{};
     EngineFeature a{"a"}, b{"b"}, c{"c"};
     a.provides("cap");
     b.provides("cap");
@@ -346,107 +369,123 @@ TEST(GenericEngine, CapabilityResolutionAndCycles) {
     engine.installFeatures({c, a});
     CHECK(engine.hasFeature("c"));
 }
+
 TEST(GenericLexer, LegacyOrderOnlyCallsWinnerAndRawText) {
-    LexerRegistry l;
-    int a = 0, b = 0;
+    LexerRegistry l{};
+    int a{}, b{};
     l.tokenRule("first", 10, [&](auto s) -> std::optional<TokenRuleMatch> {
         ++a;
-        if (s.starts_with("%%"))
+        if (s.starts_with("%%")) {
             return TokenRuleMatch{2, token::Kind::Symbol, "transformed"};
+        }
         return {};
     });
     l.tokenRule("second", 0, [&](auto) -> std::optional<TokenRuleMatch> {
         ++b;
         return {};
     });
-    auto t = Lexer{l}.tokenize("%%");
+    auto t{Lexer{l}.tokenize("%%")};
     CHECK(a == 1);
     CHECK(b == 0);
     CHECK(t[0].rawText == "%%");
     CHECK(t[0].text == "transformed");
 }
+
 TEST(GenericLexer, CallbackBoundsAndStress) {
     for (std::size_t n : {0u, 2u}) {
-        auto l = emptyLexer();
+        auto l{emptyLexer()};
         l.tokenRule("invalid", 0, [n](auto) -> std::optional<TokenRuleMatch> { return TokenRuleMatch{n}; });
         CHECK(rejects([&] { Lexer{l}.tokenize("a"); }));
     }
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.regex("long", TokenKind{"A"}, "(a|aa)+");
-    auto t = Lexer{l}.tokenize(std::string(20000, 'a'));
+    auto t{Lexer{l}.tokenize(std::string(20000, 'a'))};
     CHECK(t.size() == 2);
     CHECK(t[0].rawText.size() == 20000);
 }
+
 TEST(GenericParser, AssociativeAndPostfix) {
-    auto l = emptyLexer();
+    auto l{emptyLexer()};
     l.regex("num", TokenKind{"N"}, "[0-9]+");
     l.literal("minus", TokenKind{"SUB"}, "-");
     l.literal("power", TokenKind{"POW"}, "^");
     l.literal("bang", TokenKind{"DOUBLE"}, "!");
-    ParserRegistry p;
+    ParserRegistry p{};
     p.declareDomain<int>("d");
     p.valuePrefix("d", TokenKind{"N"}, [](auto &c) -> ParseResult { return std::stoi(c.advance().text); });
-    p.valueInfix("d", TokenKind{"SUB"}, 5, Associativity::Left,
-                 [](auto &, auto a, const auto &, auto b) -> SemanticValue {
-                     return std::any_cast<int>(a) - std::any_cast<int>(b);
-                 });
-    p.valueInfix("d", TokenKind{"POW"}, 10, Associativity::Right,
-                 [](auto &, auto a, const auto &, auto b) -> SemanticValue {
-                     int r = 1;
-                     for (int i = 0; i < std::any_cast<int>(b); ++i)
-                         r *= std::any_cast<int>(a);
-                     return r;
-                 });
-    p.valuePostfix("d", TokenKind{"DOUBLE"}, 20,
-                   [](auto &, auto a, const auto &) -> SemanticValue { return 2 * std::any_cast<int>(a); });
+    p.valueInfix(
+        "d", TokenKind{"SUB"}, 5, Associativity::Left, [](auto &, auto a, const auto &, auto b) -> SemanticValue {
+            return std::any_cast<int>(a) - std::any_cast<int>(b);
+        });
+    p.valueInfix(
+        "d", TokenKind{"POW"}, 10, Associativity::Right, [](auto &, auto a, const auto &, auto b) -> SemanticValue {
+            int r{1};
+            for (int i{}; i < std::any_cast<int>(b); ++i) {
+                r *= std::any_cast<int>(a);
+            }
+            return r;
+        });
+    p.valuePostfix("d", TokenKind{"DOUBLE"}, 20, [](auto &, auto a, const auto &) -> SemanticValue {
+        return 2 * std::any_cast<int>(a);
+    });
     Parser parser{p, "d"};
     CHECK(parser.parseAs<int>(Lexer{l}.tokenize("10-3-2")) == 5);
     CHECK(parser.parseAs<int>(Lexer{l}.tokenize("2^3^2")) == 512);
     CHECK(parser.parseAs<int>(Lexer{l}.tokenize("2^3!")) == 64);
 }
+
 TEST(GenericGrammar, FirstFollowAcrossDomains) {
     using S = GrammarSymbol;
-    auto l = calculatorLexer();
-    Grammar g;
+    auto l{calculatorLexer()};
+    Grammar g{};
     g.start = "start";
     g.domain<int>("start");
     g.domain<int>("optional");
     g.terminals = {"N", "RP"};
-    g.productions = {{"start",
-                      "start",
-                      {S::nonterminal("optional", "n", typeid(int)), S::terminal("RP")},
-                      [](auto &c) { return c.at("n"); }},
-                     {"some",
-                      "optional",
-                      {S::terminal("N", "n")},
-                      [](auto &c) { return std::stoi(std::any_cast<token::Token>(c.at("n")).text); }},
-                     {"none", "optional", {}, [](auto &) { return 0; }}};
-    ParserRegistry p;
+    g.productions = {
+        {"start",
+         "start",
+         {S::nonterminal("optional", "n", typeid(int)), S::terminal("RP")},
+         [](auto &c) { return c.at("n"); }},
+        {"some",
+         "optional",
+         {S::terminal("N", "n")},
+         [](auto &c) { return std::stoi(std::any_cast<token::Token>(c.at("n")).text); }},
+        {"none", "optional", {}, [](auto &) { return 0; }}};
+    ParserRegistry p{};
     g.install(p);
     Parser parser{p, "start"};
     CHECK(parser.parseAs<int>(Lexer{l}.tokenize("9)")) == 9);
     CHECK(parser.parseAs<int>(Lexer{l}.tokenize(")")) == 0);
 }
+
 TEST(GenericEngine, DisabledPreprocessingKeepsHash) {
     using namespace qilarium::controllers;
-    EngineControllerOptions o;
+    EngineControllerOptions o{};
     o.lexerDefaults = LexerDefaults::Empty;
     o.selectionPolicy = SelectionPolicy::LongestMatch;
     o.preprocessMode = PreprocessMode::Disabled;
     EngineController e{o};
     e.lexer().literal("hash", TokenKind{"HASH"}, "#");
-    auto tokens = e.tokenizeSource(source::Source{"id", "source.qlm", "#"});
+    auto tokens{e.tokenizeSource(source::Source{"id", "source.qlm", "#"})};
     CHECK(tokens[0].tag == "HASH");
     CHECK(tokens[0].span.begin.file == "source.qlm");
     CHECK(tokens[0].span.end.offset == 1);
 }
 
 namespace {
+
 using namespace qilarium::controllers;
+
 EngineControllerOptions genericOptions(std::string domain = "expr") {
-    return {registry::DuplicatePolicy::Error, std::move(domain), LexerDefaults::Empty,
-            SelectionPolicy::LongestMatch, PreprocessMode::Disabled};
+    return {
+        registry::DuplicatePolicy::Error,
+        std::move(domain),
+        LexerDefaults::Empty,
+        SelectionPolicy::LongestMatch,
+        PreprocessMode::Disabled};
 }
+
 std::string diagnosticCode(const std::function<void()> &operation) {
     try {
         operation();
@@ -455,36 +494,43 @@ std::string diagnosticCode(const std::function<void()> &operation) {
     }
     return {};
 }
+
 EngineFeature basicNumbers() {
     EngineFeature feature{"numbers"};
     feature.lexicalContributions().regex("integer", TokenKind{"N"}, "[0-9]+");
-    auto &grammar = feature.grammarContributions();
+    auto &grammar{feature.grammarContributions()};
     grammar.domain<int>("expr");
     grammar.terminals.insert("N");
     grammar.productions.push_back(calculatorGrammar().productions.front());
     return feature;
 }
-EngineFeature binaryFeature(const EngineFeature &numbers, std::string name, std::string terminal,
-                            std::string spelling, std::size_t productionIndex) {
+
+EngineFeature binaryFeature(
+    const EngineFeature &numbers,
+    std::string name,
+    std::string terminal,
+    std::string spelling,
+    std::size_t productionIndex) {
     EngineFeature feature{std::move(name)};
     feature.include(numbers);
     feature.lexicalContributions().literal(terminal, TokenKind{terminal}, std::move(spelling));
-    auto &grammar = feature.grammarContributions();
+    auto &grammar{feature.grammarContributions()};
     grammar.terminals.insert(terminal);
     grammar.productions.push_back(calculatorGrammar().productions.at(productionIndex));
     return feature;
 }
+
 } // namespace
 
 TEST(GenericStabilization, SuccessiveFeatureInstallationAndRecompilation) {
-    int installations = 0;
-    auto numbers = basicNumbers();
+    int installations{};
+    auto numbers{basicNumbers()};
     numbers.onInstall([&](auto &) { ++installations; });
-    auto addition = binaryFeature(numbers, "addition", "ADD", "+", 1);
-    auto multiplication = binaryFeature(numbers, "multiplication", "MUL", "*", 2);
+    auto addition{binaryFeature(numbers, "addition", "ADD", "+", 1)};
+    auto multiplication{binaryFeature(numbers, "multiplication", "MUL", "*", 2)};
     EngineFeature postfix{"postfix"};
     postfix.lexicalContributions().literal("double", TokenKind{"DOUBLE"}, "!");
-    auto &postfixGrammar = postfix.grammarContributions();
+    auto &postfixGrammar{postfix.grammarContributions()};
     postfixGrammar.terminals.insert("DOUBLE");
     postfixGrammar.productions.push_back(
         {"double",
@@ -495,7 +541,7 @@ TEST(GenericStabilization, SuccessiveFeatureInstallationAndRecompilation) {
          30});
     EngineFeature wrapper{"wrapper"};
     wrapper.lexicalContributions().literal("close", TokenKind{"RP"}, ")");
-    auto &wrapperGrammar = wrapper.grammarContributions();
+    auto &wrapperGrammar{wrapper.grammarContributions()};
     wrapperGrammar.domain<int>("wrapper");
     wrapperGrammar.terminals.insert("RP");
     wrapperGrammar.productions.push_back(
@@ -530,21 +576,23 @@ TEST(GenericStabilization, SuccessiveFeatureInstallationAndRecompilation) {
 }
 
 TEST(GenericStabilization, FeatureBorrowedContributionRevision) {
-    auto original = basicNumbers();
-    auto &grammar = original.grammarContributions();
-    auto &lexical = original.lexicalContributions();
-    auto unchanged = original;
+    auto original{basicNumbers()};
+    auto &grammar{original.grammarContributions()};
+    auto &lexical{original.lexicalContributions()};
+    auto unchanged{original};
     CHECK(original.sameDefinition(unchanged));
     CHECK(original.identity() == unchanged.identity());
-    auto firstCopy = original;
-    grammar.productions.front().action = [](const Captures &) { return 7; };
+    auto firstCopy{original};
+    grammar.productions.front().action = [](const Captures &) {
+        return 7;
+    };
     CHECK(!original.sameDefinition(firstCopy));
     CHECK(original.identity() != firstCopy.identity());
     EngineController engine{genericOptions()};
     engine.installFeatures({firstCopy});
     CHECK(rejects([&] { engine.installFeatures({original}); }));
     CHECK(engine.parseAs<int>("42") == 42);
-    auto secondCopy = original;
+    auto secondCopy{original};
     lexical.literal("extra", TokenKind{"OTHER"}, "x");
     CHECK(!original.sameDefinition(secondCopy));
     EngineController another{genericOptions()};
@@ -556,8 +604,8 @@ TEST(GenericStabilization, FeatureBorrowedContributionRevision) {
 
 TEST(GenericStabilization, GrammarFollowRecomputedAcrossInstalls) {
     using S = GrammarSymbol;
-    ParserRegistry parser;
-    Grammar first;
+    ParserRegistry parser{};
+    Grammar first{};
     first.start = "optional";
     first.domain<int>("optional");
     first.terminals.insert("N");
@@ -569,19 +617,20 @@ TEST(GenericStabilization, GrammarFollowRecomputedAcrossInstalls) {
         {"empty", "optional", {}, [](const Captures &) { return 0; }}};
     first.install(parser);
     CHECK((Parser{parser, "optional"}.parseAs<int>({}) == 0));
-    Grammar second;
+    Grammar second{};
     second.domain<int>("wrapper");
     second.domain<Unit>("flag");
     second.terminals.insert("RP");
     second.terminals.insert("ADD");
-    second.productions = {{"wrap",
-                           "wrapper",
-                           {S::nonterminal("optional", "value"), S::nonterminal("flag"), S::terminal("RP")},
-                           [](const Captures &c) { return c.at("value"); }},
-                          {"flag", "flag", {S::terminal("ADD")}, [](const Captures &) { return Unit{}; }},
-                          {"empty-flag", "flag", {}, [](const Captures &) { return Unit{}; }}};
+    second.productions = {
+        {"wrap",
+         "wrapper",
+         {S::nonterminal("optional", "value"), S::nonterminal("flag"), S::terminal("RP")},
+         [](const Captures &c) { return c.at("value"); }},
+        {"flag", "flag", {S::terminal("ADD")}, [](const Captures &) { return Unit{}; }},
+        {"empty-flag", "flag", {}, [](const Captures &) { return Unit{}; }}};
     second.install(parser);
-    auto lexer = calculatorLexer();
+    auto lexer{calculatorLexer()};
     CHECK((Parser{parser, "wrapper"}.parseAs<int>(Lexer{lexer}.tokenize(")")) == 0));
     CHECK((Parser{parser, "wrapper"}.parseAs<int>(Lexer{lexer}.tokenize("9+)")) == 9));
     CHECK((Parser{parser, "wrapper"}.parseAs<int>(Lexer{lexer}.tokenize("+)")) == 0));
@@ -589,16 +638,20 @@ TEST(GenericStabilization, GrammarFollowRecomputedAcrossInstalls) {
 }
 
 TEST(GenericStabilization, GrammarActionTypesAndProvenance) {
-    auto grammar = calculatorGrammar();
-    grammar.productions.front().action = [](const Captures &) { return false; };
-    ParserRegistry parser;
+    auto grammar{calculatorGrammar()};
+    grammar.productions.front().action = [](const Captures &) {
+        return false;
+    };
+    ParserRegistry parser{};
     CHECK(rejects([&] { grammar.install(parser); }));
-    grammar.productions.front().action = [](const Captures &) -> SemanticValue { return false; };
+    grammar.productions.front().action = [](const Captures &) -> SemanticValue {
+        return false;
+    };
     grammar.productions.front().provenance =
         diagnostics::SourceSpan{{"grammar.qlm", 10, 2, 1}, {"grammar.qlm", 20, 2, 11}};
     grammar.install(parser);
-    auto lexer = calculatorLexer();
-    bool diagnosed = false;
+    auto lexer{calculatorLexer()};
+    bool diagnosed{};
     try {
         Parser{parser, "expr"}.parseValue(Lexer{lexer}.tokenize("1", "input.qlm"));
     } catch (const diagnostics::DiagnosticException &error) {
@@ -614,13 +667,13 @@ TEST(GenericStabilization, GrammarActionTypesAndProvenance) {
 
 TEST(GenericStabilization, GrammarRejectsUnproductiveAndConflictingProductions) {
     using S = GrammarSymbol;
-    Grammar grammar;
+    Grammar grammar{};
     grammar.start = "d";
     grammar.domain<int>("d");
     grammar.terminals = {"N"};
     grammar.productions = {
         {"no-base", "d", {S::terminal("N"), S::nonterminal("d")}, [](const Captures &) { return 0; }}};
-    ParserRegistry parser;
+    ParserRegistry parser{};
     CHECK(rejects([&] { grammar.install(parser); }));
     grammar.productions = {
         {"one", "d", {S::terminal("N")}, [](const Captures &) { return 1; }},
@@ -635,15 +688,17 @@ TEST(GenericStabilization, GrammarRejectsUnproductiveAndConflictingProductions) 
             return 9;
         });
     }));
-    grammar.productions.front().action = [](const Captures &) { return 7; };
+    grammar.productions.front().action = [](const Captures &) {
+        return 7;
+    };
     grammar.replaceIn(replace);
-    auto lexer = calculatorLexer();
+    auto lexer{calculatorLexer()};
     CHECK((Parser{replace, "d"}.parseAs<int>(Lexer{lexer}.tokenize("1")) == 7));
 }
 
 TEST(GenericStabilization, FailedGrammarExtensionPreservesManualAndGeneratedRules) {
-    auto numbers = basicNumbers();
-    auto addition = binaryFeature(numbers, "addition", "ADD", "+", 1);
+    auto numbers{basicNumbers()};
+    auto addition{binaryFeature(numbers, "addition", "ADD", "+", 1)};
     EngineController engine{genericOptions()};
     engine.parser().declareDomain<int>("manual");
     engine.parser().valueRule("manual", TokenKind{"N"}, [](auto &context) -> ParseResult {
@@ -654,7 +709,7 @@ TEST(GenericStabilization, FailedGrammarExtensionPreservesManualAndGeneratedRule
     EngineFeature bad{"bad"};
     bad.provides("bad-cap");
     bad.lexicalContributions().literal("bad", TokenKind{"BAD"}, "?");
-    auto &grammar = bad.grammarContributions();
+    auto &grammar{bad.grammarContributions()};
     grammar.terminals.insert("BAD");
     grammar.productions.push_back(
         {"duplicate", "expr", {GrammarSymbol::terminal("N")}, [](const Captures &) { return 0; }});
@@ -668,7 +723,7 @@ TEST(GenericStabilization, FailedGrammarExtensionPreservesManualAndGeneratedRule
 }
 
 TEST(GenericStabilization, LexicalSwitchAndNestedTransitions) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.mode("A");
     lexer.mode("B");
     lexer.skipLiteral("enter", "[");
@@ -690,7 +745,7 @@ TEST(GenericStabilization, LexicalSwitchAndNestedTransitions) {
 }
 
 TEST(GenericStabilization, RegexByteAlphabetAndRepetitionBoundaries) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("nul", TokenKind{"NUL"}, "\\x00+");
     lexer.regex("bytes", TokenKind{"HIGH"}, "[\\x80-\\xff]{2,3}");
     lexer.regex("bounded", TokenKind{"B"}, "(ab|a){2,4}");
@@ -698,7 +753,7 @@ TEST(GenericStabilization, RegexByteAlphabetAndRepetitionBoundaries) {
     lexer.skipLiteral("space", " ");
     std::string input{"\0\0", 2};
     input += " \xc3\xa9 aabab ccccc";
-    auto tokens = Lexer{lexer}.tokenize(input);
+    auto tokens{Lexer{lexer}.tokenize(input)};
     CHECK(tokens[0].rawText == std::string(2, '\0'));
     CHECK(tokens[1].rawText == "\xc3\xa9");
     CHECK(tokens[1].span.end.offset - tokens[1].span.begin.offset == 2);
@@ -709,11 +764,11 @@ TEST(GenericStabilization, RegexByteAlphabetAndRepetitionBoundaries) {
 
 TEST(GenericStabilization, RegexMalformedAndNullableSubexpressions) {
     for (const auto *expression : {"[", "[]", "a{2,1}", "a**", "a{,2}", "a$", "^a", "\\1", "a|", "(a?)*"}) {
-        auto lexer = emptyLexer();
+        auto lexer{emptyLexer()};
         lexer.regex("bad", TokenKind{"BAD"}, expression);
         CHECK(rejects([&] { lexer.validate(); }));
     }
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.pattern("Namespace::MAYBE", "(a?)");
     lexer.regex("valid", TokenKind{"VALID"}, "{Namespace::MAYBE}*b");
     CHECK(Lexer{lexer}.tokenize("aaaaab").front().rawText == "aaaaab");
@@ -721,14 +776,14 @@ TEST(GenericStabilization, RegexMalformedAndNullableSubexpressions) {
 }
 
 TEST(GenericStabilization, CallbackAssignmentAndReservedEof) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.recognize("attempt", TokenKind{"A"}, [&](auto) -> std::optional<TokenRuleMatch> {
         lexer = emptyLexer();
         return TokenRuleMatch{1};
     });
     CHECK(diagnosticCode([&] { Lexer{lexer}.tokenize("a"); }) == "lexer.callback-error");
     CHECK(lexer.tokenRules().size() == 1);
-    auto copied = lexer;
+    auto copied{lexer};
     copied.removeRule("attempt");
     copied.tokenRule(
         "eof", 0, [](auto) -> std::optional<TokenRuleMatch> { return TokenRuleMatch{1, token::Kind::End}; });
@@ -739,14 +794,14 @@ TEST(GenericStabilization, CallbackAssignmentAndReservedEof) {
         match.preserveEmptyText = true;
         return match;
     });
-    const auto tokens = Lexer{copied}.tokenize("a");
+    const auto tokens{Lexer{copied}.tokenize("a")};
     CHECK(tokens[0].text.empty());
     CHECK(tokens[0].rawText == "a");
 }
 
 TEST(GenericStabilization, BytePositionsAndLegacyDecodedText) {
-    LexerRegistry lexer;
-    auto tokens = Lexer{lexer}.tokenize("\t/*x\r\ny*/ \"a\\n\"_str", "included.qlm");
+    LexerRegistry lexer{};
+    auto tokens{Lexer{lexer}.tokenize("\t/*x\r\ny*/ \"a\\n\"_str", "included.qlm")};
     CHECK(tokens.size() == 2);
     CHECK(tokens[0].text == "a\n");
     CHECK(tokens[0].rawText == "\"a\\n\"_str");
@@ -755,10 +810,10 @@ TEST(GenericStabilization, BytePositionsAndLegacyDecodedText) {
     CHECK(tokens[0].column == 5);
     CHECK(tokens[0].span.begin.offset == 10);
     CHECK(tokens.back().span.begin == tokens[0].span.end);
-    auto bytes = emptyLexer();
+    auto bytes{emptyLexer()};
     bytes.regex("utf8", TokenKind{"UTF8"}, "[\\x80-\\xff]+");
     bytes.skipRegex("spaces", "[ \t\r\n]+");
-    auto utf = Lexer{bytes}.tokenize("\xc3\xa9\r\n\t\xc3\xa9", "bytes.qlm");
+    auto utf{Lexer{bytes}.tokenize("\xc3\xa9\r\n\t\xc3\xa9", "bytes.qlm")};
     CHECK(utf[0].column == 1);
     CHECK(utf[0].span.end.column == 3);
     CHECK(utf[1].line == 2);
@@ -768,15 +823,16 @@ TEST(GenericStabilization, BytePositionsAndLegacyDecodedText) {
 }
 
 TEST(GenericStabilization, ModernCategoryDoesNotMatchLegacySpelling) {
-    ParserRegistry parser;
+    ParserRegistry parser{};
     parser.rule("legacy", "plus", [](auto &c) -> ast::NodePtr {
         c.advance();
         return {};
     });
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.literal("modern", TokenKind{"MODERN"}, "plus");
-    CHECK(diagnosticCode([&] { Parser{parser, "legacy"}.parseValue(Lexer{lexer}.tokenize("plus")); }) ==
-          "parser.no-rule");
+    CHECK(diagnosticCode([&] {
+              Parser{parser, "legacy"}.parseValue(Lexer{lexer}.tokenize("plus"));
+          }) == "parser.no-rule");
     parser.declareDomain<int>("modern");
     parser.valueRule("modern", TokenKind{"A"}, [](auto &c) -> ParseResult {
         c.advance();
@@ -786,8 +842,8 @@ TEST(GenericStabilization, ModernCategoryDoesNotMatchLegacySpelling) {
         c.advance();
         return 2;
     });
-    auto a = emptyLexer();
-    auto b = emptyLexer();
+    auto a{emptyLexer()};
+    auto b{emptyLexer()};
     a.literal("same", TokenKind{"A"}, "plus");
     b.literal("same", TokenKind{"B"}, "plus");
     CHECK((Parser{parser, "modern"}.parseAs<int>(Lexer{a}.tokenize("plus")) == 1));
@@ -796,12 +852,13 @@ TEST(GenericStabilization, ModernCategoryDoesNotMatchLegacySpelling) {
 
 TEST(GenericStabilization, SemanticValuesIncludingEmptyAndOwnedHandles) {
     struct Data {
-        int number;
-        std::string name;
+        int number{};
+        std::string name{};
     };
-    auto lexer = calculatorLexer();
-    auto tokens = Lexer{lexer}.tokenize("1");
-    ParserRegistry parser;
+
+    auto lexer{calculatorLexer()};
+    auto tokens{Lexer{lexer}.tokenize("1")};
+    ParserRegistry parser{};
     parser.declareDomain<Unit>("unit");
     parser.valueRule("unit", TokenKind{"N"}, [](auto &c) -> ParseResult {
         c.advance();
@@ -825,7 +882,7 @@ TEST(GenericStabilization, SemanticValuesIncludingEmptyAndOwnedHandles) {
         c.advance();
         return std::make_shared<Data>(Data{5, "owned"});
     });
-    auto handle = Parser{parser, "handle"}.parseAs<std::shared_ptr<Data>>(tokens);
+    auto handle{Parser{parser, "handle"}.parseAs<std::shared_ptr<Data>>(tokens)};
     CHECK(handle->name == "owned");
     parser.declareDomain<Data *>("pointer");
     parser.valueRule("pointer", TokenKind{"N"}, [](auto &c) -> ParseResult {
@@ -842,16 +899,15 @@ TEST(GenericStabilization, SemanticValuesIncludingEmptyAndOwnedHandles) {
 }
 
 TEST(GenericStabilization, ParserRejectionAndAssignmentGuards) {
-    auto lexer = calculatorLexer();
-    auto tokens = Lexer{lexer}.tokenize("1");
-    ParserRegistry parser;
+    auto lexer{calculatorLexer()};
+    auto tokens{Lexer{lexer}.tokenize("1")};
+    ParserRegistry parser{};
     parser.declareDomain<int>("prefix");
     parser.valuePrefixFallback("prefix", TokenKind{"N"}, [](auto &c) -> ParseResult {
         c.advance();
         return {};
     });
-    parser.valuePrefix("prefix", TokenKind{"N"},
-                       [](auto &c) -> ParseResult { return std::stoi(c.advance().text); });
+    parser.valuePrefix("prefix", TokenKind{"N"}, [](auto &c) -> ParseResult { return std::stoi(c.advance().text); });
     CHECK((Parser{parser, "prefix"}.parseAs<int>(tokens) == 1));
     parser.declareDomain<int>("mutation");
     parser.valueRule("mutation", TokenKind{"N"}, [&](auto &c) -> ParseResult {
@@ -868,7 +924,7 @@ TEST(GenericStabilization, ParserRejectionAndAssignmentGuards) {
     parser.valueFallback("no-progress", [](auto &) -> ParseResult { return 0; });
     CHECK(diagnosticCode([&] { Parser{parser, "no-progress"}.parseValue(tokens); }) == "parser.no-progress");
     parser.declareDomain<int>("fatal");
-    bool secondCalled = false;
+    bool secondCalled{};
     parser.valueFallback("fatal", [](auto &c) -> ParseResult {
         c.advance();
         throw 1;
@@ -882,9 +938,9 @@ TEST(GenericStabilization, ParserRejectionAndAssignmentGuards) {
 }
 
 TEST(GenericStabilization, ParserTokenStreamAndPartialParsing) {
-    auto lexer = calculatorLexer();
-    auto tokens = Lexer{lexer}.tokenize("1 2");
-    ParserRegistry parser;
+    auto lexer{calculatorLexer()};
+    auto tokens{Lexer{lexer}.tokenize("1 2")};
+    ParserRegistry parser{};
     parser.declareDomain<int>("number");
     parser.valueRule("number", TokenKind{"N"}, [](auto &c) -> ParseResult {
         CHECK(c.peek(std::numeric_limits<std::size_t>::max()).kind == token::Kind::End);
@@ -900,15 +956,15 @@ TEST(GenericStabilization, ParserTokenStreamAndPartialParsing) {
 }
 
 TEST(GenericStabilization, MultiLevelInheritanceAndFeatureCycle) {
-    auto parent = basicNumbers();
+    auto parent{basicNumbers()};
     parent.provides("number-capability");
-    auto child = parent.derived("child");
-    auto &childLexer = child.lexicalContributions();
-    auto rule = childLexer.tokenRules().front();
+    auto child{parent.derived("child")};
+    auto &childLexer{child.lexicalContributions()};
+    auto rule{childLexer.tokenRules().front()};
     rule.expression = "[1-9][0-9]*";
     childLexer.replaceRule("integer", rule);
-    auto grandchild = child.derived("grandchild");
-    auto &grandchildLexer = grandchild.lexicalContributions();
+    auto grandchild{child.derived("grandchild")};
+    auto &grandchildLexer{grandchild.lexicalContributions()};
     rule = grandchildLexer.tokenRules().front();
     rule.expression = "[5-9][0-9]*";
     grandchildLexer.replaceRule("integer", rule);
@@ -933,78 +989,83 @@ TEST(GenericStabilization, MultiLevelInheritanceAndFeatureCycle) {
 }
 
 TEST(GenericStabilization, CategoryOperatorOutranksLegacyTextAcrossPhases) {
-    auto make = [](int value) {
-        auto node = ast::Node::make("Number");
+    auto make{[](int value) {
+        auto node{ast::Node::make("Number")};
         node->set("value", value);
         return node;
-    };
-    ParserRegistry parser;
+    }};
+    ParserRegistry parser{};
     parser.prefix("expr", "$int", [&](auto &c) { return make(std::stoi(c.advance().text)); });
     parser.postfix("expr", "+", 20, [&](auto &, auto, const auto &) { return make(100); });
     parser.declareDomain<ast::NodePtr>("expr");
-    parser.valueInfix("expr", TokenKind{"ADD"}, 10, Associativity::Left,
-                      [&](auto &, auto a, const auto &, auto b) -> SemanticValue {
-                          return make(std::any_cast<ast::NodePtr>(a)->integer("value") +
-                                      std::any_cast<ast::NodePtr>(b)->integer("value"));
-                      });
-    LexerRegistry lexer;
+    parser.valueInfix(
+        "expr", TokenKind{"ADD"}, 10, Associativity::Left, [&](auto &, auto a, const auto &, auto b) -> SemanticValue {
+            return make(
+                std::any_cast<ast::NodePtr>(a)->integer("value") + std::any_cast<ast::NodePtr>(b)->integer("value"));
+        });
+    LexerRegistry lexer{};
     lexer.tokenRule("tagged", 0, [](auto remaining) -> std::optional<TokenRuleMatch> {
-        if (!remaining.starts_with("+"))
+        if (!remaining.starts_with("+")) {
             return {};
+        }
         return TokenRuleMatch{1, token::Kind::Symbol, "+", "", "ADD"};
     });
     CHECK((Parser{parser, "expr"}.parse(Lexer{lexer}.tokenize("2+3"))->integer("value") == 5));
 }
 
 TEST(GenericStabilization, RegexMaximalMunchFiniteLanguageOracle) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("pattern", TokenKind{"PATTERN"}, "(ab|a){1,3}c?");
     lexer.regex("fallback", TokenKind{"FALLBACK"}, ".", -1);
-    std::set<std::string> accepted;
+    std::set<std::string> accepted{};
     std::vector<std::string> previous{""};
-    for (int count = 1; count <= 3; ++count) {
-        std::vector<std::string> next;
-        for (const auto &prefix : previous)
+    for (int count{1}; count <= 3; ++count) {
+        std::vector<std::string> next{};
+        for (const auto &prefix : previous) {
             for (const auto *suffix : {"a", "ab"}) {
-                auto candidate = prefix + suffix;
+                auto candidate{prefix + suffix};
                 accepted.insert(candidate);
                 accepted.insert(candidate + "c");
                 next.push_back(std::move(candidate));
             }
+        }
         previous = std::move(next);
     }
     // Fixed-seed, reproducible corpus; the finite-language oracle is independent
     // of the implementation of the Thompson automaton.
-    std::uint32_t seed = 0x4e6f7661;
-    for (int trial = 0; trial < 1000; ++trial) {
-        std::string input;
-        for (int n = 0; n < 8; ++n) {
+    std::uint32_t seed{0x4e6f7661};
+    for (int trial{}; trial < 1000; ++trial) {
+        std::string input{};
+        for (int n{}; n < 8; ++n) {
             seed = seed * 1664525u + 1013904223u;
             input += "abcx"[(seed >> 24) & 3];
         }
-        std::size_t longest = 0;
-        for (const auto &value : accepted)
-            if (input.starts_with(value))
+        std::size_t longest{};
+        for (const auto &value : accepted) {
+            if (input.starts_with(value)) {
                 longest = std::max(longest, value.size());
-        const auto tokens = Lexer{lexer}.tokenize(input);
+            }
+        }
+        const auto tokens{Lexer{lexer}.tokenize(input)};
         CHECK(tokens.front().rawText.size() == std::max<std::size_t>(1, longest));
         CHECK(tokens.front().tag == (longest ? "PATTERN" : "FALLBACK"));
     }
 }
 
 TEST(GenericStabilization, RecursiveFreshParserSessionIsBounded) {
-    ParserRegistry parser;
+    ParserRegistry parser{};
     parser.setDepthLimit(8);
     parser.declareDomain<int>("recursive");
-    auto lexer = calculatorLexer();
-    const auto tokens = Lexer{lexer}.tokenize("1");
-    parser.valueRule("recursive", TokenKind{"N"},
-        [&](auto &) -> ParseResult { return Parser{parser, "recursive"}.parseValue(tokens); });
+    auto lexer{calculatorLexer()};
+    const auto tokens{Lexer{lexer}.tokenize("1")};
+    parser.valueRule("recursive", TokenKind{"N"}, [&](auto &) -> ParseResult {
+        return Parser{parser, "recursive"}.parseValue(tokens);
+    });
     CHECK(diagnosticCode([&] { Parser{parser, "recursive"}.parseValue(tokens); }) == "parser.depth-limit");
 }
 
 TEST(GenericFinalization, UnknownStartDomainRollsBack) {
-    auto numbers = basicNumbers();
+    auto numbers{basicNumbers()};
     numbers.grammarContributions().start = "expr";
     EngineController engine{genericOptions("typo")};
     CHECK(rejects([&] { engine.installFeatures({numbers}); }));
@@ -1020,13 +1081,12 @@ TEST(GenericFinalization, UnknownStartDomainRollsBack) {
 }
 
 TEST(GenericFinalization, ManualStartOutsideDeclarativeGrammar) {
-    auto numbers = basicNumbers();
+    auto numbers{basicNumbers()};
     numbers.grammarContributions().start = "expr";
     EngineController engine{genericOptions("manual")};
     engine.parser().declareDomain<int>("manual");
-    engine.parser().valueRule("manual", TokenKind{"N"}, [](ParserContext &c) -> ParseResult {
-        return std::stoi(c.advance().text) + 1;
-    });
+    engine.parser().valueRule(
+        "manual", TokenKind{"N"}, [](ParserContext &c) -> ParseResult { return std::stoi(c.advance().text) + 1; });
     engine.installFeatures({numbers});
     CHECK(engine.parseAs<int>("41") == 42);
     CHECK(engine.parseAs<int>("41", "expr") == 41);
@@ -1035,7 +1095,7 @@ TEST(GenericFinalization, ManualStartOutsideDeclarativeGrammar) {
 }
 
 TEST(GenericFinalization, DeclaredButEmptyStartIsRejected) {
-    auto numbers = basicNumbers();
+    auto numbers{basicNumbers()};
     numbers.grammarContributions().start = "expr";
     EngineController engine{genericOptions("empty")};
     engine.parser().declareDomain<int>("empty");
@@ -1044,19 +1104,19 @@ TEST(GenericFinalization, DeclaredButEmptyStartIsRejected) {
 }
 
 TEST(GenericFinalization, IndependentNullableEntry) {
-    auto grammar = calculatorGrammar();
+    auto grammar{calculatorGrammar()};
     grammar.domain<int>("optional");
     grammar.productions.push_back({"nothing", "optional", {}, [](const Captures &) { return 7; }});
-    ParserRegistry parser;
+    ParserRegistry parser{};
     grammar.install(parser);
     CHECK((Parser{parser, "optional"}.parseAs<int>({}) == 7));
-    auto lexer = calculatorLexer();
+    auto lexer{calculatorLexer()};
     CHECK((Parser{parser, "expr"}.parseAs<int>(Lexer{lexer}.tokenize("42")) == 42));
 }
 
 TEST(GenericFinalization, GrammarRejectsInvalidMetadata) {
-    auto grammar = calculatorGrammar();
-    ParserRegistry parser;
+    auto grammar{calculatorGrammar()};
+    ParserRegistry parser{};
     grammar.productions[0].op = static_cast<Production::Operator>(100);
     CHECK(rejects([&] { grammar.install(parser); }));
     grammar = calculatorGrammar();
@@ -1072,14 +1132,14 @@ TEST(GenericFinalization, GrammarRejectsInvalidMetadata) {
 }
 
 TEST(GenericFinalization, RegexSuffixCachePreservesLongestMatch) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("long", TokenKind{"LONG"}, "a*b|a{2,4}");
     lexer.literal("a", TokenKind{"A"}, "a");
     lexer.literal("c", TokenKind{"C"}, "c");
-    const std::string source = std::string(1001, 'a') + "c" + std::string(400, 'a') + "b";
-    const auto tokens = Lexer{lexer}.tokenize(source);
+    const std::string source{std::string(1001, 'a') + "c" + std::string(400, 'a') + "b"};
+    const auto tokens{Lexer{lexer}.tokenize(source)};
     CHECK(tokens.size() == 254);
-    for (std::size_t i = 0; i < 250; ++i) {
+    for (std::size_t i{}; i < 250; ++i) {
         CHECK(tokens[i].tag == "LONG");
         CHECK(tokens[i].text == "aaaa");
     }
@@ -1091,7 +1151,7 @@ TEST(GenericFinalization, RegexSuffixCachePreservesLongestMatch) {
 }
 
 TEST(GenericFinalization, FailedLookaheadWithModeChanges) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.mode("OTHER");
     lexer.regex("long", TokenKind{"LONG"}, "a*b");
     lexer.literal("a", TokenKind{"A"}, "a");
@@ -1101,7 +1161,7 @@ TEST(GenericFinalization, FailedLookaheadWithModeChanges) {
     lexer.setMode("leave", "OTHER", ModeTransition::Pop);
     lexer.regex("other", TokenKind{"OTHER"}, "a+");
     lexer.setMode("other", "OTHER");
-    auto tokens = Lexer{lexer}.tokenize(std::string(1000, 'a') + "[aaa]ab");
+    auto tokens{Lexer{lexer}.tokenize(std::string(1000, 'a') + "[aaa]ab")};
     CHECK(tokens.size() == 1003);
     CHECK(tokens[999].tag == "A");
     CHECK(tokens[1000].tag == "OTHER");
@@ -1111,8 +1171,8 @@ TEST(GenericFinalization, FailedLookaheadWithModeChanges) {
 }
 
 TEST(GenericFinalization, StructuredDirectInstallationIsTransactional) {
-    const auto numbers = basicNumbers();
-    const auto addition = binaryFeature(numbers, "addition", "ADD", "+", 1);
+    const auto numbers{basicNumbers()};
+    const auto addition{binaryFeature(numbers, "addition", "ADD", "+", 1)};
     EngineController engine{genericOptions()};
     addition.install(engine);
     CHECK(engine.hasFeature("numbers"));
@@ -1127,8 +1187,8 @@ TEST(GenericFinalization, StructuredDirectInstallationIsTransactional) {
 }
 
 TEST(GenericFinalization, InstallationOwnsRootDefinitions) {
-    EngineController engine;
-    std::vector<EngineFeature> roots;
+    EngineController engine{};
+    std::vector<EngineFeature> roots{};
     EngineFeature first{"first"}, second{"second"};
     first.onInstall([&](auto &) { roots.clear(); });
     second.provides("second-capability");
@@ -1142,9 +1202,9 @@ TEST(GenericFinalization, InstallationOwnsRootDefinitions) {
 }
 
 TEST(GenericFinalization, LegacyInstallationFreezesDefinition) {
-    EngineController engine;
+    EngineController engine{};
     EngineFeature feature{"mutable"};
-    int calls = 0;
+    int calls{};
     feature.onInstall([&](auto &) {
         ++calls;
         feature.onInstall([&](auto &) { calls += 100; });
@@ -1158,9 +1218,9 @@ TEST(GenericFinalization, LegacyInstallationFreezesDefinition) {
 }
 
 TEST(GenericFinalization, SkippedCategoryDoesNotSatisfyGrammar) {
-    auto numbers = basicNumbers();
-    auto &lexer = numbers.lexicalContributions();
-    auto rule = lexer.tokenRules().front();
+    auto numbers{basicNumbers()};
+    auto &lexer{numbers.lexicalContributions()};
+    auto rule{lexer.tokenRules().front()};
     rule.disposition = MatchDisposition::Skip;
     lexer.replaceRule("integer", rule);
     EngineController engine{genericOptions()};
@@ -1170,10 +1230,10 @@ TEST(GenericFinalization, SkippedCategoryDoesNotSatisfyGrammar) {
 }
 
 TEST(GenericFinalization, TokenStreamRejectsInvalidKindAndNonemptyEofSpan) {
-    auto lexer = calculatorLexer();
-    ParserRegistry parser;
+    auto lexer{calculatorLexer()};
+    ParserRegistry parser{};
     calculatorGrammar().install(parser);
-    auto tokens = Lexer{lexer}.tokenize("42");
+    auto tokens{Lexer{lexer}.tokenize("42")};
     tokens.front().kind = static_cast<token::Kind>(100);
     CHECK(diagnosticCode([&] { Parser{parser, "expr"}.parseValue(tokens); }) == "parser.invalid-stream");
     tokens = Lexer{lexer}.tokenize("42");
@@ -1182,39 +1242,41 @@ TEST(GenericFinalization, TokenStreamRejectsInvalidKindAndNonemptyEofSpan) {
 }
 
 TEST(GenericFinalization, RegexSuffixCacheWithEpsilonCycles) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("long", TokenKind{"LONG"}, "(a?)*b|a{2,4}");
     lexer.literal("a", TokenKind{"A"}, "a");
     lexer.literal("c", TokenKind{"C"}, "c");
-    auto tokens = Lexer{lexer}.tokenize(std::string(1000, 'a') + "c" + std::string(300, 'a') + "b");
+    auto tokens{Lexer{lexer}.tokenize(std::string(1000, 'a') + "c" + std::string(300, 'a') + "b")};
     CHECK(tokens.size() == 253);
-    for (std::size_t i = 0; i < 250; ++i)
+    for (std::size_t i{}; i < 250; ++i) {
         CHECK(tokens[i].text == "aaaa");
+    }
     CHECK(tokens[250].text == "c");
     CHECK(tokens[251].text == std::string(300, 'a') + "b");
 }
 
 TEST(GenericFinalization, LongGrammarAndNonconsumingCycle) {
-    Grammar grammar;
+    Grammar grammar{};
     grammar.start = "d0";
     grammar.terminals.insert("N");
-    constexpr int count = 256;
-    for (int i = 0; i < count; ++i) {
-        const auto name = "d" + std::to_string(i);
+    constexpr int count{256};
+    for (int i{}; i < count; ++i) {
+        const auto name{"d" + std::to_string(i)};
         grammar.domain<int>(name);
         if (i + 1 == count) {
-            grammar.productions.push_back({name, name, {GrammarSymbol::terminal("N")},
-                [](const Captures &) { return 42; }});
+            grammar.productions.push_back(
+                {name, name, {GrammarSymbol::terminal("N")}, [](const Captures &) { return 42; }});
         } else {
-            grammar.productions.push_back({name, name,
-                {GrammarSymbol::nonterminal("d" + std::to_string(i + 1), "value")},
-                [](const Captures &c) { return c.at("value"); }});
+            grammar.productions.push_back(
+                {name, name, {GrammarSymbol::nonterminal("d" + std::to_string(i + 1), "value")}, [](const Captures &c) {
+                     return c.at("value");
+                 }});
         }
     }
-    ParserRegistry parser;
+    ParserRegistry parser{};
     parser.setDepthLimit(512);
     grammar.install(parser);
-    auto lexer = calculatorLexer();
+    auto lexer{calculatorLexer()};
     CHECK((Parser{parser, "d0"}.parseAs<int>(Lexer{lexer}.tokenize("1")) == 42));
     grammar.productions.back().symbols = {GrammarSymbol::nonterminal("d0")};
     CHECK(rejects([&] { grammar.replaceIn(parser); }));
@@ -1244,31 +1306,33 @@ TEST(GenericFinalization, NativeGrammarInstallationConfiguresEntry) {
 }
 
 TEST(GenericFinalization, RegexSuffixCacheAgainstIndependentOracle) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("pattern", TokenKind{"PATTERN"}, "a*(bc|d[ef])|a{2,4}");
     lexer.regex("fallback", TokenKind{"FALLBACK"}, ".", -1);
     // Long initial failing lookahead activates the suffix cache. The oracle
     // uses direct string operations, not the NFA or another regex engine.
-    std::uint32_t seed = 0x4e6f7661;
-    for (int trial = 0; trial < 48; ++trial) {
+    std::uint32_t seed{0x4e6f7661};
+    for (int trial{}; trial < 48; ++trial) {
         std::string source(300 + trial, 'a');
         source += 'x';
-        for (int i = 0; i < 180; ++i) {
+        for (int i{}; i < 180; ++i) {
             seed = seed * 1664525u + 1013904223u;
             source += "aaabcdefx"[(seed >> 24) % 9];
         }
-        const auto tokens = Lexer{lexer}.tokenize(source);
-        std::size_t offset = 0;
-        for (std::size_t i = 0; i + 1 < tokens.size(); ++i) {
+        const auto tokens{Lexer{lexer}.tokenize(source)};
+        std::size_t offset{};
+        for (std::size_t i{}; i + 1 < tokens.size(); ++i) {
             const std::string_view remaining{source.data() + offset, source.size() - offset};
-            std::size_t run = 0;
-            while (run < remaining.size() && remaining[run] == 'a')
+            std::size_t run{};
+            while (run < remaining.size() && remaining[run] == 'a') {
                 ++run;
-            std::size_t longest = run >= 2 ? std::min<std::size_t>(run, 4) : 0;
-            const auto tail = remaining.substr(run);
-            if (tail.starts_with("bc") || tail.starts_with("de") || tail.starts_with("df"))
+            }
+            std::size_t longest{run >= 2 ? std::min<std::size_t>(run, 4) : 0};
+            const auto tail{remaining.substr(run)};
+            if (tail.starts_with("bc") || tail.starts_with("de") || tail.starts_with("df")) {
                 longest = std::max(longest, run + 2);
-            const auto expected = std::max<std::size_t>(longest, 1);
+            }
+            const auto expected{std::max<std::size_t>(longest, 1)};
             CHECK(tokens[i].tag == (longest ? "PATTERN" : "FALLBACK"));
             CHECK(tokens[i].rawText == remaining.substr(0, expected));
             CHECK(tokens[i].span.begin.offset == offset);
@@ -1279,13 +1343,13 @@ TEST(GenericFinalization, RegexSuffixCacheAgainstIndependentOracle) {
 }
 
 TEST(GenericFinalization, LongFailedLookaheadStress) {
-    auto lexer = emptyLexer();
+    auto lexer{emptyLexer()};
     lexer.regex("missing-terminator", TokenKind{"LONG"}, "a*b");
     lexer.literal("single", TokenKind{"A"}, "a");
     const std::string source(20000, 'a');
-    const auto tokens = Lexer{lexer}.tokenize(source);
+    const auto tokens{Lexer{lexer}.tokenize(source)};
     CHECK(tokens.size() == source.size() + 1);
-    for (std::size_t i = 0; i < source.size(); ++i) {
+    for (std::size_t i{}; i < source.size(); ++i) {
         CHECK(tokens[i].tag == "A");
         CHECK(tokens[i].span.begin.offset == i);
     }

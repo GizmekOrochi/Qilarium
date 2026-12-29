@@ -27,7 +27,8 @@ bool throwsRuntimeError(Fn &&fn) {
     return false;
 }
 
-void checkToken(const Token &token, Kind expectedKind, const std::string &expectedText, int expectedLine, int expectedColumn) {
+void checkToken(
+    const Token &token, Kind expectedKind, const std::string &expectedText, int expectedLine, int expectedColumn) {
     CHECK(token.kind == expectedKind);
     CHECK(token.text == expectedText);
     CHECK(token.line == expectedLine);
@@ -108,7 +109,7 @@ TEST(LexerRegistry, IgnoresDuplicateSymbols) {
 TEST(LexerRegistry, RejectsEmptySymbol) {
     LexerRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() {registry.symbol("");}));
+    CHECK(throwsRuntimeError([&]() { registry.symbol(""); }));
 }
 
 TEST(LexerRegistry, CustomizesIdentifierRules) {
@@ -116,8 +117,7 @@ TEST(LexerRegistry, CustomizesIdentifierRules) {
 
     registry.setIdentifierRules(
         [](unsigned char value) { return value == '@'; },
-        [](unsigned char value) { return value == '@' || value == '-' || value == 'x'; }
-    );
+        [](unsigned char value) { return value == '@' || value == '-' || value == 'x'; });
 
     CHECK(registry.isIdentifierStart(static_cast<unsigned char>('@')));
     CHECK(!registry.isIdentifierStart(static_cast<unsigned char>('a')));
@@ -131,8 +131,8 @@ TEST(LexerRegistry, CustomizesIdentifierRules) {
 TEST(LexerRegistry, RejectsEmptyIdentifierPredicates) {
     LexerRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() {registry.setIdentifierRules({}, [](unsigned char) { return true; });}));
-    CHECK(throwsRuntimeError([&]() {registry.setIdentifierRules([](unsigned char) { return true; }, {});}));
+    CHECK(throwsRuntimeError([&]() { registry.setIdentifierRules({}, [](unsigned char) { return true; }); }));
+    CHECK(throwsRuntimeError([&]() { registry.setIdentifierRules([](unsigned char) { return true; }, {}); }));
 }
 
 TEST(LexerRegistry, ConfiguresComments) {
@@ -153,8 +153,8 @@ TEST(LexerRegistry, ConfiguresComments) {
 TEST(LexerRegistry, RejectsPartialBlockCommentDelimiters) {
     LexerRegistry registry{};
 
-    CHECK(throwsRuntimeError([&]() {registry.setBlockCommentDelimiters("/*", "");}));
-    CHECK(throwsRuntimeError([&]() {registry.setBlockCommentDelimiters("", "*/");}));
+    CHECK(throwsRuntimeError([&]() { registry.setBlockCommentDelimiters("/*", ""); }));
+    CHECK(throwsRuntimeError([&]() { registry.setBlockCommentDelimiters("", "*/"); }));
 }
 
 TEST(Lexer, CreatesEndTokenForEmptySource) {
@@ -243,8 +243,8 @@ TEST(Lexer, RejectsInvalidLiteralSuffix) {
     LexerRegistry registry{};
     Lexer lexer{registry};
 
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("42_");}));
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("42_1");}));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("42_"); }));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("42_1"); }));
 }
 
 TEST(Lexer, TokenizesStringLiterals) {
@@ -264,10 +264,10 @@ TEST(Lexer, RejectsInvalidStrings) {
     LexerRegistry registry{};
     Lexer lexer{registry};
 
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("\"unterminated");}));
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("\"line\nbreak\"");}));
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("\"bad\\xescape\"");}));
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("\"bad\\");}));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("\"unterminated"); }));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("\"line\nbreak\""); }));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("\"bad\\xescape\""); }));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("\"bad\\"); }));
 }
 
 TEST(Lexer, SkipsDefaultComments) {
@@ -303,7 +303,7 @@ TEST(Lexer, RejectsUnterminatedBlockComment) {
     LexerRegistry registry{};
     Lexer lexer{registry};
 
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("a /* missing end");}));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("a /* missing end"); }));
 }
 
 TEST(Lexer, TracksSourceLocationsAndFileNames) {
@@ -331,8 +331,8 @@ TEST(Lexer, TracksSourceLocationsAndFileNames) {
 TEST(Lexer, UsesCustomIdentifierRulesDuringTokenization) {
     LexerRegistry registry{};
     registry.setIdentifierRules(
-        [](unsigned char value) { return value == '@';},
-        [](unsigned char value) {return value == '@' || value == 'x' || value == '-';});
+        [](unsigned char value) { return value == '@'; },
+        [](unsigned char value) { return value == '@' || value == 'x' || value == '-'; });
 
     Lexer lexer{registry};
     const std::vector<Token> tokens{lexer.tokenize("@x-x")};
@@ -346,5 +346,5 @@ TEST(Lexer, RejectsUnexpectedCharacters) {
     LexerRegistry registry{};
     Lexer lexer{registry};
 
-    CHECK(throwsRuntimeError([&]() {lexer.tokenize("$");}));
+    CHECK(throwsRuntimeError([&]() { lexer.tokenize("$"); }));
 }

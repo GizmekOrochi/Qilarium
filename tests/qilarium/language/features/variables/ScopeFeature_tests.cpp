@@ -1,16 +1,17 @@
 /// @file ScopeFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, ScopeAndConstantsRecoverAfterErrors) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int x=1; { int x=9; x++; } x;").asInt(), 1);
-    CHECK(s.fails("{ int temp=1; temp=2/0; }"));
-    CHECK(s.fails("temp;"));
+    CHECK(s.fails("{ int temp=1; temp=2/0; }", "Division by zero"));
+    CHECK(s.fails("temp;", "Unknown name temp"));
     CHECK(s.fails("const int c=3; c=2;", "constant"));
-    CHECK(s.fails("int x=9;"));
-    CHECK(s.fails("const int z;"));
+    CHECK(s.fails("int x=9;", "Duplicate variable x"));
+    CHECK(s.fails("const int z;", "Initializer required"));
     CHECK_EQ(s.run("c+x;").asInt(), 4);
 }
 

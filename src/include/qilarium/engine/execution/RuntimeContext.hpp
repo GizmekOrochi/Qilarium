@@ -47,14 +47,18 @@ public:
      * @return Résultat du gestionnaire sélectionné.
      * @throws std::runtime_error Si la catégorie ne possède aucun évaluateur.
      */
-    Value eval(const ast::Node &node) { return registry_.eval(node, *this); }
+    Value eval(const ast::Node &node) {
+        return registry_.eval(node, *this);
+    }
 
     /**
      * @brief Exécute une instruction en conservant variables, liaisons et signaux.
      * @param node Instruction à exécuter.
      * @throws std::runtime_error Si aucun gestionnaire d’instruction ne correspond.
      */
-    void exec(const ast::Node &node) { registry_.exec(node, *this); }
+    void exec(const ast::Node &node) {
+        registry_.exec(node, *this);
+    }
 
     /**
      * @brief Empile une portée vide dont le parent est la portée active.
@@ -73,19 +77,25 @@ public:
      * @brief Accède aux variables visibles par le gestionnaire actif.
      * @return Portée modifiable, valide jusqu’à son dépilement ou la destruction du contexte.
      */
-    Environment &env() { return activeScope(); }
+    Environment &env() {
+        return activeScope();
+    }
 
     /**
      * @brief Consulte les variables de la portée active.
      * @return Référence constante ayant la même durée de validité que celle de env().
      */
-    const Environment &env() const { return activeScope(); }
+    const Environment &env() const {
+        return activeScope();
+    }
 
     /**
      * @brief Retrouve la configuration associée à l’exécution.
      * @return Registre emprunté lors de la construction.
      */
-    const RuntimeRegistry &registry() const noexcept { return registry_; }
+    const RuntimeRegistry &registry() const noexcept {
+        return registry_;
+    }
 
     /**
      * @brief Crée ou remplace une liaison de déclaration à l’échelle du contexte.
@@ -107,7 +117,9 @@ public:
      * @param name Nom de la liaison.
      * @return Vrai si une déclaration est associée à ce nom.
      */
-    bool hasBoundNode(const std::string &name) const { return nodeBindings_.contains(name); }
+    bool hasBoundNode(const std::string &name) const {
+        return nodeBindings_.contains(name);
+    }
 
     /**
      * @brief Dépose un signal que les gestionnaires englobants peuvent consulter.
@@ -121,7 +133,9 @@ public:
      * @brief Consulte l’état de contrôle sans consommer le signal.
      * @return Vrai si une décision reste à traiter.
      */
-    bool hasSignal() const noexcept { return signal_.has_value(); }
+    bool hasSignal() const noexcept {
+        return signal_.has_value();
+    }
 
     /**
      * @brief Teste le type du signal en attente.
@@ -157,7 +171,9 @@ public:
      * @brief Détermine si le signal appartient au mécanisme de retour.
      * @return Vrai si le signal en attente est ReturnSignalKind.
      */
-    bool hasReturn() const noexcept { return hasSignal(ReturnSignalKind); }
+    bool hasReturn() const noexcept {
+        return hasSignal(ReturnSignalKind);
+    }
 
     /**
      * @brief Consomme exclusivement un retour et laisse les autres signaux intacts.
@@ -172,11 +188,11 @@ private:
      */
     Environment &activeScope() const;
 
-    const RuntimeRegistry &registry_; ///< Configuration empruntée, commune aux appels imbriqués.
-    mutable std::unique_ptr<Environment> root_; ///< Racine stable, même après déplacement du contexte.
-    std::unique_ptr<std::deque<Environment>> scopes_; ///< Portées imbriquées à adresses stables.
-    BindingMap nodeBindings_; ///< Déclarations indépendantes des variables locales.
-    std::optional<ControlSignal> signal_; ///< Unique transfert en attente de traitement.
+    const RuntimeRegistry &registry_;                   ///< Configuration empruntée, commune aux appels imbriqués.
+    mutable std::unique_ptr<Environment> root_{};       ///< Racine stable, même après déplacement du contexte.
+    std::unique_ptr<std::deque<Environment>> scopes_{}; ///< Portées imbriquées à adresses stables.
+    BindingMap nodeBindings_{};                         ///< Déclarations indépendantes des variables locales.
+    std::optional<ControlSignal> signal_{};             ///< Unique transfert en attente de traitement.
 };
 
 } // namespace qilarium::runtime

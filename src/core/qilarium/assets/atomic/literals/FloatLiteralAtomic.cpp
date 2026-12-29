@@ -11,7 +11,6 @@
 
 namespace qilarium::assets::atomic::literals {
 
-
 /**
  * @brief Constructs a `FloatLiteralAtomic` instance.
  *
@@ -19,9 +18,10 @@ namespace qilarium::assets::atomic::literals {
  * @param pattern Value supplied for `pattern`.
  */
 FloatLiteralAtomic::FloatLiteralAtomic(std::string nodeKind, TokenPattern pattern)
-    : PatternLiteralFeature(std::move(pattern)), nodeKind_{std::move(nodeKind)} {
-    if (nodeKind_.empty())
+    : PatternLiteralFeature{std::move(pattern)}, nodeKind_{std::move(nodeKind)} {
+    if (nodeKind_.empty()) {
         throw std::runtime_error("FloatLiteralAtomic::FloatLiteralAtomic: node kind cannot be empty");
+    }
 }
 
 /**
@@ -30,7 +30,14 @@ FloatLiteralAtomic::FloatLiteralAtomic(std::string nodeKind, TokenPattern patter
  * @return Value produced by the operation.
  */
 LiteralInfo FloatLiteralAtomic::info() const {
-    return {"core.literal.float", "0.1.0", "Floating-point literal atomic", nodeKind_, pattern_, {"literal.float", "expression.atom"}, {}};
+    return {
+        "core.literal.float",
+        "0.1.0",
+        "Floating-point literal atomic",
+        nodeKind_,
+        pattern_,
+        {"literal.float", "expression.atom"},
+        {}};
 }
 
 /**
@@ -38,21 +45,14 @@ LiteralInfo FloatLiteralAtomic::info() const {
  *
  * @param controller Value supplied for `controller`.
  */
-void FloatLiteralAtomic::install(AtomicController& controller) const {
+void FloatLiteralAtomic::install(AtomicController &controller) const {
     controller.registerPattern(pattern_);
 
-    controller.engine().node({
-        .kind = nodeKind_,
-        .fields = {
-            {
-                .name = fields::Value.value,
-                .kind = ast::FieldKind::Float,
-                .required = true
-            }
-        },
-        .traits = {qilarium::assets::traits::Expression, qilarium::assets::traits::Literal},
-        .doc = "Floating-point literal expression"
-    });
+    controller.engine().node(
+        {.kind = nodeKind_,
+         .fields = {{.name = fields::Value.value, .kind = ast::FieldKind::Float, .required = true}},
+         .traits = {qilarium::assets::traits::Expression, qilarium::assets::traits::Literal},
+         .doc = "Floating-point literal expression"});
 
     const std::string domain{controller.expressionDomain()};
     const std::string kind{nodeKind_};
@@ -60,7 +60,7 @@ void FloatLiteralAtomic::install(AtomicController& controller) const {
     const TokenPattern &pattern{preparedPattern.pattern};
     const std::string key{pattern.tokenKey.empty() ? pattern.token : pattern.tokenKey};
 
-    controller.engine().prefix(domain, key, [kind, preparedPattern](parser::ParserContext& context) {
+    controller.engine().prefix(domain, key, [kind, preparedPattern](parser::ParserContext &context) {
         const token::Token item{context.consumeKind(token::Kind::Float)};
         detail::validateSuffix(preparedPattern, item, "FloatLiteralAtomic::install");
         ast::NodePtr node{ast::Node::make(kind)};
@@ -69,11 +69,10 @@ void FloatLiteralAtomic::install(AtomicController& controller) const {
         return node;
     });
 
-    controller.engine().expression(kind, [](const ast::Node& node, runtime::RuntimeContext&) {
-        const ast::Field& field{node.field(fields::Value)};
+    controller.engine().expression(kind, [](const ast::Node &node, runtime::RuntimeContext &) {
+        const ast::Field &field{node.field(fields::Value)};
 
-        return runtime::Value::floating(
-            std::get<double>(field));
+        return runtime::Value::floating(std::get<double>(field));
     });
 }
 

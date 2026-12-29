@@ -1,16 +1,17 @@
 /// @file PropertyAccessFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, ReflectedFieldsAndMetadata) {
-    Session s;
+    Session s{};
     s.run("struct P {int x;int y;}; P p={1,2};");
-    auto version = s.vm->version();
+    auto version{s.vm->version()};
     CHECK_EQ(s.run(R"(set(p,"x",7); get(p,"x")+p.y;)").asInt(), 9);
     CHECK_EQ(s.run("p.get()[0];").toString(), "x");
     CHECK_EQ(s.vm->version(), version);
-    CHECK(s.fails(R"(p.set("unknown",3);)"));
+    CHECK(s.fails(R"(p.set("unknown",3);)", "Unknown property unknown"));
 }
 
 TEST(PropertyAccessFeature, ChainedProperties) {

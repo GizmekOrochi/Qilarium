@@ -1,10 +1,11 @@
 /// @file LogicalFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, ShortCircuitAndConditional) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int n=0; false && n++; true || n++; true ? ++n : 1/0; n;").asInt(), 1);
     CHECK(s.run("false || 1<2 && 2<=2 && 3>=2 && 4>2 && 1!=0;").asBool());
     CHECK_EQ(s.run("false ? 1 : true ? 2 : 3;").asInt(), 2);

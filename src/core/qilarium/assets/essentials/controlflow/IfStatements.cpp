@@ -19,8 +19,7 @@ EssentialInfo IfStatementsFeature::info() const {
         {"IfStatement"},
         {traits::Statement},
         {"controlflow.if"},
-        {}
-    };
+        {}};
 }
 
 /**
@@ -36,16 +35,13 @@ void IfStatementsFeature::install(EssentialsController &controller) const {
     controller.engine().keyword(options.ifKeyword);
     controller.engine().keyword(options.elseKeyword);
 
-    controller.engine().node({
-        options.ifNodeKind,
-        {
-            helpers::nodeField(options.conditionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression})),
-            helpers::nodeField(options.thenField, true, {}, helpers::maybeTraits(enforce, {traits::Statement})),
-            helpers::nodeField(options.elseField, false, {}, helpers::maybeTraits(enforce, {traits::Statement}))
-        },
-        {traits::Statement},
-        "If statement."
-    });
+    controller.engine().node(
+        {options.ifNodeKind,
+         {helpers::nodeField(options.conditionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression})),
+          helpers::nodeField(options.thenField, true, {}, helpers::maybeTraits(enforce, {traits::Statement})),
+          helpers::nodeField(options.elseField, false, {}, helpers::maybeTraits(enforce, {traits::Statement}))},
+         {traits::Statement},
+         "If statement."});
 
     controller.engine().rule(core.statementDomain, options.ifKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.ifKeyword);
@@ -69,13 +65,14 @@ void IfStatementsFeature::install(EssentialsController &controller) const {
         return node;
     });
 
-    controller.engine().statement(options.ifNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        if (context.eval(*node.child(options.conditionField)).truthy()) {
-            context.exec(*node.child(options.thenField));
-        } else if (node.has(options.elseField)) {
-            context.exec(*node.child(options.elseField));
-        }
-    });
+    controller.engine().statement(
+        options.ifNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            if (context.eval(*node.child(options.conditionField)).truthy()) {
+                context.exec(*node.child(options.thenField));
+            } else if (node.has(options.elseField)) {
+                context.exec(*node.child(options.elseField));
+            }
+        });
 }
 
 /**

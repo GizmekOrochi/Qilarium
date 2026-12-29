@@ -2,9 +2,7 @@
 
 #include "qilarium/assets/essentials/EssentialsController.hpp"
 
-
 namespace qilarium::assets::essentials::functions {
-
 
 /**
  * @brief Implements the `info` operation.
@@ -12,10 +10,8 @@ namespace qilarium::assets::essentials::functions {
  * @return Value produced by the operation.
  */
 EssentialInfo FunctionMainFeature::info() const {
-    return {"essentials.functions.main","0.1.0", "Program entry point", {}, {}, {"function.entry"}, {}};
+    return {"essentials.functions.main", "0.1.0", "Program entry point", {}, {}, {"function.entry"}, {}};
 }
-
-
 
 /**
  * @brief Installs the behavior provided by `install`.
@@ -28,19 +24,16 @@ void FunctionMainFeature::install(EssentialsController &controller) const {
     controller.functionRegistry().entryPoint(options.mainFunctionName);
 }
 
-
-
 /**
  * @brief Implements the `functionMain` operation.
  *
  * @return Value produced by the operation.
  */
-EssentialPack functionMain(){
+EssentialPack functionMain() {
     EssentialPack pack{};
     pack.add<FunctionMainFeature>();
 
     return pack;
 }
 
-
-}
+} // namespace qilarium::assets::essentials::functions

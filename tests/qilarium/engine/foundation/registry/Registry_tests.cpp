@@ -83,13 +83,15 @@ TEST(RegistryHelpers, IgnoresDuplicateWhenPolicyIsIgnore) {
 TEST(RegistryHelpers, SupportsMoveOnlyValues) {
     std::unordered_map<std::string, std::unique_ptr<int>> map{};
 
-    const RegisterStatus inserted{registerEntry(map, "value", std::make_unique<int>(10), DuplicatePolicy::Error, "TestRegistry")};
+    const RegisterStatus inserted{
+        registerEntry(map, "value", std::make_unique<int>(10), DuplicatePolicy::Error, "TestRegistry")};
 
     CHECK(inserted == RegisterStatus::Inserted);
     CHECK(map.at("value") != nullptr);
     CHECK(*map.at("value") == 10);
 
-    const RegisterStatus replaced{registerEntry(map, "value", std::make_unique<int>(20), DuplicatePolicy::Replace, "TestRegistry")};
+    const RegisterStatus replaced{
+        registerEntry(map, "value", std::make_unique<int>(20), DuplicatePolicy::Replace, "TestRegistry")};
 
     CHECK(replaced == RegisterStatus::Replaced);
     CHECK(map.at("value") != nullptr);

@@ -8,7 +8,7 @@
 using namespace qilarium;
 
 TEST(Extensibility, MetadataStoreCarriesArbitraryNamedValues) {
-    metadata::MetadataStore metadata;
+    metadata::MetadataStore metadata{};
     metadata.set<int>("example.count", 7);
     metadata.set<std::string>("example.name", "demo");
 
@@ -16,7 +16,6 @@ TEST(Extensibility, MetadataStoreCarriesArbitraryNamedValues) {
     CHECK(metadata.require<std::string>("example.name") == "demo");
     CHECK(metadata.get<double>("example.count") == nullptr);
 }
-
 
 TEST(Extensibility, AstSupportsOpaqueFieldsSpanAndMetadata) {
     ast::Node node{"CustomNode"};
@@ -32,14 +31,13 @@ TEST(Extensibility, AstSupportsOpaqueFieldsSpanAndMetadata) {
     CHECK(node.span().begin.offset == 10);
     CHECK(node.metadata().require<std::string>("example.role") == "test");
 
-    ast::NodeRegistry registry;
+    ast::NodeRegistry registry{};
     registry.registerNode({"CustomNode", {{"payload", ast::FieldKind::Opaque, true, {}, {}}}, {}, {}});
     registry.validate(node);
 }
 
-
 TEST(Extensibility, LexerCustomRulesProduceTaggedTokens) {
-    lexer::LexerRegistry registry;
+    lexer::LexerRegistry registry{};
     registry.tokenRule("raw-name", 100, [](std::string_view remaining) -> std::optional<lexer::TokenRuleMatch> {
         if (remaining.size() < 3 || remaining.substr(0, 2) != "%%") {
             return std::nullopt;
@@ -51,7 +49,8 @@ TEST(Extensibility, LexerCustomRulesProduceTaggedTokens) {
         if (length == 2) {
             return std::nullopt;
         }
-        return lexer::TokenRuleMatch{length, token::Kind::Identifier, std::string{remaining.substr(2, length - 2)}, {}, "$raw-name"};
+        return lexer::TokenRuleMatch{
+            length, token::Kind::Identifier, std::string{remaining.substr(2, length - 2)}, {}, "$raw-name"};
     });
 
     lexer::Lexer lexer{registry};
@@ -62,16 +61,15 @@ TEST(Extensibility, LexerCustomRulesProduceTaggedTokens) {
     CHECK(tokens[0].tag == "$raw-name");
 }
 
-
 TEST(Extensibility, ParserDispatchesOnCustomTokenTag) {
-    lexer::LexerRegistry lex;
+    lexer::LexerRegistry lex{};
     lex.tokenRule("tagged", 100, [](std::string_view remaining) -> std::optional<lexer::TokenRuleMatch> {
         if (remaining.empty() || remaining.front() != '#') {
             return std::nullopt;
         }
         return lexer::TokenRuleMatch{1, token::Kind::Symbol, "#", {}, "$tagged"};
     });
-    parser::ParserRegistry registry;
+    parser::ParserRegistry registry{};
     registry.rule("root", "$tagged", [](parser::ParserContext &context) {
         context.advance();
         return ast::Node::make("Tagged");
@@ -82,11 +80,10 @@ TEST(Extensibility, ParserDispatchesOnCustomTokenTag) {
     CHECK(parser.parse(lexer.tokenize("#"))->kind() == "Tagged");
 }
 
-
 TEST(Extensibility, ScopeGraphAndSymbolTableResolveLexically) {
     ast::Node rootNode{"Root"};
     ast::Node childNode{"Child"};
-    semantics::ScopeGraph scopes;
+    semantics::ScopeGraph scopes{};
     const auto root{scopes.create(std::nullopt, &rootNode)};
     const auto child{scopes.create(root, &childNode)};
 
@@ -98,9 +95,8 @@ TEST(Extensibility, ScopeGraphAndSymbolTableResolveLexically) {
     CHECK(scopes.scopeOf(childNode)->value == child.value);
 }
 
-
 TEST(Extensibility, DiagnosticsCarryLabelsNotesFixesAndMetadata) {
-    diagnostics::Diagnostic diagnostic;
+    diagnostics::Diagnostic diagnostic{};
     diagnostic.severity = diagnostics::DiagnosticSeverity::Error;
     diagnostic.message = "invalid construct";
     diagnostic.code = "example.invalid";
@@ -109,7 +105,7 @@ TEST(Extensibility, DiagnosticsCarryLabelsNotesFixesAndMetadata) {
     diagnostic.fixes.push_back({{{"x.qlm", 4, 1, 5}, {"x.qlm", 5, 1, 6}}, "replacement", "use this form"});
     diagnostic.metadata.set<int>("example.rank", 3);
 
-    diagnostics::DiagnosticEngine engine;
+    diagnostics::DiagnosticEngine engine{};
     engine.report(std::move(diagnostic));
 
     CHECK(engine.diagnostics()[0].code == "example.invalid");

@@ -12,7 +12,14 @@ namespace qilarium::assets::essentials::variables {
  * @return Value produced by the operation.
  */
 EssentialInfo ExpressionStatementsFeature::info() const {
-    return {"essentials.variables.expression-statements", "0.1.0", "Expression statements", {"ExpressionStatement"}, {traits::Statement}, {"statement.expression"}, {}};
+    return {
+        "essentials.variables.expression-statements",
+        "0.1.0",
+        "Expression statements",
+        {"ExpressionStatement"},
+        {traits::Statement},
+        {"statement.expression"},
+        {}};
 }
 
 /**
@@ -26,18 +33,18 @@ void ExpressionStatementsFeature::install(EssentialsController &controller) cons
 
     controller.engine().ensureSymbol(options.semicolonToken);
 
-    controller.engine().node({
-        options.expressionStatementNodeKind,
-        {helpers::nodeField(options.expressionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
-        {traits::Statement},
-        "Expression statement."
-    });
+    controller.engine().node(
+        {options.expressionStatementNodeKind,
+         {helpers::nodeField(options.expressionField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
+         {traits::Statement},
+         "Expression statement."});
 
     controller.engine().fallback(options.statementDomain, [options](parser::ParserContext &context) -> ast::NodePtr {
         ast::NodePtr expression{context.parse(options.expressionDomain)};
 
-        if (!context.check(options.semicolonToken))
+        if (!context.check(options.semicolonToken)) {
             return nullptr;
+        }
 
         context.consume(options.semicolonToken);
 
@@ -46,9 +53,10 @@ void ExpressionStatementsFeature::install(EssentialsController &controller) cons
         return node;
     });
 
-    controller.engine().statement(options.expressionStatementNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        context.eval(*node.child(options.expressionField));
-    });
+    controller.engine().statement(
+        options.expressionStatementNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            context.eval(*node.child(options.expressionField));
+        });
 }
 
 /**

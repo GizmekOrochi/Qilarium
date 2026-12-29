@@ -32,14 +32,19 @@ public:
      *
      * @return Value produced by the operation.
      */
-    const TypeController &types() const noexcept override { return types_; }
+    const TypeController &types() const noexcept override {
+        return types_;
+    }
+
     /**
      * @brief Performs the `layoutOf` operation.
      *
      * @param type Value supplied for `type`.
      * @return Value produced by the operation.
      */
-    TypeLayout layoutOf(const TypeId &type) const override { return layouts_.compute(type); }
+    TypeLayout layoutOf(const TypeId &type) const override {
+        return layouts_.compute(type);
+    }
 
     /**
      * @brief Loads data through `loadBits`.
@@ -50,6 +55,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue loadBits(const BitStorage &storage, BitAddress address, std::size_t bitSize) const override;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -68,6 +74,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue load(const TypeId &type, const BitStorage &storage, BitAddress address) const;
+
     /**
      * @brief Stores data through `store`.
      *

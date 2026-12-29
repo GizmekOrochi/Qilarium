@@ -42,8 +42,7 @@ std::vector<std::string> parseIdentifierList(
     parser::ParserContext &context,
     const std::string &leftParen,
     const std::string &rightParen,
-    const std::string &comma
-);
+    const std::string &comma);
 
 /**
  * @brief Parses a delimiter-enclosed comma-separated expression list.
@@ -66,7 +65,6 @@ ast::NodeList parseExpressionList(
     const std::string &expressionDomain,
     const std::string &leftParen,
     const std::string &rightParen,
-    const std::string &comma
-);
+    const std::string &comma);
 
 } // namespace qilarium::assets::essentials::helpers

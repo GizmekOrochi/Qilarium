@@ -30,8 +30,7 @@ TEST(Runtime, RejectsUnhandledControlSignalsAtRootBoundary) {
     Runtime runtime{registry};
     Node root{"Signal"};
 
-    CHECK(throwsRuntimeError([&] { runtime.exec(root); },
-                             "Runtime::exec: unhandled control signal 'test.stop'"));
+    CHECK(throwsRuntimeError([&] { runtime.exec(root); }, "Runtime::exec: unhandled control signal 'test.stop'"));
 }
 
 /// @brief Évalue une expression racine dans un environnement initialement vide.
@@ -53,7 +52,7 @@ TEST(Runtime, EvalCreatesContextAndEvaluatesRoot) {
 /// @brief Exécute le gestionnaire de l’instruction racine.
 TEST(Runtime, ExecCreatesContextAndExecutesRoot) {
     RuntimeRegistry registry{};
-    bool called{false};
+    bool called{};
 
     registry.statement("Stmt", [&](const Node &, RuntimeContext &context) {
         called = true;
@@ -71,7 +70,7 @@ TEST(Runtime, ExecCreatesContextAndExecutesRoot) {
 /// @brief Isole les variables de deux évaluations avec le même registre.
 TEST(Runtime, EvalUsesFreshContextEachCall) {
     RuntimeRegistry registry{};
-    int calls{0};
+    int calls{};
 
     registry.expression("Counter", [&](const Node &, RuntimeContext &context) {
         ++calls;
@@ -92,20 +91,20 @@ static_assert(!std::is_constructible_v<Runtime, RuntimeRegistry &&>);
 
 /// @brief Une expression racine doit consommer son signal avant de livrer son résultat à l’hôte.
 TEST(Runtime, EvalRejectsUnhandledReturn) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     registry.expression("Escape", [](const Node &, RuntimeContext &ctx) {
         ctx.returnValue(Value::integer(77));
         return Value::integer(42);
     });
     Runtime runtime{registry};
-    CHECK(throwsRuntimeError([&] { runtime.eval(Node{"Escape"}); },
-                             "Runtime::eval: unhandled control signal 'return'"));
+    CHECK(
+        throwsRuntimeError([&] { runtime.eval(Node{"Escape"}); }, "Runtime::eval: unhandled control signal 'return'"));
 }
 
 /// @brief Les exceptions d’un gestionnaire se propagent sans laisser de contexte à l’appel suivant.
 TEST(Runtime, FreshContextAfterFailedExecution) {
-    RuntimeRegistry registry;
-    int calls = 0;
+    RuntimeRegistry registry{};
+    int calls{};
     registry.statement("Run", [&](const Node &, RuntimeContext &ctx) {
         CHECK(!ctx.hasBoundNode("f"));
         CHECK(!ctx.hasSignal());
@@ -128,12 +127,12 @@ TEST(Runtime, FreshContextAfterFailedExecution) {
 
 /// @brief Deux contextes persistants partagent les mêmes fonctions et isolent leurs états.
 TEST(Runtime, PersistentContextsRemainIndependent) {
-    RuntimeRegistry registry;
+    RuntimeRegistry registry{};
     registry.statement("Write", [](const Node &node, RuntimeContext &ctx) {
         ctx.env().define("x", Value::integer(node.integer("value")));
     });
     registry.expression("Read", [](const Node &, RuntimeContext &ctx) {
-        const auto *value = ctx.env().resolve("x");
+        const auto *value{ctx.env().resolve("x")};
         return value ? *value : Value::voidValue();
     });
     RuntimeContext first{registry};

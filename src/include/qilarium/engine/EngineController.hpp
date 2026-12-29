@@ -1,5 +1,7 @@
 #pragma once
+
 #include "qilarium/engine/foundation/Reflectable.hpp"
+
 #include <memory>
 #include <optional>
 
@@ -41,7 +43,7 @@ class EngineController;
  * installed.
  */
 class EngineFeature : public reflection::Reflectable {
-  public:
+public:
     /**
      * @brief Function used to install a feature into an engine.
      */
@@ -152,9 +154,10 @@ class EngineFeature : public reflection::Reflectable {
      * @param installer Callback receiving the destination and current definition.
      * @return This descriptor for chaining.
      */
-    template<class Fn>
-        requires (!std::is_invocable_v<Fn &, EngineController &> &&
-                  std::is_invocable_v<Fn &, EngineController &, const EngineFeature &>)
+    template <class Fn>
+        requires(
+            !std::is_invocable_v<Fn &, EngineController &> &&
+            std::is_invocable_v<Fn &, EngineController &, const EngineFeature &>)
     EngineFeature &onInstall(Fn installer) {
         return addInstaller(std::move(installer));
     }
@@ -216,9 +219,11 @@ class EngineFeature : public reflection::Reflectable {
     EngineFeature derived(std::string name) const;
     lexer::LexerRegistry &lexicalContributions();
     parser::Grammar &grammarContributions();
+
     const std::vector<std::shared_ptr<const EngineFeature>> &dependencies() const {
         return dependencies_;
     }
+
     /** Process-local revision handle. Copies share it until their definitions diverge. */
     std::shared_ptr<const int> identity() const;
     bool sameDefinition(const EngineFeature &other) const;
@@ -236,32 +241,37 @@ protected:
     void property(std::string name, std::any initial);
 
     /// @brief An edit separates the descriptor from its previous revision.
-    void changingProperty() final { touch(); }
+    void changingProperty() final {
+        touch();
+    }
 
     /// @brief Describes the built-in metadata shared by all feature descriptors.
     void reflect(Properties &fields) const final;
 
-  private:
+private:
     friend class EngineController;
+
     /// @brief Common registration path for both installer signatures.
     EngineFeature &addInstaller(ConfiguredInstaller installer);
+
     void touch() {
         identity_ = std::make_shared<const int>(0);
     }
-    std::string name_;
-    std::string version_;
-    std::string description_;
-    std::vector<std::string> capabilities_;
-    std::vector<std::string> requiredCapabilities_;
-    std::vector<std::string> conflicts_;
-    std::vector<ConfiguredInstaller> installers_;
-    std::vector<std::shared_ptr<const EngineFeature>> dependencies_;
+
+    std::string name_{};
+    std::string version_{};
+    std::string description_{};
+    std::vector<std::string> capabilities_{};
+    std::vector<std::string> requiredCapabilities_{};
+    std::vector<std::string> conflicts_{};
+    std::vector<ConfiguredInstaller> installers_{};
+    std::vector<std::shared_ptr<const EngineFeature>> dependencies_{};
     mutable std::shared_ptr<const int> identity_{std::make_shared<const int>(0)};
-    std::optional<lexer::LexerRegistry> lexical_;
-    std::optional<parser::Grammar> grammar_;
+    std::optional<lexer::LexerRegistry> lexical_{};
+    std::optional<parser::Grammar> grammar_{};
     // Raw grammar descriptors are editable; compare an owned snapshot on revision access.
-    mutable std::shared_ptr<const parser::Grammar> observedGrammar_;
-    mutable std::shared_ptr<const int> observedLexical_;
+    mutable std::shared_ptr<const parser::Grammar> observedGrammar_{};
+    mutable std::shared_ptr<const int> observedLexical_{};
 };
 
 /**
@@ -297,7 +307,7 @@ struct EngineControllerOptions final {
  * common interface.
  */
 class EngineController final {
-  public:
+public:
     /**
      * @brief Creates an engine controller.
      *
@@ -310,9 +320,9 @@ class EngineController final {
 
     EngineController(const EngineController &) = default;
     EngineController &operator=(const EngineController &other);
-    EngineController(EngineController &&other)
-        : EngineController(static_cast<const EngineController &>(other)) {
-    }
+
+    EngineController(EngineController &&other) : EngineController{static_cast<const EngineController &>(other)} {}
+
     EngineController &operator=(EngineController &&other) {
         return operator=(static_cast<const EngineController &>(other));
     }
@@ -360,9 +370,10 @@ class EngineController final {
      * @param mode Whether the callback also runs in inactive conditional branches.
      * @return Registration result.
      */
-    registry::RegisterStatus directive(std::string name,
-                                       source::PreprocessorController::DirectiveHandler handler,
-                                       source::DirectiveMode mode = source::DirectiveMode::ActiveOnly);
+    registry::RegisterStatus directive(
+        std::string name,
+        source::PreprocessorController::DirectiveHandler handler,
+        source::DirectiveMode mode = source::DirectiveMode::ActiveOnly);
 
     /**
      * @brief Registers one named handler dispatched by #pragma.
@@ -392,8 +403,8 @@ class EngineController final {
      * See parser::ParserRegistry for precedence and fallback semantics.
      */
     template <parser::DomainValue T = ast::NodePtr>
-    registry::RegisterStatus rule(parser::DomainName domain, parser::RuleKey key, parser::RuleFn<T> fn,
-                                   bool epsilon = false) {
+    registry::RegisterStatus
+    rule(parser::DomainName domain, parser::RuleKey key, parser::RuleFn<T> fn, bool epsilon = false) {
         return parser_.rule<T>(std::move(domain), std::move(key), std::move(fn), epsilon);
     }
 
@@ -413,26 +424,29 @@ class EngineController final {
     }
 
     template <parser::DomainValue T = ast::NodePtr>
-    registry::RegisterStatus prefixFallback(parser::DomainName domain, parser::RuleKey key,
-                                             parser::RuleFn<T> fn) {
+    registry::RegisterStatus prefixFallback(parser::DomainName domain, parser::RuleKey key, parser::RuleFn<T> fn) {
         return parser_.prefixFallback<T>(std::move(domain), std::move(key), std::move(fn));
     }
 
     template <parser::DomainValue T = ast::NodePtr>
-    registry::RegisterStatus infix(parser::DomainName domain, parser::RuleKey op, int precedence,
-                                    parser::BinaryFn<T> fn) {
+    registry::RegisterStatus
+    infix(parser::DomainName domain, parser::RuleKey op, int precedence, parser::BinaryFn<T> fn) {
         return parser_.infix<T>(std::move(domain), std::move(op), precedence, std::move(fn));
     }
 
     template <parser::DomainValue T = ast::NodePtr>
-    registry::RegisterStatus infix(parser::DomainName domain, parser::RuleKey op, int precedence,
-                                    parser::Associativity associativity, parser::BinaryFn<T> fn) {
+    registry::RegisterStatus infix(
+        parser::DomainName domain,
+        parser::RuleKey op,
+        int precedence,
+        parser::Associativity associativity,
+        parser::BinaryFn<T> fn) {
         return parser_.infix<T>(std::move(domain), std::move(op), precedence, associativity, std::move(fn));
     }
 
     template <parser::DomainValue T = ast::NodePtr>
-    registry::RegisterStatus postfix(parser::DomainName domain, parser::RuleKey op, int precedence,
-                                      parser::UnaryFn<T> fn) {
+    registry::RegisterStatus
+    postfix(parser::DomainName domain, parser::RuleKey op, int precedence, parser::UnaryFn<T> fn) {
         return parser_.postfix<T>(std::move(domain), std::move(op), precedence, std::move(fn));
     }
 
@@ -577,8 +591,8 @@ class EngineController final {
      * @param options Per-run preprocessing options.
      * @return Ordered source-origin fragments plus the root end location.
      */
-    source::PreprocessedSource preprocess(const source::Source &sourceValue,
-                                          source::PreprocessOptions options = {}) const;
+    source::PreprocessedSource
+    preprocess(const source::Source &sourceValue, source::PreprocessOptions options = {}) const;
 
     /**
      * @brief Preprocesses and tokenizes one logical source.
@@ -590,8 +604,8 @@ class EngineController final {
      * @param options Per-run preprocessing options.
      * @return Combined token stream terminated by one End token.
      */
-    std::vector<token::Token> tokenizeSource(const source::Source &sourceValue,
-                                             source::PreprocessOptions options = {}) const;
+    std::vector<token::Token>
+    tokenizeSource(const source::Source &sourceValue, source::PreprocessOptions options = {}) const;
 
     /**
      * @brief Preprocesses and parses one logical source using the configured start domain.
@@ -721,20 +735,26 @@ class EngineController final {
     parser::SemanticValue parseValue(const std::string &source, std::string domain) const;
     parser::SemanticValue parseTokensValue(std::vector<token::Token> tokens) const;
     parser::SemanticValue parseTokensValue(std::vector<token::Token> tokens, std::string domain) const;
-    parser::SemanticValue parseSourceValue(const source::Source &source,
-                                           source::PreprocessOptions options = {}) const;
-    parser::SemanticValue parseSourceValue(const std::string &specifier,
-                                           source::PreprocessOptions options = {}) const;
-    template <class T> T parseAs(const std::string &text) const {
+    parser::SemanticValue parseSourceValue(const source::Source &source, source::PreprocessOptions options = {}) const;
+    parser::SemanticValue parseSourceValue(const std::string &specifier, source::PreprocessOptions options = {}) const;
+
+    template <class T>
+    T parseAs(const std::string &text) const {
         return parser::semanticAs<T>(parseValue(text));
     }
-    template <class T> T parseAs(const std::string &text, std::string domain) const {
+
+    template <class T>
+    T parseAs(const std::string &text, std::string domain) const {
         return parser::semanticAs<T>(parseValue(text, std::move(domain)));
     }
-    template <class T> T parseTokensAs(std::vector<token::Token> tokens) const {
+
+    template <class T>
+    T parseTokensAs(std::vector<token::Token> tokens) const {
         return parser::semanticAs<T>(parseTokensValue(std::move(tokens)));
     }
-    template <class T> T parseSourceAs(const source::Source &s, source::PreprocessOptions o = {}) const {
+
+    template <class T>
+    T parseSourceAs(const source::Source &s, source::PreprocessOptions o = {}) const {
         return parser::semanticAs<T>(parseSourceValue(s, std::move(o)));
     }
 
@@ -899,7 +919,7 @@ class EngineController final {
     /** @brief Returns the source preprocessor controller. */
     const source::PreprocessorController &preprocessor() const;
 
-  private:
+private:
     /**
      * @brief Stored metadata for an installed feature.
      *
@@ -910,7 +930,7 @@ class EngineController final {
         std::string version{};
         std::vector<std::string> capabilities{};
         std::vector<std::string> conflicts{};
-        std::shared_ptr<const EngineFeature> definition;
+        std::shared_ptr<const EngineFeature> definition{};
     };
 
     /**
@@ -936,17 +956,17 @@ class EngineController final {
      */
     void requireStartDomain(const std::string &owner) const;
 
-    PreprocessMode preprocessMode_;
-    lexer::LexerRegistry lexer_;
-    ast::NodeRegistry nodes_;
-    parser::ParserRegistry parser_;
-    runtime::RuntimeRegistry runtime_;
-    source::SourceController sources_;
-    source::PreprocessorController preprocessor_;
-    mutable diagnostics::DiagnosticEngine diagnostics_;
-    std::string startDomain_;
-    std::vector<InstalledFeature> features_;
-    std::unordered_set<std::string> capabilities_;
+    PreprocessMode preprocessMode_{};
+    lexer::LexerRegistry lexer_{};
+    ast::NodeRegistry nodes_{};
+    parser::ParserRegistry parser_{};
+    runtime::RuntimeRegistry runtime_{};
+    source::SourceController sources_{};
+    source::PreprocessorController preprocessor_{};
+    mutable diagnostics::DiagnosticEngine diagnostics_{};
+    std::string startDomain_{};
+    std::vector<InstalledFeature> features_{};
+    std::unordered_set<std::string> capabilities_{};
 };
 
 } // namespace qilarium::controllers

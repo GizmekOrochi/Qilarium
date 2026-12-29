@@ -16,7 +16,11 @@ using namespace qilarium::assets::types;
 using namespace qilarium::assets::types::aggregate;
 
 bool throws(const std::function<void()> &fn) {
-    try { fn(); } catch (const std::exception &) { return true; }
+    try {
+        fn();
+    } catch (const std::exception &) {
+        return true;
+    }
     return false;
 }
 
@@ -63,21 +67,17 @@ public:
     }
 
 private:
-    std::shared_ptr<std::size_t> calls_;
+    std::shared_ptr<std::size_t> calls_{};
 };
 
 struct FieldTag {
-    int value{0};
+    int value{};
 };
 
 class TwoBitStorage final : public StorageCapability {
 public:
-    BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &,
-        const BitStorage &storage,
-        BitAddress address
-    ) const override {
+    BitValue load(const StorageContext &context, const TypeDefinition &, const BitStorage &storage, BitAddress address)
+        const override {
         return context.loadBits(storage, address, 2);
     }
 
@@ -86,26 +86,23 @@ public:
         const TypeDefinition &,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &value
-    ) const override {
-        if (value.bitSize() != 2)
+        const BitValue &value) const override {
+        if (value.bitSize() != 2) {
             throw std::runtime_error("TwoBitStorage: expected a 2-bit value");
+        }
         context.storeBits(storage, address, value);
     }
 };
 
 class InvertedThreeBitStorage final : public StorageCapability {
 public:
-    BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &,
-        const BitStorage &storage,
-        BitAddress address
-    ) const override {
+    BitValue load(const StorageContext &context, const TypeDefinition &, const BitStorage &storage, BitAddress address)
+        const override {
         const BitValue physical{context.loadBits(storage, address, 3)};
         BitValue decoded{3};
-        for (std::size_t index{0}; index < 3; ++index)
+        for (std::size_t index{}; index < 3; ++index) {
             decoded.setBit(index, !physical.bit(index));
+        }
         return decoded;
     }
 
@@ -114,32 +111,30 @@ public:
         const TypeDefinition &,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &value
-    ) const override {
-        if (value.bitSize() != 3)
+        const BitValue &value) const override {
+        if (value.bitSize() != 3) {
             throw std::runtime_error("InvertedThreeBitStorage: expected a 3-bit value");
+        }
         BitValue encoded{3};
-        for (std::size_t index{0}; index < 3; ++index)
+        for (std::size_t index{}; index < 3; ++index) {
             encoded.setBit(index, !value.bit(index));
+        }
         context.storeBits(storage, address, encoded);
     }
 };
 
-
 class ParityEightStorage final : public StorageCapability {
 public:
-    BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &,
-        const BitStorage &storage,
-        BitAddress address
-    ) const override {
+    BitValue load(const StorageContext &context, const TypeDefinition &, const BitStorage &storage, BitAddress address)
+        const override {
         const BitValue physical{context.loadBits(storage, address, 8)};
-        bool parity{false};
-        for (std::size_t index{0}; index < 7; ++index)
+        bool parity{};
+        for (std::size_t index{}; index < 7; ++index) {
             parity = parity != physical.bit(index);
-        if (physical.bit(7) != parity)
+        }
+        if (physical.bit(7) != parity) {
             throw std::runtime_error("ParityEightStorage: parity mismatch");
+        }
         return physical;
     }
 
@@ -148,14 +143,15 @@ public:
         const TypeDefinition &,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &value
-    ) const override {
-        if (value.bitSize() != 8)
+        const BitValue &value) const override {
+        if (value.bitSize() != 8) {
             throw std::runtime_error("ParityEightStorage: expected an 8-bit value");
+        }
         BitValue encoded{value};
-        bool parity{false};
-        for (std::size_t index{0}; index < 7; ++index)
+        bool parity{};
+        for (std::size_t index{}; index < 7; ++index) {
             parity = parity != encoded.bit(index);
+        }
         encoded.setBit(7, parity);
         context.storeBits(storage, address, encoded);
     }
@@ -163,12 +159,8 @@ public:
 
 class EscapingStorage final : public StorageCapability {
 public:
-    BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &,
-        const BitStorage &storage,
-        BitAddress address
-    ) const override {
+    BitValue load(const StorageContext &context, const TypeDefinition &, const BitStorage &storage, BitAddress address)
+        const override {
         return context.loadBits(storage, address, 3);
     }
 
@@ -177,20 +169,15 @@ public:
         const TypeDefinition &,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &
-    ) const override {
+        const BitValue &) const override {
         context.storeBits(storage, address, BitValue{3});
     }
 };
 
 class LayoutQueryingStorage final : public StorageCapability {
 public:
-    BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &,
-        const BitStorage &storage,
-        BitAddress address
-    ) const override {
+    BitValue load(const StorageContext &context, const TypeDefinition &, const BitStorage &storage, BitAddress address)
+        const override {
         (void)context.layoutOf(TypeId{"counted"});
         (void)context.layoutOf(TypeId{"counted"});
         (void)context.layoutOf(TypeId{"counted"});
@@ -202,8 +189,7 @@ public:
         const TypeDefinition &,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &value
-    ) const override {
+        const BitValue &value) const override {
         (void)context.layoutOf(TypeId{"counted"});
         (void)context.layoutOf(TypeId{"counted"});
         (void)context.layoutOf(TypeId{"counted"});
@@ -212,15 +198,14 @@ public:
 };
 
 TEST(ComplexTypes, StructUsesGenericCapabilities) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("i32").bits(32).alignmentBytes(4).commit();
 
-    CHECK(defineStruct(types, "Point")
-        .field("x", TypeId{"i32"})
-        .field("y", TypeId{"i32"})
-        .commit() == qilarium::registry::RegisterStatus::Inserted);
+    CHECK(
+        defineStruct(types, "Point").field("x", TypeId{"i32"}).field("y", TypeId{"i32"}).commit() ==
+        qilarium::registry::RegisterStatus::Inserted);
 
-    const auto &point = dynamic_cast<const StructType &>(types.requireType(TypeId{"Point"}));
+    const auto &point{dynamic_cast<const StructType &>(types.requireType(TypeId{"Point"}))};
     CHECK(point.capabilities.has<CompositionCapability>());
     CHECK(point.capabilities.has<LayoutCapability>());
     CHECK(point.capabilities.has<MemberCapability>());
@@ -228,7 +213,7 @@ TEST(ComplexTypes, StructUsesGenericCapabilities) {
 }
 
 TEST(ComplexTypes, NaturalStructLayoutComputesPaddingInBits) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("short").bits(16).alignmentBytes(2).commit();
     types.definePrimitive("int").bits(32).alignmentBytes(4).commit();
 
@@ -253,7 +238,7 @@ TEST(ComplexTypes, NaturalStructLayoutComputesPaddingInBits) {
 }
 
 TEST(ComplexTypes, MemberLookupKeepsComponentMetadata) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("f32").bits(32).alignmentBytes(4).commit();
     defineStruct(types, "Vec2")
         .field("x", TypeId{"f32"})
@@ -276,7 +261,7 @@ TEST(ComplexTypes, MemberLookupKeepsComponentMetadata) {
 }
 
 TEST(ComplexTypes, CustomTypeCanProvideCompletelyCustomLayoutBehavior) {
-    TypeController types;
+    TypeController types{};
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
     weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
@@ -289,12 +274,8 @@ TEST(ComplexTypes, CustomTypeCanProvideCompletelyCustomLayoutBehavior) {
 }
 
 TEST(ComplexTypes, PrimitiveBitAlignmentPacksSubByteStorageWithoutCustomLayout) {
-    TypeController types;
-    types.definePrimitive("direction")
-        .bits(2)
-        .alignmentBits(1)
-        .unsignedType()
-        .commit();
+    TypeController types{};
+    types.definePrimitive("direction").bits(2).alignmentBits(1).unsignedType().commit();
 
     defineStruct(types, "Directions")
         .field("left", TypeId{"direction"})
@@ -314,34 +295,26 @@ TEST(ComplexTypes, PrimitiveBitAlignmentPacksSubByteStorageWithoutCustomLayout) 
 }
 
 TEST(ComplexTypes, PrimitiveCustomLayoutCannotChangeDeclaredBitSize) {
-    TypeController types;
-    types.definePrimitive("two")
-        .bits(2)
-        .alignmentBits(1)
-        .capability<LayoutCapability, ThreeBitPackedLayout>()
-        .commit();
+    TypeController types{};
+    types.definePrimitive("two").bits(2).alignmentBits(1).capability<LayoutCapability, ThreeBitPackedLayout>().commit();
 
     LayoutController layouts{types};
-    CHECK(throws([&] {
-        (void)layouts.compute(TypeId{"two"});
-    }));
+    CHECK(throws([&] { (void)layouts.compute(TypeId{"two"}); }));
 }
 
 TEST(ComplexTypes, CapabilitiesFreezeWithRegisteredType) {
-    TypeController types;
+    TypeController types{};
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
     weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
 
     const TypeDefinition &stored{types.requireType(TypeId{"weird"})};
     CHECK(stored.capabilities.frozen());
-    CHECK(throws([&] {
-        const_cast<TypeCapabilities &>(stored.capabilities).erase<LayoutCapability>();
-    }));
+    CHECK(throws([&] { const_cast<TypeCapabilities &>(stored.capabilities).erase<LayoutCapability>(); }));
 }
 
 TEST(ComplexTypes, StructRejectsDuplicateAndUnknownFields) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("i32").bits(32).commit();
 
     CHECK(throws([&] {
@@ -349,25 +322,19 @@ TEST(ComplexTypes, StructRejectsDuplicateAndUnknownFields) {
         builder.field("x", TypeId{"i32"}).field("x", TypeId{"i32"});
     }));
 
-    CHECK(throws([&] {
-        defineStruct(types, "Unknown")
-            .field("value", TypeId{"Missing"})
-            .commit();
-    }));
+    CHECK(throws([&] { defineStruct(types, "Unknown").field("value", TypeId{"Missing"}).commit(); }));
 }
 
 TEST(ComplexTypes, RecursiveByValueLayoutsAreRejected) {
-    TypeController types;
-    defineStruct(types, "Node")
-        .field("next", TypeId{"Node"})
-        .commit();
+    TypeController types{};
+    defineStruct(types, "Node").field("next", TypeId{"Node"}).commit();
 
     LayoutController layouts{types};
     CHECK(throws([&] { (void)layouts.compute(TypeId{"Node"}); }));
 }
 
 TEST(ComplexTypes, MutuallyRecursiveByValueLayoutsAreRejected) {
-    TypeController types;
+    TypeController types{};
     types.declareType("A");
     types.declareType("B");
 
@@ -379,16 +346,10 @@ TEST(ComplexTypes, MutuallyRecursiveByValueLayoutsAreRejected) {
 }
 
 TEST(ComplexTypes, LayoutCanNestStructsRecursivelyWhenAcyclic) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("i32").bits(32).alignmentBytes(4).commit();
-    defineStruct(types, "Point")
-        .field("x", TypeId{"i32"})
-        .field("y", TypeId{"i32"})
-        .commit();
-    defineStruct(types, "Line")
-        .field("a", TypeId{"Point"})
-        .field("b", TypeId{"Point"})
-        .commit();
+    defineStruct(types, "Point").field("x", TypeId{"i32"}).field("y", TypeId{"i32"}).commit();
+    defineStruct(types, "Line").field("a", TypeId{"Point"}).field("b", TypeId{"Point"}).commit();
 
     LayoutController layouts{types};
     const TypeLayout line{layouts.compute(TypeId{"Line"})};
@@ -398,7 +359,7 @@ TEST(ComplexTypes, LayoutCanNestStructsRecursivelyWhenAcyclic) {
 }
 
 TEST(ComplexTypes, StructFieldsCanonicalizeAliases) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("i32").bits(32).alignmentBytes(4).commit();
     types.registerAlias("word", TypeId{"i32"});
 
@@ -409,17 +370,14 @@ TEST(ComplexTypes, StructFieldsCanonicalizeAliases) {
 }
 
 TEST(ComplexTypes, NaturalStructLayoutConsumesCustomNestedLayouts) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("u8").bits(8).alignmentBytes(1).commit();
 
     auto weird{std::make_unique<WeirdType>(TypeId{"weird"})};
     weird->addCapability<LayoutCapability, WeirdLayout>();
     types.registerType(std::move(weird));
 
-    defineStruct(types, "Container")
-        .field("tag", TypeId{"u8"})
-        .field("payload", TypeId{"weird"})
-        .commit();
+    defineStruct(types, "Container").field("tag", TypeId{"u8"}).field("payload", TypeId{"weird"}).commit();
 
     LayoutController layouts{types};
     const TypeLayout layout{layouts.compute(TypeId{"Container"})};
@@ -430,7 +388,7 @@ TEST(ComplexTypes, NaturalStructLayoutConsumesCustomNestedLayouts) {
 }
 
 TEST(ComplexTypes, StructBuilderCanReplaceDefaultLayoutCapability) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("i32").bits(32).alignmentBytes(4).commit();
 
     defineStruct(types, "Compressed")
@@ -445,7 +403,7 @@ TEST(ComplexTypes, StructBuilderCanReplaceDefaultLayoutCapability) {
 }
 
 TEST(ComplexTypes, LayoutResolutionCachesRepeatedNestedTypesPerComputation) {
-    TypeController types;
+    TypeController types{};
     const auto calls{std::make_shared<std::size_t>(0)};
     auto counted{std::make_unique<WeirdType>(TypeId{"counted"})};
     counted->addCapability<LayoutCapability, CountingLayout>(calls);
@@ -478,7 +436,7 @@ TEST(ComplexTypes, BitStoragePacksFourTwoBitValuesIntoOneByte) {
 }
 
 TEST(ComplexTypes, StorageControllerUsesTypeStorageCapability) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("direction")
         .bits(2)
         .alignmentBits(1)
@@ -499,7 +457,7 @@ TEST(ComplexTypes, StorageControllerUsesTypeStorageCapability) {
 }
 
 TEST(ComplexTypes, CustomStorageBehaviorCanEncodePhysicalBitsDifferently) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("inverted3")
         .bits(3)
         .alignmentBits(1)
@@ -528,9 +486,8 @@ TEST(ComplexTypes, BitValueSupportsLowLevelExtractInsertShiftAndMask) {
     CHECK_EQ(destination.toUnsigned(), std::uint64_t{0b101000});
 }
 
-
 TEST(ComplexTypes, StorageCapabilityCanValidateAndNormalizeTheTypesRealBits) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("parity8")
         .bits(8)
         .alignmentBits(8)
@@ -552,7 +509,7 @@ TEST(ComplexTypes, StorageCapabilityCanValidateAndNormalizeTheTypesRealBits) {
 }
 
 TEST(ComplexTypes, StorageCapabilityCannotEscapeItsPhysicalRange) {
-    TypeController types;
+    TypeController types{};
     types.definePrimitive("bounded2")
         .bits(2)
         .alignmentBits(1)
@@ -564,16 +521,13 @@ TEST(ComplexTypes, StorageCapabilityCannotEscapeItsPhysicalRange) {
     StorageController storageController{types, layouts};
     BitStorage storage{16};
 
-    CHECK(throws([&] {
-        storageController.store(TypeId{"bounded2"}, storage, BitAddress{4}, BitValue::fromUnsigned(1, 2));
-    }));
-    CHECK(throws([&] {
-        (void)storageController.load(TypeId{"bounded2"}, storage, BitAddress{4});
-    }));
+    CHECK(throws(
+        [&] { storageController.store(TypeId{"bounded2"}, storage, BitAddress{4}, BitValue::fromUnsigned(1, 2)); }));
+    CHECK(throws([&] { (void)storageController.load(TypeId{"bounded2"}, storage, BitAddress{4}); }));
 }
 
 TEST(ComplexTypes, StorageOperationSharesOneLayoutResolutionSession) {
-    TypeController types;
+    TypeController types{};
     const auto calls{std::make_shared<std::size_t>(0)};
 
     auto counted{std::make_unique<WeirdType>(TypeId{"counted"})};

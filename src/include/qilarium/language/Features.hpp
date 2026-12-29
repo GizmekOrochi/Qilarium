@@ -1,6 +1,7 @@
 /// @file Features.hpp
 /// @brief Public feature factories, also available individually.
 #pragma once
+
 #include "features/controlflow/BreakFeature.hpp"
 #include "features/controlflow/ContinueFeature.hpp"
 #include "features/controlflow/DoWhileFeature.hpp"

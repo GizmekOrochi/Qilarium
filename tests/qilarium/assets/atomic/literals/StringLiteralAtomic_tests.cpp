@@ -22,22 +22,22 @@ using qilarium::assets::atomic::TokenPattern;
 using qilarium::assets::atomic::TokenPatternMode;
 
 TEST(StringLiteralAtomic, DefaultConstruction) {
-    StringLiteralAtomic feature;
+    StringLiteralAtomic feature{};
     CHECK(true);
 }
 
 TEST(StringLiteralAtomic, CustomConstruction) {
-    StringLiteralAtomic feature("CustomString", TokenPattern::text("\"hello\""));
+    StringLiteralAtomic feature{"CustomString", TokenPattern::text("\"hello\"")};
     CHECK(true);
 }
 
 TEST(StringLiteralAtomic, EmptyNodeKindThrows) {
-    CHECK(throwsRuntimeError([]() { StringLiteralAtomic feature(""); }));
+    CHECK(throwsRuntimeError([]() { StringLiteralAtomic feature{""}; }));
 }
 
 TEST(StringLiteralAtomic, InfoReturnsCorrectDefaultMetadata) {
-    StringLiteralAtomic feature;
-    LiteralInfo info = feature.info();
+    StringLiteralAtomic feature{};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.id == "core.literal.string");
     CHECK(info.version == "0.1.0");
@@ -52,8 +52,8 @@ TEST(StringLiteralAtomic, InfoReturnsCorrectDefaultMetadata) {
 }
 
 TEST(StringLiteralAtomic, InfoReturnsCustomMetadata) {
-    StringLiteralAtomic feature("MyString", TokenPattern::text("\"test\""));
-    LiteralInfo info = feature.info();
+    StringLiteralAtomic feature{"MyString", TokenPattern::text("\"test\"")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.nodeKind == "MyString");
     CHECK(info.pattern.mode == TokenPatternMode::Text);
@@ -61,8 +61,8 @@ TEST(StringLiteralAtomic, InfoReturnsCustomMetadata) {
 }
 
 TEST(StringLiteralAtomic, InfoWithSuffixPattern) {
-    StringLiteralAtomic feature("SuffixedString", TokenPattern::suffixed("str", "s"));
-    LiteralInfo info = feature.info();
+    StringLiteralAtomic feature{"SuffixedString", TokenPattern::suffixed("str", "s")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.pattern.mode == TokenPatternMode::Suffix);
     CHECK(info.pattern.tokenKey == "str");
@@ -70,8 +70,8 @@ TEST(StringLiteralAtomic, InfoWithSuffixPattern) {
 }
 
 TEST(StringLiteralAtomic, InfoWithSuffixRegexPattern) {
-    StringLiteralAtomic feature("RegexString", TokenPattern::suffixRegex("str", "^[sS]$"));
-    LiteralInfo info = feature.info();
+    StringLiteralAtomic feature{"RegexString", TokenPattern::suffixRegex("str", "^[sS]$")};
+    LiteralInfo info{feature.info()};
 
     CHECK(info.pattern.mode == TokenPatternMode::SuffixRegex);
     CHECK(info.pattern.tokenKey == "str");

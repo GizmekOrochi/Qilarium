@@ -3,10 +3,12 @@
 #include "qilarium/assets/memory/model/Memory.hpp"
 
 namespace qilarium::assets::types {
+
 class TypeController;
 class LayoutController;
 class StorageController;
-}
+
+} // namespace qilarium::assets::types
 
 namespace qilarium::assets::memory {
 
@@ -22,12 +24,14 @@ public:
      * @return Value produced by the operation.
      */
     const types::TypeController &types() const noexcept;
+
     /**
      * @brief Returns the value exposed by `layouts`.
      *
      * @return Value produced by the operation.
      */
     const types::LayoutController &layouts() const noexcept;
+
     /**
      * @brief Returns the value exposed by `storage`.
      *
@@ -42,6 +46,7 @@ public:
      * @return Value produced by the operation.
      */
     const AddressSpaceDefinition &addressSpace(AddressSpaceId id) const;
+
     /**
      * @brief Returns the value exposed by `region`.
      *
@@ -49,6 +54,7 @@ public:
      * @return Value produced by the operation.
      */
     const MemoryRegion &region(RegionId id) const;
+
     /**
      * @brief Returns the value exposed by `allocation`.
      *
@@ -64,6 +70,7 @@ public:
      * @return Value produced by the operation.
      */
     const BitAccess &access(AddressSpaceId id) const;
+
     /**
      * @brief Returns the value exposed by `access`.
      *
@@ -74,12 +81,14 @@ public:
 
 private:
     friend class MemoryController;
+
     /**
      * @brief Constructs a `MemoryContext` instance.
      *
      * @param controller Value supplied for `controller`.
      */
     explicit MemoryContext(MemoryController &controller) noexcept;
+
     /**
      * @brief Constructs a `MemoryContext` instance.
      *
@@ -87,8 +96,8 @@ private:
      */
     explicit MemoryContext(const MemoryController &controller) noexcept;
 
-    const MemoryController *controller_{nullptr};
-    MemoryController *mutableController_{nullptr};
+    const MemoryController *controller_{};
+    MemoryController *mutableController_{};
 };
 
 } // namespace qilarium::assets::memory

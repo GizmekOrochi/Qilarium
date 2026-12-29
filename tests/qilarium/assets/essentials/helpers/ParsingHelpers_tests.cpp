@@ -63,14 +63,16 @@ TEST(ParsingHelpers, ConsumeIdentifierRejectsWrongTokenKind) {
     ParserRegistry registry{};
     ParserContext context{tokens({tok(Kind::Integer, "42"), endTok()}), registry};
 
-    CHECK(throwsRuntimeError([&]() {(void)qilarium::assets::essentials::helpers::consumeIdentifier(context, "test");}));
+    CHECK(
+        throwsRuntimeError([&]() { (void)qilarium::assets::essentials::helpers::consumeIdentifier(context, "test"); }));
 }
 
 TEST(ParsingHelpers, ConsumeIdentifierRejectsEmptyIdentifier) {
     ParserRegistry registry{};
     ParserContext context{tokens({tok(Kind::Identifier, ""), endTok()}), registry};
 
-    CHECK(throwsRuntimeError([&]() {(void)qilarium::assets::essentials::helpers::consumeIdentifier(context, "test");}));
+    CHECK(
+        throwsRuntimeError([&]() { (void)qilarium::assets::essentials::helpers::consumeIdentifier(context, "test"); }));
 }
 
 TEST(ParsingHelpers, ParseIdentifierListEmpty) {
@@ -85,7 +87,8 @@ TEST(ParsingHelpers, ParseIdentifierListEmpty) {
 
 TEST(ParsingHelpers, ParseIdentifierListSingle) {
     ParserRegistry registry{};
-    ParserContext context{tokens({tok(Kind::Symbol, "("), tok(Kind::Identifier, "value"), tok(Kind::Symbol, ")"), endTok()}), registry};
+    ParserContext context{
+        tokens({tok(Kind::Symbol, "("), tok(Kind::Identifier, "value"), tok(Kind::Symbol, ")"), endTok()}), registry};
 
     const auto names{qilarium::assets::essentials::helpers::parseIdentifierList(context, "(", ")", ",")};
 
@@ -96,14 +99,15 @@ TEST(ParsingHelpers, ParseIdentifierListSingle) {
 
 TEST(ParsingHelpers, ParseIdentifierListMultiple) {
     ParserRegistry registry{};
-    ParserContext context{tokens({
-        tok(Kind::Symbol, "("),
-        tok(Kind::Identifier, "left"),
-        tok(Kind::Symbol, ","),
-        tok(Kind::Identifier, "right"),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Symbol, "("),
+             tok(Kind::Identifier, "left"),
+             tok(Kind::Symbol, ","),
+             tok(Kind::Identifier, "right"),
+             tok(Kind::Symbol, ")"),
+             endTok()}),
+        registry};
 
     const auto names{qilarium::assets::essentials::helpers::parseIdentifierList(context, "(", ")", ",")};
 
@@ -115,15 +119,17 @@ TEST(ParsingHelpers, ParseIdentifierListMultiple) {
 
 TEST(ParsingHelpers, ParseIdentifierListRejectsTrailingComma) {
     ParserRegistry registry{};
-    ParserContext context{tokens({
-        tok(Kind::Symbol, "("),
-        tok(Kind::Identifier, "value"),
-        tok(Kind::Symbol, ","),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Symbol, "("),
+             tok(Kind::Identifier, "value"),
+             tok(Kind::Symbol, ","),
+             tok(Kind::Symbol, ")"),
+             endTok()}),
+        registry};
 
-    CHECK(throwsRuntimeError([&]() {(void)qilarium::assets::essentials::helpers::parseIdentifierList(context, "(", ")", ",");}));
+    CHECK(throwsRuntimeError(
+        [&]() { (void)qilarium::assets::essentials::helpers::parseIdentifierList(context, "(", ")", ","); }));
 }
 
 TEST(ParsingHelpers, ParseExpressionListEmpty) {
@@ -140,12 +146,8 @@ TEST(ParsingHelpers, ParseExpressionListEmpty) {
 TEST(ParsingHelpers, ParseExpressionListSingle) {
     ParserRegistry registry{};
     installIntegerPrefix(registry);
-    ParserContext context{tokens({
-        tok(Kind::Symbol, "("),
-        tok(Kind::Integer, "42"),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens({tok(Kind::Symbol, "("), tok(Kind::Integer, "42"), tok(Kind::Symbol, ")"), endTok()}), registry};
 
     const auto arguments{qilarium::assets::essentials::helpers::parseExpressionList(context, "expr", "(", ")", ",")};
 
@@ -157,14 +159,15 @@ TEST(ParsingHelpers, ParseExpressionListSingle) {
 TEST(ParsingHelpers, ParseExpressionListMultiple) {
     ParserRegistry registry{};
     installIntegerPrefix(registry);
-    ParserContext context{tokens({
-        tok(Kind::Symbol, "("),
-        tok(Kind::Integer, "20"),
-        tok(Kind::Symbol, ","),
-        tok(Kind::Integer, "22"),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Symbol, "("),
+             tok(Kind::Integer, "20"),
+             tok(Kind::Symbol, ","),
+             tok(Kind::Integer, "22"),
+             tok(Kind::Symbol, ")"),
+             endTok()}),
+        registry};
 
     const auto arguments{qilarium::assets::essentials::helpers::parseExpressionList(context, "expr", "(", ")", ",")};
 
@@ -177,15 +180,17 @@ TEST(ParsingHelpers, ParseExpressionListMultiple) {
 TEST(ParsingHelpers, ParseExpressionListRejectsTrailingComma) {
     ParserRegistry registry{};
     installIntegerPrefix(registry);
-    ParserContext context{tokens({
-        tok(Kind::Symbol, "("),
-        tok(Kind::Integer, "42"),
-        tok(Kind::Symbol, ","),
-        tok(Kind::Symbol, ")"),
-        endTok()
-    }), registry};
+    ParserContext context{
+        tokens(
+            {tok(Kind::Symbol, "("),
+             tok(Kind::Integer, "42"),
+             tok(Kind::Symbol, ","),
+             tok(Kind::Symbol, ")"),
+             endTok()}),
+        registry};
 
-    CHECK(throwsRuntimeError([&]() {(void)qilarium::assets::essentials::helpers::parseExpressionList(context, "expr", "(", ")", ",");}));
+    CHECK(throwsRuntimeError(
+        [&]() { (void)qilarium::assets::essentials::helpers::parseExpressionList(context, "expr", "(", ")", ","); }));
 }
 
 } // namespace

@@ -12,10 +12,11 @@ TEST(SourceController, ResolvesThroughOrderedCallbacks) {
         trace += "A";
         return std::nullopt;
     });
-    sources.resolver("second", [&](const qilarium::source::SourceRequest &request) -> std::optional<qilarium::source::Source> {
-        trace += "B";
-        return qilarium::source::Source{"id:" + request.specifier, {}, "body"};
-    });
+    sources.resolver(
+        "second", [&](const qilarium::source::SourceRequest &request) -> std::optional<qilarium::source::Source> {
+            trace += "B";
+            return qilarium::source::Source{"id:" + request.specifier, {}, "body"};
+        });
 
     const qilarium::source::Source source{sources.resolve({"module", "main"})};
     CHECK(trace == "AB");

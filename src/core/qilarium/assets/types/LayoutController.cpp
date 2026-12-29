@@ -11,26 +11,34 @@ namespace qilarium::assets::types {
  * @return Value produced by the operation.
  */
 TypeLayout LayoutResolutionSession::layoutOf(const TypeId &id) const {
-    if (!types_)
+    if (!types_) {
         throw std::runtime_error("LayoutResolutionSession::layoutOf: session is not initialized");
+    }
 
     const TypeId canonical{types_->canonical(id)};
-    if (!types_->hasType(canonical))
+    if (!types_->hasType(canonical)) {
         throw std::runtime_error("LayoutController::compute: unknown type '" + id.name + "'");
+    }
 
-    if (const auto cached{cache_.find(canonical)}; cached != cache_.end())
+    if (const auto cached{cache_.find(canonical)}; cached != cache_.end()) {
         return cached->second;
+    }
 
-    if (!active_.insert(canonical).second)
-        throw std::runtime_error("LayoutController::compute: recursive by-value layout involving type '" + canonical.name + "'");
+    if (!active_.insert(canonical).second) {
+        throw std::runtime_error(
+            "LayoutController::compute: recursive by-value layout involving type '" + canonical.name + "'");
+    }
 
     struct Guard {
         std::unordered_set<TypeId, TypeIdHash> &active;
-        TypeId id;
+        TypeId id{};
+
         /**
          * @brief Destroys the `Guard` instance.
          */
-        ~Guard() { active.erase(id); }
+        ~Guard() {
+            active.erase(id);
+        }
     } guard{active_, canonical};
 
     const TypeDefinition &type{types_->requireType(canonical)};
@@ -41,9 +49,9 @@ TypeLayout LayoutResolutionSession::layoutOf(const TypeId &id) const {
         result = layout->compute(*this, type);
         if (primitive && result.bitSize != primitive->bits) {
             throw std::runtime_error(
-                "LayoutController::compute: primitive '" + canonical.name +
-                "' layout size " + std::to_string(result.bitSize) +
-                " bits does not match its declared " + std::to_string(primitive->bits) + " bits");
+                "LayoutController::compute: primitive '" + canonical.name + "' layout size " +
+                std::to_string(result.bitSize) + " bits does not match its declared " +
+                std::to_string(primitive->bits) + " bits");
         }
     } else if (primitive) {
         result.bitSize = primitive->bits;
@@ -52,8 +60,9 @@ TypeLayout LayoutResolutionSession::layoutOf(const TypeId &id) const {
         throw std::runtime_error("LayoutController::compute: type '" + canonical.name + "' has no layout capability");
     }
 
-    if (result.alignmentBits == 0)
+    if (result.alignmentBits == 0) {
         throw std::runtime_error("LayoutController::compute: type '" + canonical.name + "' produced zero alignment");
+    }
 
     result.extensions.freeze();
     cache_.insert_or_assign(canonical, result);
@@ -66,8 +75,9 @@ TypeLayout LayoutResolutionSession::layoutOf(const TypeId &id) const {
  * @return Value produced by the operation.
  */
 LayoutResolutionSession LayoutController::session() const {
-    if (!types_)
+    if (!types_) {
         throw std::runtime_error("LayoutController::session: controller is not initialized");
+    }
     return LayoutResolutionSession{*types_};
 }
 
@@ -89,10 +99,12 @@ TypeLayout LayoutController::compute(const TypeId &type) const {
  * @return Value produced by the operation.
  */
 bool LayoutController::hasLayout(const TypeId &type) const {
-    if (!types_ || !types_->hasType(type))
+    if (!types_ || !types_->hasType(type)) {
         return false;
+    }
     const TypeDefinition &definition{types_->requireType(type)};
-    return definition.capabilities.has<LayoutCapability>() || dynamic_cast<const PrimitiveType *>(&definition) != nullptr;
+    return definition.capabilities.has<LayoutCapability>() ||
+           dynamic_cast<const PrimitiveType *>(&definition) != nullptr;
 }
 
 } // namespace qilarium::assets::types

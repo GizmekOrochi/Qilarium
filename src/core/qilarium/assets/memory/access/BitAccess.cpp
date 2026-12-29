@@ -14,7 +14,9 @@ BitStorageAccess::BitStorageAccess(std::size_t bitSize) : storage_{bitSize} {}
  *
  * @return Value produced by the operation.
  */
-std::size_t BitStorageAccess::bitSize() const noexcept { return storage_.bitSize(); }
+std::size_t BitStorageAccess::bitSize() const noexcept {
+    return storage_.bitSize();
+}
 
 /**
  * @brief Loads data through `loadBits`.
@@ -42,12 +44,17 @@ void BitStorageAccess::storeBits(std::size_t bitOffset, const types::BitValue &v
  *
  * @return Value produced by the operation.
  */
-const types::BitStorage &BitStorageAccess::storage() const noexcept { return storage_; }
+const types::BitStorage &BitStorageAccess::storage() const noexcept {
+    return storage_;
+}
+
 /**
  * @brief Returns the value exposed by `storage`.
  *
  * @return Value produced by the operation.
  */
-types::BitStorage &BitStorageAccess::storage() noexcept { return storage_; }
+types::BitStorage &BitStorageAccess::storage() noexcept {
+    return storage_;
+}
 
 } // namespace qilarium::assets::memory

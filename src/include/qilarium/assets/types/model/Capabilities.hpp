@@ -29,6 +29,7 @@ public:
      * @brief Destroys the `CompositionCapability` instance.
      */
     virtual ~CompositionCapability() = default;
+
     /**
      * @brief Returns the value exposed by `components`.
      *
@@ -40,34 +41,53 @@ public:
 
 /** Layout of one logical component, expressed in bits. */
 struct ComponentLayout {
-    std::size_t componentIndex{0};
-    std::size_t bitOffset{0};
-    std::size_t bitSize{0};
+    std::size_t componentIndex{};
+    std::size_t bitOffset{};
+    std::size_t bitSize{};
     std::size_t alignmentBits{1};
 
     /** Byte offset rounded down. Meaningful only for byte-aligned components. */
-    std::size_t byteOffset() const noexcept { return bitOffset / 8U; }
+    std::size_t byteOffset() const noexcept {
+        return bitOffset / 8U;
+    }
+
     /** Storage size rounded up to full bytes. */
-    std::size_t sizeBytes() const noexcept { return (bitSize + 7U) / 8U; }
+    std::size_t sizeBytes() const noexcept {
+        return (bitSize + 7U) / 8U;
+    }
+
     /** Alignment rounded up to full bytes. */
-    std::size_t alignmentBytes() const noexcept { return (alignmentBits + 7U) / 8U; }
+    std::size_t alignmentBytes() const noexcept {
+        return (alignmentBits + 7U) / 8U;
+    }
+
     /** True when this component starts on a byte boundary. */
-    bool byteAligned() const noexcept { return bitOffset % 8U == 0U; }
+    bool byteAligned() const noexcept {
+        return bitOffset % 8U == 0U;
+    }
 };
 
 /** Layout produced by the active layout semantics for a type. */
 struct TypeLayout {
-    std::size_t bitSize{0};
+    std::size_t bitSize{};
     std::size_t alignmentBits{1};
     std::vector<ComponentLayout> components{};
     ExtensionSet extensions{};
 
     /** Storage size rounded up to full bytes. */
-    std::size_t sizeBytes() const noexcept { return (bitSize + 7U) / 8U; }
+    std::size_t sizeBytes() const noexcept {
+        return (bitSize + 7U) / 8U;
+    }
+
     /** Alignment rounded up to full bytes. */
-    std::size_t alignmentBytes() const noexcept { return (alignmentBits + 7U) / 8U; }
+    std::size_t alignmentBytes() const noexcept {
+        return (alignmentBits + 7U) / 8U;
+    }
+
     /** True when both size and alignment are byte-addressable. */
-    bool byteAddressable() const noexcept { return bitSize % 8U == 0U && alignmentBits % 8U == 0U; }
+    bool byteAddressable() const noexcept {
+        return bitSize % 8U == 0U && alignmentBits % 8U == 0U;
+    }
 };
 
 /** Recursive layout context passed to custom layout behaviors. */
@@ -77,12 +97,14 @@ public:
      * @brief Destroys the `LayoutContext` instance.
      */
     virtual ~LayoutContext() = default;
+
     /**
      * @brief Returns the value exposed by `types`.
      *
      * @return Value produced by the operation.
      */
     virtual const TypeController &types() const noexcept = 0;
+
     /**
      * @brief Performs the `layoutOf` operation.
      *
@@ -99,6 +121,7 @@ public:
      * @brief Destroys the `LayoutCapability` instance.
      */
     virtual ~LayoutCapability() = default;
+
     /**
      * @brief Computes the result of `compute`.
      *
@@ -108,7 +131,6 @@ public:
      */
     virtual TypeLayout compute(const LayoutContext &context, const TypeDefinition &type) const = 0;
 };
-
 
 /**
  * @brief Low-level storage context exposed to custom type storage behavior.
@@ -125,12 +147,14 @@ public:
      * @brief Destroys the `StorageContext` instance.
      */
     virtual ~StorageContext() = default;
+
     /**
      * @brief Returns the value exposed by `types`.
      *
      * @return Value produced by the operation.
      */
     virtual const TypeController &types() const noexcept = 0;
+
     /**
      * @brief Performs the `layoutOf` operation.
      *
@@ -138,6 +162,7 @@ public:
      * @return Value produced by the operation.
      */
     virtual TypeLayout layoutOf(const TypeId &type) const = 0;
+
     /**
      * @brief Loads data through `loadBits`.
      *
@@ -147,6 +172,7 @@ public:
      * @return Value produced by the operation.
      */
     virtual BitValue loadBits(const BitStorage &storage, BitAddress address, std::size_t bitSize) const = 0;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -172,6 +198,7 @@ public:
      * @brief Destroys the `StorageCapability` instance.
      */
     virtual ~StorageCapability() = default;
+
     /**
      * @brief Loads data through `load`.
      *
@@ -181,12 +208,10 @@ public:
      * @param address Value supplied for `address`.
      * @return Value produced by the operation.
      */
-    virtual BitValue load(
-        const StorageContext &context,
-        const TypeDefinition &type,
-        const BitStorage &storage,
-        BitAddress address
-    ) const = 0;
+    virtual BitValue
+    load(const StorageContext &context, const TypeDefinition &type, const BitStorage &storage, BitAddress address)
+        const = 0;
+
     /**
      * @brief Stores data through `store`.
      *
@@ -201,8 +226,7 @@ public:
         const TypeDefinition &type,
         BitStorage &storage,
         BitAddress address,
-        const BitValue &value
-    ) const = 0;
+        const BitValue &value) const = 0;
 };
 
 /**
@@ -214,21 +238,27 @@ public:
  * lifetime of the owning TypeController.
  */
 struct TypeMember {
-    const TypeComponent *component{nullptr};
-    std::size_t componentIndex{0};
+    const TypeComponent *component{};
+    std::size_t componentIndex{};
 
     /** Member name from the underlying component. */
-    std::string_view name() const noexcept { return component ? std::string_view{component->name} : std::string_view{}; }
+    std::string_view name() const noexcept {
+        return component ? std::string_view{component->name} : std::string_view{};
+    }
+
     /** Member type from the underlying component. */
     const TypeId &type() const {
-        if (!component)
+        if (!component) {
             throw std::runtime_error("TypeMember::type: member has no component");
+        }
         return component->type;
     }
+
     /** Typed metadata attached to the underlying component. */
     const ExtensionSet &extensions() const {
-        if (!component)
+        if (!component) {
             throw std::runtime_error("TypeMember::extensions: member has no component");
+        }
         return component->extensions;
     }
 };
@@ -240,6 +270,7 @@ public:
      * @brief Destroys the `MemberCapability` instance.
      */
     virtual ~MemberCapability() = default;
+
     /**
      * @brief Finds the value requested by `findMember`.
      *

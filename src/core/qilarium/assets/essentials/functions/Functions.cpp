@@ -1,6 +1,5 @@
 #include "qilarium/assets/essentials/functions/Functions.hpp"
 
-
 #include "qilarium/assets/essentials/functions/FunctionMain.hpp"
 #include "qilarium/assets/essentials/functions/ReturnStatements.hpp"
 
@@ -10,12 +9,9 @@
 #include "qilarium/assets/essentials/helpers/ParsingHelpers.hpp"
 #include "qilarium/assets/essentials/helpers/SchemaHelpers.hpp"
 
-
 #include <stdexcept>
 
-
 namespace qilarium::assets::essentials::functions {
-
 
 /**
  * @brief Implements the `info` operation.
@@ -23,9 +19,15 @@ namespace qilarium::assets::essentials::functions {
  * @return Value produced by the operation.
  */
 EssentialInfo FunctionsFeature::info() const {
-    return {"essentials.functions", "0.1.0", "Function declarations and calls", {"FunctionDeclaration", "FunctionCall", "FunctionParameter"}, {traits::Declaration, traits::Expression, traits::Callable}, {"functions"}, {}};
+    return {
+        "essentials.functions",
+        "0.1.0",
+        "Function declarations and calls",
+        {"FunctionDeclaration", "FunctionCall", "FunctionParameter"},
+        {traits::Declaration, traits::Expression, traits::Callable},
+        {"functions"},
+        {}};
 }
-
 
 /**
  * @brief Installs the behavior provided by `install`.
@@ -43,45 +45,48 @@ void FunctionsFeature::install(EssentialsController &controller) const {
     controller.engine().ensureSymbol(core.rightParenToken);
     controller.engine().ensureSymbol(core.commaToken);
 
-    controller.engine().node({options.parameterNodeKind, {helpers::stringField(options.nameField, true)}, {}, "Function parameter."});
-    controller.engine().node({
-        options.declarationNodeKind,
-        {helpers::stringField(options.nameField, true), helpers::nodeListField(options.parametersField, true, {options.parameterNodeKind}, {}), helpers::nodeField(options.bodyField, true, {}, helpers::maybeTraits(enforce, {traits::Statement}))},
-        {traits::Declaration, traits::Statement, traits::Callable},
-        "Function declaration."
-    });
+    controller.engine().node(
+        {options.parameterNodeKind, {helpers::stringField(options.nameField, true)}, {}, "Function parameter."});
+    controller.engine().node(
+        {options.declarationNodeKind,
+         {helpers::stringField(options.nameField, true),
+          helpers::nodeListField(options.parametersField, true, {options.parameterNodeKind}, {}),
+          helpers::nodeField(options.bodyField, true, {}, helpers::maybeTraits(enforce, {traits::Statement}))},
+         {traits::Declaration, traits::Statement, traits::Callable},
+         "Function declaration."});
 
-    controller.engine().node({
-        options.callNodeKind,
-        {helpers::stringField(options.nameField, true), helpers::nodeListField(options.argumentsField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
-        {traits::Expression},
-        "Function call expression."
-    });
+    controller.engine().node(
+        {options.callNodeKind,
+         {helpers::stringField(options.nameField, true),
+          helpers::nodeListField(
+              options.argumentsField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
+         {traits::Expression},
+         "Function call expression."});
 
-    controller.engine().prefixFallback(core.expressionDomain, "$identifier", [core, options](parser::ParserContext &context) -> ast::NodePtr {
-        if (context.peek().syntaxText() != core.leftParenToken)
-            return nullptr;
+    controller.engine().prefixFallback(
+        core.expressionDomain, "$identifier", [core, options](parser::ParserContext &context) -> ast::NodePtr {
+            if (context.peek().syntaxText() != core.leftParenToken) {
+                return nullptr;
+            }
 
-        const std::string name{helpers::consumeIdentifier(context, "FunctionsFeature::call")};
-        ast::NodeList arguments{helpers::parseExpressionList(
-            context,
-            core.expressionDomain,
-            core.leftParenToken,
-            core.rightParenToken,
-            core.commaToken)};
+            const std::string name{helpers::consumeIdentifier(context, "FunctionsFeature::call")};
+            ast::NodeList arguments{helpers::parseExpressionList(
+                context, core.expressionDomain, core.leftParenToken, core.rightParenToken, core.commaToken)};
 
-        ast::NodePtr call{ast::Node::make(options.callNodeKind)};
-        call->set(options.nameField, name);
-        call->set(options.argumentsField, std::move(arguments));
-        return call;
-    });
+            ast::NodePtr call{ast::Node::make(options.callNodeKind)};
+            call->set(options.nameField, name);
+            call->set(options.argumentsField, std::move(arguments));
+            return call;
+        });
 
-    controller.engine().rule(core.statementDomain, options.functionKeyword,[core, options](parser::ParserContext &context) {
+    controller.engine().rule(
+        core.statementDomain, options.functionKeyword, [core, options](parser::ParserContext &context) {
             context.consume(options.functionKeyword);
 
             const std::string name{helpers::consumeIdentifier(context, "FunctionsFeature::declaration")};
 
-            std::vector<std::string> parameterNames{helpers::parseIdentifierList(context, core.leftParenToken, core.rightParenToken, core.commaToken)};
+            std::vector<std::string> parameterNames{
+                helpers::parseIdentifierList(context, core.leftParenToken, core.rightParenToken, core.commaToken)};
 
             ast::NodeList parameters{};
 
@@ -99,10 +104,10 @@ void FunctionsFeature::install(EssentialsController &controller) const {
             node->set(options.bodyField, body);
 
             return node;
-        }
-    );
+        });
 
-    controller.engine().statement(options.declarationNodeKind,[options](const ast::Node &node, runtime::RuntimeContext &context) {
+    controller.engine().statement(
+        options.declarationNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
             ast::NodePtr function{ast::Node::make(options.declarationNodeKind)};
 
             function->set(options.nameField, node.str(options.nameField));
@@ -110,64 +115,66 @@ void FunctionsFeature::install(EssentialsController &controller) const {
             function->set(options.bodyField, node.child(options.bodyField));
 
             context.bindNode(node.str(options.nameField), function);
-        }
-    );
+        });
 
     const auto registry{controller.functionRegistryHandle()};
 
     controller.engine().expression(
-        options.callNodeKind,[options, registry](const ast::Node &node, runtime::RuntimeContext &context) {
+        options.callNodeKind, [options, registry](const ast::Node &node, runtime::RuntimeContext &context) {
             const std::string name{node.str(options.nameField)};
             const ast::NodeList &arguments{node.list(options.argumentsField)};
 
-            if(registry->hasNative(name))
+            if (registry->hasNative(name)) {
                 return registry->getNative(name)(arguments, context);
+            }
 
             ast::NodePtr function{context.boundNode(name)};
 
-            if(!function)
+            if (!function) {
                 throw std::runtime_error("FunctionsFeature: unknown function '" + name + "'");
+            }
 
             const ast::NodeList &parameters{function->list(options.parametersField)};
 
-            if(parameters.size() != arguments.size())
+            if (parameters.size() != arguments.size()) {
                 throw std::runtime_error("FunctionsFeature: wrong argument count for function '" + name + "'");
+            }
 
             std::vector<runtime::Value> argumentValues{};
             argumentValues.reserve(arguments.size());
 
-            for(const ast::NodePtr &argument : arguments)
+            for (const ast::NodePtr &argument : arguments) {
                 argumentValues.push_back(context.eval(*argument));
+            }
 
             context.pushScope();
 
             try {
-                for(std::size_t index{}; index < parameters.size(); ++index) {
+                for (std::size_t index{}; index < parameters.size(); ++index) {
                     const std::string parameterName{parameters[index]->str(options.nameField)};
-                    if (!context.env().define(parameterName, std::move(argumentValues[index])))
-                        throw std::runtime_error("FunctionsFeature: duplicate parameter '" + parameterName +
-                                                 "' in function '" + name + "'");
+                    if (!context.env().define(parameterName, std::move(argumentValues[index]))) {
+                        throw std::runtime_error(
+                            "FunctionsFeature: duplicate parameter '" + parameterName + "' in function '" + name + "'");
+                    }
                 }
 
                 context.exec(*function->child(options.bodyField));
 
                 runtime::Value result{runtime::Value::voidValue()};
 
-                if(context.hasReturn())
+                if (context.hasReturn()) {
                     result = context.takeReturn();
+                }
 
                 context.popScope();
 
                 return result;
 
-            }
-            catch(...) {
+            } catch (...) {
                 context.popScope();
                 throw;
             }
-
-        }
-    );
+        });
 }
 
 /**

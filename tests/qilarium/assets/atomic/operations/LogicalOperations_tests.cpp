@@ -25,8 +25,8 @@ using qilarium::assets::atomic::TokenPattern;
 using qilarium::parser::Associativity;
 
 TEST(LogicalAndOperationAtomic, DefaultConstruction) {
-    LogicalAndOperationAtomic op;
-    OperationInfo info = op.info();
+    LogicalAndOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.logical.and");
     CHECK(info.description == "Logical AND operation");
     CHECK(info.pattern.token == "&&");
@@ -38,14 +38,14 @@ TEST(LogicalAndOperationAtomic, DefaultConstruction) {
 }
 
 TEST(LogicalAndOperationAtomic, CustomPattern) {
-    LogicalAndOperationAtomic op(TokenPattern::text("AND"));
-    OperationInfo info = op.info();
+    LogicalAndOperationAtomic op{TokenPattern::text("AND")};
+    OperationInfo info{op.info()};
     CHECK(info.pattern.token == "AND");
 }
 
 TEST(LogicalOrOperationAtomic, DefaultConstruction) {
-    LogicalOrOperationAtomic op;
-    OperationInfo info = op.info();
+    LogicalOrOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.logical.or");
     CHECK(info.description == "Logical OR operation");
     CHECK(info.pattern.token == "||");
@@ -53,8 +53,8 @@ TEST(LogicalOrOperationAtomic, DefaultConstruction) {
 }
 
 TEST(LogicalNotOperationAtomic, DefaultConstruction) {
-    LogicalNotOperationAtomic op;
-    OperationInfo info = op.info();
+    LogicalNotOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.logical.not");
     CHECK(info.description == "Logical NOT operation");
     CHECK(info.pattern.token == "!");
@@ -64,8 +64,8 @@ TEST(LogicalNotOperationAtomic, DefaultConstruction) {
 }
 
 TEST(NumericNegateOperationAtomic, DefaultConstruction) {
-    NumericNegateOperationAtomic op;
-    OperationInfo info = op.info();
+    NumericNegateOperationAtomic op{};
+    OperationInfo info{op.info()};
     CHECK(info.id == "core.op.neg");
     CHECK(info.description == "Numeric negation operation");
     CHECK(info.pattern.token == "-");
@@ -76,8 +76,8 @@ TEST(NumericNegateOperationAtomic, DefaultConstruction) {
 }
 
 TEST(NumericNegateOperationAtomic, CustomPattern) {
-    NumericNegateOperationAtomic op(TokenPattern::text("neg"));
-    OperationInfo info = op.info();
+    NumericNegateOperationAtomic op{TokenPattern::text("neg")};
+    OperationInfo info{op.info()};
     CHECK(info.pattern.token == "neg");
 }
 

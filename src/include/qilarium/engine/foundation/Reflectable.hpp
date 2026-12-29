@@ -54,12 +54,16 @@ public:
 protected:
     /// @brief Creates a descriptor without allocating a table.
     Reflectable();
+
     /// @brief Copies owned values. Bindings are rebuilt for the destination.
     Reflectable(const Reflectable &other);
+
     /// @brief Transfers the owned settings and drops cached bindings.
     Reflectable(Reflectable &&other) noexcept;
+
     /// @brief Copies the settings with a strong exception guarantee.
     Reflectable &operator=(const Reflectable &other);
+
     /// @brief Replaces this object's settings by moving them from another draft.
     Reflectable &operator=(Reflectable &&other) noexcept;
 
@@ -82,20 +86,25 @@ protected:
         Properties &operator=(const Properties &) = delete;
 
         /// @brief Exposes a field of the current instance. Const fields are read-only.
-        template<class Owner, class T>
+        template <class Owner, class T>
         void operator()(std::string_view name, T Owner::*member) {
-            if (!table_) return;
-            if (!member) throw std::logic_error("Null member pointer");
-            Writer write;
+            if (!table_) {
+                return;
+            }
+            if (!member) {
+                throw std::logic_error("Null member pointer");
+            }
+            Writer write{};
             if constexpr (!std::is_const_v<T>) {
                 write = [member](Reflectable &owner, std::any &value) {
-                    auto &field = dynamic_cast<Owner &>(owner).*member;
+                    auto &field{dynamic_cast<Owner &>(owner).*member};
                     field = input<T>(value);
                 };
             }
-            add(name, [member](const Reflectable &owner) -> std::any {
-                return dynamic_cast<const Owner &>(owner).*member;
-            }, std::move(write));
+            add(
+                name,
+                [member](const Reflectable &owner) -> std::any { return dynamic_cast<const Owner &>(owner).*member; },
+                std::move(write));
         }
 
         /**
@@ -105,11 +114,13 @@ protected:
          * @param setter Optional stateless callable receiving Owner & and the value.
          * @details Capturing callbacks belong in computed() to avoid stale references.
          */
-        template<class Owner, class Getter, class Setter = std::nullptr_t>
+        template <class Owner, class Getter, class Setter = std::nullptr_t>
         void bind(std::string_view name, Getter getter, Setter setter = nullptr) {
             static_assert(std::is_empty_v<Getter>, "Use an owner-based getter without captures");
-            if (!table_) return;
-            Writer write;
+            if (!table_) {
+                return;
+            }
+            Writer write{};
             if constexpr (!std::is_same_v<Setter, std::nullptr_t>) {
                 static_assert(std::is_empty_v<Setter>, "Use an owner-based setter without captures");
                 using T = std::decay_t<std::invoke_result_t<Getter, const Owner &>>;
@@ -117,31 +128,34 @@ protected:
                     setter(dynamic_cast<Owner &>(owner), input<T>(value));
                 };
             }
-            add(name, [getter](const Reflectable &owner) -> std::any {
-                return getter(dynamic_cast<const Owner &>(owner));
-            }, std::move(write));
+            add(
+                name,
+                [getter](const Reflectable &owner) -> std::any { return getter(dynamic_cast<const Owner &>(owner)); },
+                std::move(write));
         }
 
         /// @brief Reads an expression, including a temporary, in the current visit.
-        template<class T>
+        template <class T>
         void readOnly(std::string_view name, const T &value) {
             computed(name, [&]() -> const T & { return value; });
         }
 
         /// @brief Exposes an expression and a validating setter for existing visitors.
-        template<class Owner, class T, class Setter>
+        template <class Owner, class T, class Setter>
         void access(std::string_view name, const T &value, Setter setter) {
             computed<Owner>(name, [&]() -> const T & { return value; }, std::move(setter));
         }
 
         /// @brief Evaluates a local callback only while its captures are alive.
-        template<class Owner = Reflectable, class Getter, class Setter = std::nullptr_t>
+        template <class Owner = Reflectable, class Getter, class Setter = std::nullptr_t>
         void computed(std::string_view name, Getter getter, Setter setter = nullptr) {
             if (table_) {
                 add(name, {}, {});
                 return;
             }
-            if (name != key_) return;
+            if (name != key_) {
+                return;
+            }
             if (!target_) {
                 *value_ = getter();
             } else if constexpr (std::is_same_v<Setter, std::nullptr_t>) {
@@ -155,24 +169,31 @@ protected:
 
     private:
         friend class Reflectable;
+
         /// @brief Creates a declaration pass.
-        explicit Properties(Table &table) : table_(&table) {}
+        explicit Properties(Table &table) : table_{&table} {}
+
         /// @brief Replays one uncached expression with a borrowed argument or result.
         Properties(std::string_view key, std::any &value, Reflectable *target)
-            : key_(key), target_(target), value_(&value) {}
+            : key_{key}, target_{target}, value_{&value} {}
+
         /// @brief Rejects invalid keys before publishing an index.
         void add(std::string_view name, Reader read, Writer write);
+
         /// @brief Reports a read-only property.
         [[noreturn]] static void deny(std::string_view name);
+
         /// @brief Validates the exact stored C++ type before invoking a setter.
-        template<class T>
+        template <class T>
         static const T &input(const std::any &value) {
-            if (const auto *next = std::any_cast<T>(&value)) return *next;
+            if (const auto *next{std::any_cast<T>(&value)}) {
+                return *next;
+            }
             throw std::invalid_argument("Wrong type for reflected property");
         }
 
         Table *table_{};
-        std::string_view key_;
+        std::string_view key_{};
         Reflectable *target_{};
         std::any *value_{};
         bool matched_{};
@@ -183,23 +204,28 @@ protected:
      * @details Declare dynamic settings with property(). Keep values in the owner.
      */
     virtual void reflect(Properties &) const {}
+
     /// @brief Applies the owner's write policy before any mutation.
     virtual void checkWritable() const {}
+
     /// @brief Receives one notification after a successful registration or write.
     virtual void changingProperty() {}
+
     /// @brief Exchanges private settings without sharing the two owners' caches.
     void swapProperties(Reflectable &other) noexcept;
+
     /// @brief Checks whether the stable declarations already use a given name.
     [[nodiscard]] bool declares(std::string_view name) const;
 
 private:
     /// @brief Builds a fully validated index on first use and publishes it atomically.
     [[nodiscard]] std::shared_ptr<const Table> table() const;
+
     /// @brief Invokes a legacy expression without caching any local captures.
     void evaluate(std::string_view name, std::any &value, Reflectable *target) const;
 
-    std::unique_ptr<Owned> owned_;
-    mutable std::mutex tableMutex_;
+    std::unique_ptr<Owned> owned_{};
+    mutable std::mutex tableMutex_{};
     mutable std::shared_ptr<const Table> table_{};
     void clearTable() noexcept;
     std::shared_ptr<const Table> cachedTable() const;

@@ -1,38 +1,45 @@
 /// @file SyntaxDefinitionFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, StreamInputChangesAvailableGrammar) {
-    Session s;
-    std::istringstream input("false\ntrue\n");
+    Session s{};
+    std::istringstream input{"false\ntrue\n"};
     s.vm->setInput(input);
-    CHECK(s.fails(R"(if(input()){language.grammar.add("repeat");} repeat 2 times {;})"));
+    CHECK(s.fails(R"(if(input()){language.grammar.add("repeat");} repeat 2 times {;})", "Expected semicolon"));
     CHECK_EQ(s.run(R"(int x=0;if(input()){language.grammar.add("repeat");} repeat 2 times {x++;} x;)").asInt(), 2);
-    CHECK(s.fails("input();","End of input"));
+    CHECK(s.fails("input();", "End of input"));
 }
 
 TEST(QilariumReflection, NewInfixIsParsedOnlyAfterInstallation) {
-    Session s;
-    CHECK(s.fails("3@@4;"));
-    CHECK_EQ(s.run(R"(
+    Session s{};
+    CHECK(s.fails("3@@4;", "Unexpected character"));
+    CHECK_EQ(
+        s.run(R"(
         int times(int x,int y){return x*y;}
         language.infix("@@",80,times);
         1+2@@3;
-    )").asInt(), 7);
-    CHECK(throws([&] { s.vm->run(sourceOf("1@@2;"),0); }));
+    )")
+            .asInt(),
+        7);
+    CHECK(throws([&] { s.vm->run(sourceOf("1@@2;"), 0); }));
 }
 
 TEST(QilariumReflection, KeywordAliasesAndCustomStatement) {
-    Session s;
-    CHECK_EQ(s.run(R"(
+    Session s{};
+    CHECK_EQ(
+        s.run(R"(
         int total=0;
         void inc(int n){total+=n;}
         language.grammar.alias("when","if");
         language.grammar.add("increase","inc");
         when(true){increase 5;}
         total;
-    )").asInt(), 5);
+    )")
+            .asInt(),
+        5);
 }
 
 TEST(SyntaxDefinitionFeature, NegativeRepeat) {

@@ -1,17 +1,18 @@
 /// @file ArrayFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, ArraysCopiedAndBoundsChecked) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int a[4]={1,2,3}; int b[]=a; b[1]=7; a[1]+b[1]+a[3];").asInt(), 9);
     CHECK_EQ(s.run("len(a);").asInt(), 4);
     CHECK_EQ(s.run("sizeof(a);").asInt(), 16);
-    CHECK(s.fails("a[-1];"));
-    CHECK(s.fails("b[4];"));
-    CHECK(s.fails("int c[1]={1,2};"));
-    CHECK(s.fails("int d[-2];"));
+    CHECK(s.fails("a[-1];", "Negative index"));
+    CHECK(s.fails("b[4];", "Index 4 out of bounds for length 4"));
+    CHECK(s.fails("int c[1]={1,2};", "Too many initializers"));
+    CHECK(s.fails("int d[-2];", "Invalid array length"));
 }
 
 TEST(ArrayFeature, InferLength) {

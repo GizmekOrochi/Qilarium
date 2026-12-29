@@ -1,10 +1,11 @@
 /// @file CastFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, LiteralsAndCasts) {
-    Session s;
+    Session s{};
     CHECK_NEAR(s.run("float f=1.5; double d=2; f*d;").asFloat(), 3.0, 0.00001);
     CHECK_EQ(s.run("(int)(f*5);").asInt(), 7);
     CHECK_EQ(s.run("int(3.9);").asInt(), 3);

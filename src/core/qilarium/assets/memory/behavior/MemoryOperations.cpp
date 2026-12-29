@@ -13,7 +13,8 @@ namespace qilarium::assets::memory {
  * @return Value produced by the operation.
  */
 types::BitValue DirectLoadBitsHandler::execute(MemoryContext &context, const Request &request) const {
-    return static_cast<const MemoryContext &>(context).access(request.address.space)
+    return static_cast<const MemoryContext &>(context)
+        .access(request.address.space)
         .loadBits(request.address.bitOffset, request.bitSize);
 }
 

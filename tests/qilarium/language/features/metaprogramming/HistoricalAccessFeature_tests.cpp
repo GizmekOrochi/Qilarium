@@ -1,10 +1,11 @@
 /// @file HistoricalAccessFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumReflection, HistoricalFunctionUsesCurrentSignatureAndOperator) {
-    Session s;
+    Session s{};
     s.run(R"(
         int add(int a,int b){return a+b;}
         int multiply(int a,int b){return a*b;}
@@ -18,7 +19,7 @@ TEST(QilariumReflection, HistoricalFunctionUsesCurrentSignatureAndOperator) {
 }
 
 TEST(QilariumReflection, HistoricalAssignRecoversFromDisabledAssignment) {
-    Session s;
+    Session s{};
     s.run(R"(int x=1; language.operators.replace("=",false);)");
     CHECK(s.fails("x=3;", "disabled"));
     CHECK_EQ(s.run("V0::operators::assign(x,42); x;").asInt(), 42);
@@ -35,7 +36,8 @@ TEST(HistoricalAccessFeature, RootAssignWhileDisabled) {
 }
 
 TEST(HistoricalAccessFeature, RootOperatorAfterOverride) {
-    programs::integer(R"(int mul(int a,int b){return a*b;}language.operators.replace("+",mul);V0::operators::add(2,3);)", 5);
+    programs::integer(
+        R"(int mul(int a,int b){return a*b;}language.operators.replace("+",mul);V0::operators::add(2,3);)", 5);
 }
 
 TEST(HistoricalAccessFeature, UnknownHistoricalVersion) {
@@ -43,8 +45,9 @@ TEST(HistoricalAccessFeature, UnknownHistoricalVersion) {
 }
 
 TEST(HistoricalAccessFeature, LongTypeNameCanStillDeclareAVariable) {
-    programs::integer(R"(V0::types::int x=4; x;)",4);
+    programs::integer(R"(V0::types::int x=4; x;)", 4);
 }
+
 TEST(HistoricalAccessFeature, SingularTypeNameSyntax) {
-    programs::integer(R"(V0::type::int x=2; x;)",2);
+    programs::integer(R"(V0::type::int x=2; x;)", 2);
 }

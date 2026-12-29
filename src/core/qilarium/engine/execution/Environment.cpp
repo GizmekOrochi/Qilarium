@@ -20,7 +20,7 @@ bool Environment::define(std::string name, Value value) {
 
 /// @details L’affectation conserve l’adresse de la variable, y compris chez un parent.
 bool Environment::assign(const std::string &name, Value value) {
-    if (auto *slot = resolve(name)) {
+    if (auto *slot{resolve(name)}) {
         *slot = std::move(value);
         return true;
     }
@@ -32,7 +32,7 @@ template <class Scope>
 auto Environment::lookup(Scope *scope, const std::string &name) {
     using Slot = std::conditional_t<std::is_const_v<Scope>, const Value, Value>;
     for (; scope; scope = scope->parent_) {
-        const auto it = scope->values_.find(name);
+        const auto it{scope->values_.find(name)};
         if (it != scope->values_.end()) {
             return &it->second;
         }

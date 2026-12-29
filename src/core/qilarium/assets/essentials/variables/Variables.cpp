@@ -16,7 +16,14 @@ namespace qilarium::assets::essentials::variables {
  * @return Value produced by the operation.
  */
 EssentialInfo VariablesFeature::info() const {
-    return {"essentials.variables", "0.1.0", "Variable declarations, assignments, and lookups", {"VariableDeclaration", "VariableExpression", "AssignmentStatement"}, {traits::Expression, traits::Statement}, {"variables"}, {}};
+    return {
+        "essentials.variables",
+        "0.1.0",
+        "Variable declarations, assignments, and lookups",
+        {"VariableDeclaration", "VariableExpression", "AssignmentStatement"},
+        {traits::Expression, traits::Statement},
+        {"variables"},
+        {}};
 }
 
 /**
@@ -33,26 +40,25 @@ void VariablesFeature::install(EssentialsController &controller) const {
     controller.engine().ensureSymbol(options.assignToken);
     controller.engine().ensureSymbol(core.semicolonToken);
 
-    controller.engine().node({
-        options.declarationNodeKind,
-        {helpers::stringField(options.nameField, true), helpers::nodeField(options.valueField, true, {},helpers::maybeTraits(enforce, {traits::Expression}))},
-        {traits::Statement, traits::Declaration},
-        "Variable declaration."
-    });
+    controller.engine().node(
+        {options.declarationNodeKind,
+         {helpers::stringField(options.nameField, true),
+          helpers::nodeField(options.valueField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
+         {traits::Statement, traits::Declaration},
+         "Variable declaration."});
 
-    controller.engine().node({
-        options.expressionNodeKind,
-        {helpers::stringField(options.nameField, true)},
-        {traits::Expression},
-        "Variable lookup expression."
-    });
+    controller.engine().node(
+        {options.expressionNodeKind,
+         {helpers::stringField(options.nameField, true)},
+         {traits::Expression},
+         "Variable lookup expression."});
 
-    controller.engine().node({
-        options.assignmentNodeKind,
-        {helpers::stringField(options.nameField, true), helpers::nodeField(options.valueField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
-        {traits::Statement},
-        "Variable assignment statement."
-    });
+    controller.engine().node(
+        {options.assignmentNodeKind,
+         {helpers::stringField(options.nameField, true),
+          helpers::nodeField(options.valueField, true, {}, helpers::maybeTraits(enforce, {traits::Expression}))},
+         {traits::Statement},
+         "Variable assignment statement."});
 
     controller.engine().rule(core.statementDomain, options.letKeyword, [core, options](parser::ParserContext &context) {
         context.consume(options.letKeyword);
@@ -70,8 +76,9 @@ void VariablesFeature::install(EssentialsController &controller) const {
     });
 
     controller.engine().fallback(core.statementDomain, [core, options](parser::ParserContext &context) -> ast::NodePtr {
-        if (context.cur().kind != token::Kind::Identifier || context.peek().syntaxText() != options.assignToken)
+        if (context.cur().kind != token::Kind::Identifier || context.peek().syntaxText() != options.assignToken) {
             return nullptr;
+        }
 
         const std::string name{context.advance().text};
         context.consume(options.assignToken);
@@ -92,32 +99,37 @@ void VariablesFeature::install(EssentialsController &controller) const {
         return node;
     });
 
-    controller.engine().statement(options.declarationNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        const std::string name{node.str(options.nameField)};
-        runtime::Value value{context.eval(*node.child(options.valueField))};
+    controller.engine().statement(
+        options.declarationNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            const std::string name{node.str(options.nameField)};
+            runtime::Value value{context.eval(*node.child(options.valueField))};
 
-        if (!context.env().define(name, std::move(value)))
-            throw std::runtime_error("VariablesFeature: duplicate variable '" + name + "'");
-    });
+            if (!context.env().define(name, std::move(value))) {
+                throw std::runtime_error("VariablesFeature: duplicate variable '" + name + "'");
+            }
+        });
 
-    controller.engine().statement(options.assignmentNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        const std::string name{node.str(options.nameField)};
-        runtime::Value value{context.eval(*node.child(options.valueField))};
+    controller.engine().statement(
+        options.assignmentNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            const std::string name{node.str(options.nameField)};
+            runtime::Value value{context.eval(*node.child(options.valueField))};
 
-        if (!context.env().assign(name, value))
-            context.env().define(name, std::move(value));
-    });
+            if (!context.env().assign(name, value)) {
+                context.env().define(name, std::move(value));
+            }
+        });
 
-    controller.engine().expression(options.expressionNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
-        const std::string name{node.str(options.nameField)};
-        const runtime::Value *value{context.env().resolve(name)};
+    controller.engine().expression(
+        options.expressionNodeKind, [options](const ast::Node &node, runtime::RuntimeContext &context) {
+            const std::string name{node.str(options.nameField)};
+            const runtime::Value *value{context.env().resolve(name)};
 
-        if (!value) {
-            throw std::runtime_error("VariablesFeature: unknown variable '" + name + "'");
-        }
+            if (!value) {
+                throw std::runtime_error("VariablesFeature: unknown variable '" + name + "'");
+            }
 
-        return *value;
-    });
+            return *value;
+        });
 }
 
 /**

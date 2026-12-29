@@ -35,7 +35,7 @@ bool optionsThrow(const std::function<void(EssentialsControllerOptions &)> &muta
     EngineController engine{};
     EssentialsControllerOptions options{};
     mutator(options);
-    return throwsRuntimeError([&]() {EssentialsController controller{engine, options};});
+    return throwsRuntimeError([&]() { EssentialsController controller{engine, options}; });
 }
 
 TEST(EssentialsController, DefaultConstruction) {
@@ -93,80 +93,80 @@ TEST(EssentialsController, ConstAccessorsExposeConfiguredOptions) {
 
 TEST(EssentialsController, EmptyCoreOptionsThrow) {
     const std::vector<std::function<void(EssentialsControllerOptions &)>> cases{
-        [](auto &options) {options.core.programDomain.clear();},
-        [](auto &options) {options.core.statementDomain.clear();},
-        [](auto &options) {options.core.expressionDomain.clear();},
-        [](auto &options) {options.core.programNodeKind.clear();},
-        [](auto &options) {options.core.blockNodeKind.clear();},
-        [](auto &options) {options.core.expressionStatementNodeKind.clear();},
-        [](auto &options) {options.core.statementsField.clear();},
-        [](auto &options) {options.core.expressionField.clear();},
-        [](auto &options) {options.core.semicolonToken.clear();},
-        [](auto &options) {options.core.commaToken.clear();},
-        [](auto &options) {options.core.leftBraceToken.clear();},
-        [](auto &options) {options.core.rightBraceToken.clear();},
-        [](auto &options) {options.core.leftParenToken.clear();},
-        [](auto &options) {options.core.rightParenToken.clear();}
-    };
+        [](auto &options) { options.core.programDomain.clear(); },
+        [](auto &options) { options.core.statementDomain.clear(); },
+        [](auto &options) { options.core.expressionDomain.clear(); },
+        [](auto &options) { options.core.programNodeKind.clear(); },
+        [](auto &options) { options.core.blockNodeKind.clear(); },
+        [](auto &options) { options.core.expressionStatementNodeKind.clear(); },
+        [](auto &options) { options.core.statementsField.clear(); },
+        [](auto &options) { options.core.expressionField.clear(); },
+        [](auto &options) { options.core.semicolonToken.clear(); },
+        [](auto &options) { options.core.commaToken.clear(); },
+        [](auto &options) { options.core.leftBraceToken.clear(); },
+        [](auto &options) { options.core.rightBraceToken.clear(); },
+        [](auto &options) { options.core.leftParenToken.clear(); },
+        [](auto &options) { options.core.rightParenToken.clear(); }};
 
-    for (const auto &mutator : cases)
+    for (const auto &mutator : cases) {
         CHECK(optionsThrow(mutator));
+    }
 }
 
 TEST(EssentialsController, EmptyVariableOptionsThrow) {
     const std::vector<std::function<void(EssentialsControllerOptions &)>> cases{
-        [](auto &options) {options.variables.declarationNodeKind.clear();},
-        [](auto &options) {options.variables.expressionNodeKind.clear();},
-        [](auto &options) {options.variables.assignmentNodeKind.clear();},
-        [](auto &options) {options.variables.letKeyword.clear();},
-        [](auto &options) {options.variables.assignToken.clear();},
-        [](auto &options) {options.variables.nameField.clear();},
-        [](auto &options) {options.variables.valueField.clear();}
-    };
+        [](auto &options) { options.variables.declarationNodeKind.clear(); },
+        [](auto &options) { options.variables.expressionNodeKind.clear(); },
+        [](auto &options) { options.variables.assignmentNodeKind.clear(); },
+        [](auto &options) { options.variables.letKeyword.clear(); },
+        [](auto &options) { options.variables.assignToken.clear(); },
+        [](auto &options) { options.variables.nameField.clear(); },
+        [](auto &options) { options.variables.valueField.clear(); }};
 
-    for (const auto &mutator : cases)
+    for (const auto &mutator : cases) {
         CHECK(optionsThrow(mutator));
+    }
 }
 
 TEST(EssentialsController, EmptyControlFlowOptionsThrow) {
     const std::vector<std::function<void(EssentialsControllerOptions &)>> cases{
-        [](auto &options) {options.controlFlow.ifNodeKind.clear();},
-        [](auto &options) {options.controlFlow.whileNodeKind.clear();},
-        [](auto &options) {options.controlFlow.forNodeKind.clear();},
-        [](auto &options) {options.controlFlow.ifKeyword.clear();},
-        [](auto &options) {options.controlFlow.elseKeyword.clear();},
-        [](auto &options) {options.controlFlow.whileKeyword.clear();},
-        [](auto &options) {options.controlFlow.forKeyword.clear();},
-        [](auto &options) {options.controlFlow.conditionField.clear();},
-        [](auto &options) {options.controlFlow.thenField.clear();},
-        [](auto &options) {options.controlFlow.elseField.clear();},
-        [](auto &options) {options.controlFlow.bodyField.clear();},
-        [](auto &options) {options.controlFlow.initializerField.clear();},
-        [](auto &options) {options.controlFlow.stepField.clear();}
-    };
+        [](auto &options) { options.controlFlow.ifNodeKind.clear(); },
+        [](auto &options) { options.controlFlow.whileNodeKind.clear(); },
+        [](auto &options) { options.controlFlow.forNodeKind.clear(); },
+        [](auto &options) { options.controlFlow.ifKeyword.clear(); },
+        [](auto &options) { options.controlFlow.elseKeyword.clear(); },
+        [](auto &options) { options.controlFlow.whileKeyword.clear(); },
+        [](auto &options) { options.controlFlow.forKeyword.clear(); },
+        [](auto &options) { options.controlFlow.conditionField.clear(); },
+        [](auto &options) { options.controlFlow.thenField.clear(); },
+        [](auto &options) { options.controlFlow.elseField.clear(); },
+        [](auto &options) { options.controlFlow.bodyField.clear(); },
+        [](auto &options) { options.controlFlow.initializerField.clear(); },
+        [](auto &options) { options.controlFlow.stepField.clear(); }};
 
-    for (const auto &mutator : cases)
+    for (const auto &mutator : cases) {
         CHECK(optionsThrow(mutator));
+    }
 }
 
 TEST(EssentialsController, EmptyFunctionOptionsThrow) {
     const std::vector<std::function<void(EssentialsControllerOptions &)>> cases{
-        [](auto &options) {options.functions.declarationNodeKind.clear();},
-        [](auto &options) {options.functions.callNodeKind.clear();},
-        [](auto &options) {options.functions.parameterNodeKind.clear();},
-        [](auto &options) {options.functions.returnNodeKind.clear();},
-        [](auto &options) {options.functions.functionKeyword.clear();},
-        [](auto &options) {options.functions.returnKeyword.clear();},
-        [](auto &options) {options.functions.mainFunctionName.clear();},
-        [](auto &options) {options.functions.nameField.clear();},
-        [](auto &options) {options.functions.bodyField.clear();},
-        [](auto &options) {options.functions.parametersField.clear();},
-        [](auto &options) {options.functions.argumentsField.clear();},
-        [](auto &options) {options.functions.valueField.clear();}
-    };
+        [](auto &options) { options.functions.declarationNodeKind.clear(); },
+        [](auto &options) { options.functions.callNodeKind.clear(); },
+        [](auto &options) { options.functions.parameterNodeKind.clear(); },
+        [](auto &options) { options.functions.returnNodeKind.clear(); },
+        [](auto &options) { options.functions.functionKeyword.clear(); },
+        [](auto &options) { options.functions.returnKeyword.clear(); },
+        [](auto &options) { options.functions.mainFunctionName.clear(); },
+        [](auto &options) { options.functions.nameField.clear(); },
+        [](auto &options) { options.functions.bodyField.clear(); },
+        [](auto &options) { options.functions.parametersField.clear(); },
+        [](auto &options) { options.functions.argumentsField.clear(); },
+        [](auto &options) { options.functions.valueField.clear(); }};
 
-    for (const auto &mutator : cases)
+    for (const auto &mutator : cases) {
         CHECK(optionsThrow(mutator));
+    }
 }
 
 TEST(EssentialsController, UseFeatureRemembersMetadata) {
@@ -186,14 +186,14 @@ TEST(EssentialsController, DuplicatePackFeatureThrows) {
 
     controller.use(qilarium::assets::essentials::variables::variables());
 
-    CHECK(throwsRuntimeError([&]() {controller.use(qilarium::assets::essentials::variables::variables());}));
+    CHECK(throwsRuntimeError([&]() { controller.use(qilarium::assets::essentials::variables::variables()); }));
 }
 
 TEST(EssentialsController, OwnNullFeatureThrows) {
     EngineController engine{};
     EssentialsController controller{engine};
 
-    CHECK(throwsRuntimeError([&]() {controller.own(nullptr);}));
+    CHECK(throwsRuntimeError([&]() { controller.own(nullptr); }));
 }
 
 TEST(EssentialsController, FunctionRegistryIsAccessible) {
@@ -220,7 +220,7 @@ TEST(EssentialsController, InstallProgramDuplicateThrows) {
 
     controller.installProgram();
 
-    CHECK(throwsRuntimeError([&]() {controller.installProgram();}));
+    CHECK(throwsRuntimeError([&]() { controller.installProgram(); }));
 }
 
 TEST(EssentialsController, StandardPackContainsExpectedFeatures) {
@@ -268,7 +268,6 @@ TEST(EssentialsController, StandardSubpacksContainExpectedFeatures) {
     CHECK(controlFlow.features.size() == 3);
     CHECK(functions.features.size() == 3);
 }
-
 
 TEST(EssentialsController, ExpressionTraitRemainsCompatible) {
     CHECK(std::string{qilarium::assets::essentials::traits::Expression} == "expr");

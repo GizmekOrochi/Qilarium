@@ -10,7 +10,7 @@ namespace qilarium::assets::types {
 
 /** Bit-addressed location inside a storage object. */
 struct BitAddress {
-    std::size_t bitOffset{0};
+    std::size_t bitOffset{};
 
     /**
      * @brief Performs the `advanced` operation.
@@ -19,8 +19,9 @@ struct BitAddress {
      * @return Value produced by the operation.
      */
     BitAddress advanced(std::size_t bits) const {
-        if (bitOffset > static_cast<std::size_t>(-1) - bits)
+        if (bitOffset > static_cast<std::size_t>(-1) - bits) {
             throw std::runtime_error("BitAddress::advanced: address overflow");
+        }
         return BitAddress{bitOffset + bits};
     }
 };
@@ -49,19 +50,27 @@ public:
      *
      * @return Value produced by the operation.
      */
-    std::size_t bitSize() const noexcept { return bitSize_; }
+    std::size_t bitSize() const noexcept {
+        return bitSize_;
+    }
+
     /**
      * @brief Performs the `byteSize` operation.
      *
      * @return Value produced by the operation.
      */
-    std::size_t byteSize() const noexcept { return bytes_.size(); }
+    std::size_t byteSize() const noexcept {
+        return bytes_.size();
+    }
+
     /**
      * @brief Checks the condition represented by `empty`.
      *
      * @return Value produced by the operation.
      */
-    bool empty() const noexcept { return bitSize_ == 0; }
+    bool empty() const noexcept {
+        return bitSize_ == 0;
+    }
 
     /**
      * @brief Performs the `bit` operation.
@@ -70,6 +79,7 @@ public:
      * @return Value produced by the operation.
      */
     bool bit(std::size_t index) const;
+
     /**
      * @brief Sets the value handled by `setBit`.
      *
@@ -84,6 +94,7 @@ public:
      * @return Value produced by the operation.
      */
     std::uint64_t toUnsigned() const;
+
     /**
      * @brief Performs the `extract` operation.
      *
@@ -92,6 +103,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue extract(std::size_t bitOffset, std::size_t bitSize) const;
+
     /**
      * @brief Performs the `insert` operation.
      *
@@ -99,6 +111,7 @@ public:
      * @param value Value supplied for `value`.
      */
     void insert(std::size_t bitOffset, const BitValue &value);
+
     /**
      * @brief Performs the `shiftedLeft` operation.
      *
@@ -106,6 +119,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue shiftedLeft(std::size_t count) const;
+
     /**
      * @brief Performs the `shiftedRight` operation.
      *
@@ -113,6 +127,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue shiftedRight(std::size_t count) const;
+
     /**
      * @brief Performs the `masked` operation.
      *
@@ -126,7 +141,9 @@ public:
      *
      * @return Value produced by the operation.
      */
-    std::span<const std::uint8_t> bytes() const noexcept { return bytes_; }
+    std::span<const std::uint8_t> bytes() const noexcept {
+        return bytes_;
+    }
 
 private:
     /**
@@ -134,7 +151,7 @@ private:
      */
     void clearUnusedHighBits() noexcept;
 
-    std::size_t bitSize_{0};
+    std::size_t bitSize_{};
     std::vector<std::uint8_t> bytes_{};
 };
 
@@ -153,13 +170,18 @@ public:
      *
      * @return Value produced by the operation.
      */
-    std::size_t bitSize() const noexcept { return bitSize_; }
+    std::size_t bitSize() const noexcept {
+        return bitSize_;
+    }
+
     /**
      * @brief Performs the `byteSize` operation.
      *
      * @return Value produced by the operation.
      */
-    std::size_t byteSize() const noexcept { return bytes_.size(); }
+    std::size_t byteSize() const noexcept {
+        return bytes_.size();
+    }
 
     /**
      * @brief Loads data through `loadBits`.
@@ -169,6 +191,7 @@ public:
      * @return Value produced by the operation.
      */
     BitValue loadBits(BitAddress address, std::size_t bitSize) const;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -184,12 +207,15 @@ public:
      * @return Value produced by the operation.
      */
     bool bit(std::size_t index) const;
+
     /**
      * @brief Performs the `bytes` operation.
      *
      * @return Value produced by the operation.
      */
-    std::span<const std::uint8_t> bytes() const noexcept { return bytes_; }
+    std::span<const std::uint8_t> bytes() const noexcept {
+        return bytes_;
+    }
 
 private:
     /**
@@ -201,7 +227,7 @@ private:
      */
     void validateRange(BitAddress address, std::size_t bitSize, const char *owner) const;
 
-    std::size_t bitSize_{0};
+    std::size_t bitSize_{};
     std::vector<std::uint8_t> bytes_{};
 };
 

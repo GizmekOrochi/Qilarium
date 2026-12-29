@@ -9,9 +9,9 @@
 
 namespace qilarium {
 
-inline constexpr unsigned VersionMajor = QILARIUM_VERSION_MAJOR;
-inline constexpr unsigned VersionMinor = QILARIUM_VERSION_MINOR;
-inline constexpr unsigned VersionPatch = QILARIUM_VERSION_PATCH;
-inline constexpr std::string_view Version = QILARIUM_VERSION_STRING;
+inline constexpr unsigned VersionMajor{QILARIUM_VERSION_MAJOR};
+inline constexpr unsigned VersionMinor{QILARIUM_VERSION_MINOR};
+inline constexpr unsigned VersionPatch{QILARIUM_VERSION_PATCH};
+inline constexpr std::string_view Version{QILARIUM_VERSION_STRING};
 
 } // namespace qilarium

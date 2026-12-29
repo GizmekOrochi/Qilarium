@@ -15,9 +15,7 @@
 #include <stdexcept>
 #include <utility>
 
-
 namespace qilarium::assets::essentials {
-
 
 namespace {
 
@@ -28,11 +26,12 @@ namespace {
  * @param name Value supplied for `name`.
  */
 void rejectEmpty(const std::string &value, const char *name) {
-    if (value.empty())
+    if (value.empty()) {
         throw std::runtime_error(std::string{"EssentialsControllerOptions: "} + name + " cannot be empty");
+    }
 }
 
-}
+} // namespace
 
 /**
  * @brief Constructs a `EssentialsController` instance.
@@ -40,13 +39,9 @@ void rejectEmpty(const std::string &value, const char *name) {
  * @param engine Value supplied for `engine`.
  * @param options Value supplied for `options`.
  */
-EssentialsController::EssentialsController(controllers::EngineController &engine, EssentialsControllerOptions options) :
-    functionRegistry_{std::make_shared<functions::FunctionRegistry>()},
-    engine_{engine},
-    options_{std::move(options)},
-    features_{},
-    ownedFeatures_{},
-    featureIds_{} {
+EssentialsController::EssentialsController(controllers::EngineController &engine, EssentialsControllerOptions options)
+    : functionRegistry_{std::make_shared<functions::FunctionRegistry>()}, engine_{engine}, options_{std::move(options)},
+      features_{}, ownedFeatures_{}, featureIds_{} {
     validateOptions();
     engine_.setStartDomain(options_.core.programDomain);
 }
@@ -89,8 +84,9 @@ EssentialsController &EssentialsController::use(const EssentialFeature &feature)
  * @return Value produced by the operation.
  */
 EssentialsController &EssentialsController::use(EssentialPack pack) {
-    for(auto &feature : pack.features)
+    for (auto &feature : pack.features) {
         own(std::move(feature));
+    }
 
     pack.features.clear();
 
@@ -104,8 +100,9 @@ EssentialsController &EssentialsController::use(EssentialPack pack) {
  * @return Value produced by the operation.
  */
 EssentialsController &EssentialsController::own(std::unique_ptr<EssentialFeature> feature) {
-    if(!feature)
+    if (!feature) {
         throw std::runtime_error("EssentialsController::own: feature cannot be null");
+    }
 
     use(*feature);
     ownedFeatures_.push_back(std::move(feature));
@@ -118,53 +115,59 @@ EssentialsController &EssentialsController::own(std::unique_ptr<EssentialFeature
  *
  * @return Value produced by the operation.
  */
-EssentialsController &EssentialsController::installProgram(){
+EssentialsController &EssentialsController::installProgram() {
     const std::string id{"essentials.program"};
 
-    if(hasFeature(id))
+    if (hasFeature(id)) {
         throw std::runtime_error("EssentialsController::installProgram: duplicate feature '" + id + "'");
+    }
 
     const CoreSyntaxOptions options{options_.core};
     const FunctionSyntaxOptions functionOptions{options_.functions};
 
-    engine_.node({
-        options.programNodeKind,
-        {helpers::nodeListField(options.statementsField, true, {}, helpers::maybeTraits(options_.enforceChildTraits, {traits::Statement, traits::Declaration}))},
-        {traits::Program},
-        "Essentials program root."
+    engine_.node(
+        {options.programNodeKind,
+         {helpers::nodeListField(
+             options.statementsField,
+             true,
+             {},
+             helpers::maybeTraits(options_.enforceChildTraits, {traits::Statement, traits::Declaration}))},
+         {traits::Program},
+         "Essentials program root."});
+
+    engine_.fallback(options.programDomain, [options](parser::ParserContext &context) {
+        ast::NodeList statements{};
+
+        while (!context.end()) {
+            statements.push_back(context.parse(options.statementDomain));
+        }
+
+        ast::NodePtr program{ast::Node::make(options.programNodeKind)};
+
+        program->set(options.statementsField, std::move(statements));
+
+        return program;
     });
 
-    engine_.fallback(options.programDomain,[options](parser::ParserContext &context){
-            ast::NodeList statements{};
-
-            while(!context.end()) {
-                statements.push_back(context.parse(options.statementDomain));
-            }
-
-            ast::NodePtr program{ast::Node::make(options.programNodeKind)};
-
-            program->set(options.statementsField, std::move(statements));
-
-            return program;
-        }
-    );
-
-    const auto registry = functionRegistryHandle();
-    engine_.expression(options.programNodeKind,[options, functionOptions, registry](const ast::Node &node, runtime::RuntimeContext &context) {
+    const auto registry{functionRegistryHandle()};
+    engine_.expression(
+        options.programNodeKind,
+        [options, functionOptions, registry](const ast::Node &node, runtime::RuntimeContext &context) {
             const ast::NodeList &items{node.list(options.statementsField)};
 
-            for(const ast::NodePtr &item : items) {
-                if(!item)
+            for (const ast::NodePtr &item : items) {
+                if (!item) {
                     throw std::runtime_error("Program: null top-level node");
+                }
 
-                if(item->kind()==functionOptions.declarationNodeKind)
+                if (item->kind() == functionOptions.declarationNodeKind) {
                     context.bindNode(item->str(functionOptions.nameField), item);
+                }
             }
 
-
-
-            const auto &entry = registry->entryPoint().empty() ? functionOptions.mainFunctionName : registry->entryPoint();
-            if(context.hasBoundNode(entry)) {
+            const auto &entry{
+                registry->entryPoint().empty() ? functionOptions.mainFunctionName : registry->entryPoint()};
+            if (context.hasBoundNode(entry)) {
                 ast::NodePtr call{ast::Node::make(functionOptions.callNodeKind)};
 
                 call->set(functionOptions.nameField, entry);
@@ -173,25 +176,30 @@ EssentialsController &EssentialsController::installProgram(){
                 return context.eval(*call);
             }
 
-            for(const ast::NodePtr &item : items) {
+            for (const ast::NodePtr &item : items) {
                 context.exec(*item);
-                if(context.hasReturn())
+                if (context.hasReturn()) {
                     return context.takeReturn();
-                if(context.hasSignal())
+                }
+                if (context.hasSignal()) {
                     break;
+                }
             }
 
             return runtime::Value::voidValue();
+        });
 
-        }
-    );
-
-    rememberFeature({id, "0.1.0", "Program root parsing and execution", {options.programNodeKind}, {traits::Program}, {"program"}, {}});
+    rememberFeature(
+        {id,
+         "0.1.0",
+         "Program root parsing and execution",
+         {options.programNodeKind},
+         {traits::Program},
+         {"program"},
+         {}});
 
     return *this;
 }
-
-
 
 /**
  * @brief Installs the behavior provided by `installScopedBlocks`.
@@ -407,7 +415,7 @@ const ControlFlowSyntaxOptions &EssentialsController::controlFlow() const {
  *
  * @return Value produced by the operation.
  */
-const FunctionSyntaxOptions &EssentialsController::functions() const{
+const FunctionSyntaxOptions &EssentialsController::functions() const {
     return options_.functions;
 }
 
@@ -436,7 +444,7 @@ bool EssentialsController::hasCapability(const std::string &capability) const {
  *
  * @return Value produced by the operation.
  */
-const std::vector<EssentialInfo> &EssentialsController::features() const{
+const std::vector<EssentialInfo> &EssentialsController::features() const {
     return features_;
 }
 
@@ -497,33 +505,39 @@ void EssentialsController::validateOptions() const {
     rejectEmpty(options_.functions.parametersField, "function parametersField");
     rejectEmpty(options_.functions.argumentsField, "function argumentsField");
     rejectEmpty(options_.functions.valueField, "function valueField");
-
 }
+
 /**
  * @brief Validates data through `validateFeature`.
  *
  * @param info Value supplied for `info`.
  */
-void EssentialsController::validateFeature(const EssentialInfo &info) const{
-    if(info.id.empty())
+void EssentialsController::validateFeature(const EssentialInfo &info) const {
+    if (info.id.empty()) {
         throw std::runtime_error("EssentialsController::validateFeature: feature id cannot be empty");
+    }
 
-    if(hasFeature(info.id))
+    if (hasFeature(info.id)) {
         throw std::runtime_error("EssentialsController::validateFeature: duplicate feature '" + info.id + "'");
+    }
 
     for (const std::string &capability : info.capabilities) {
-        if (capability.empty())
+        if (capability.empty()) {
             throw std::runtime_error("EssentialsController::validateFeature: provided capability cannot be empty");
+        }
     }
 
     for (const std::string &requirement : info.requirements) {
-        if (requirement.empty())
+        if (requirement.empty()) {
             throw std::runtime_error("EssentialsController::validateFeature: required capability cannot be empty");
+        }
 
-        if (!hasCapability(requirement))
-            throw std::runtime_error("EssentialsController::validateFeature: missing required capability '" + requirement + "' for feature '" + info.id + "'");
+        if (!hasCapability(requirement)) {
+            throw std::runtime_error(
+                "EssentialsController::validateFeature: missing required capability '" + requirement +
+                "' for feature '" + info.id + "'");
+        }
     }
-
 }
 
 /**
@@ -531,7 +545,7 @@ void EssentialsController::validateFeature(const EssentialInfo &info) const{
  *
  * @param info Value supplied for `info`.
  */
-void EssentialsController::rememberFeature(EssentialInfo info){
+void EssentialsController::rememberFeature(EssentialInfo info) {
     featureIds_.insert(info.id);
     for (const std::string &capability : info.capabilities) {
         engine_.registerCapability(capability);
@@ -557,6 +571,6 @@ EssentialPack standard() {
     return pack;
 }
 
-}
+} // namespace essentials
 
-}
+} // namespace qilarium::assets::essentials

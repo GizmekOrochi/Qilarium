@@ -19,57 +19,81 @@ MemoryError::MemoryError(MemoryErrorCode code, std::string message)
  *
  * @return Value produced by the operation.
  */
-MemoryErrorCode MemoryError::code() const noexcept { return code_; }
+MemoryErrorCode MemoryError::code() const noexcept {
+    return code_;
+}
 
 /**
  * @brief Implements the `valid` operation.
  *
  * @return Value produced by the operation.
  */
-bool AddressSpaceId::valid() const noexcept { return value != 0; }
+bool AddressSpaceId::valid() const noexcept {
+    return value != 0;
+}
+
 /**
  * @brief Implements the `valid` operation.
  *
  * @return Value produced by the operation.
  */
-bool RegionId::valid() const noexcept { return value != 0; }
+bool RegionId::valid() const noexcept {
+    return value != 0;
+}
+
 /**
  * @brief Implements the `valid` operation.
  *
  * @return Value produced by the operation.
  */
-bool AllocationId::valid() const noexcept { return value != 0; }
+bool AllocationId::valid() const noexcept {
+    return value != 0;
+}
+
 /**
  * @brief Implements the `valid` operation.
  *
  * @return Value produced by the operation.
  */
-bool LifetimeId::valid() const noexcept { return value != 0; }
+bool LifetimeId::valid() const noexcept {
+    return value != 0;
+}
 
 /**
  * @brief Implements the `operator bool` operation.
  *
  * @return Value produced by the operation.
  */
-AddressSpaceId::operator bool() const noexcept { return valid(); }
+AddressSpaceId::operator bool() const noexcept {
+    return valid();
+}
+
 /**
  * @brief Implements the `operator bool` operation.
  *
  * @return Value produced by the operation.
  */
-RegionId::operator bool() const noexcept { return valid(); }
+RegionId::operator bool() const noexcept {
+    return valid();
+}
+
 /**
  * @brief Implements the `operator bool` operation.
  *
  * @return Value produced by the operation.
  */
-AllocationId::operator bool() const noexcept { return valid(); }
+AllocationId::operator bool() const noexcept {
+    return valid();
+}
+
 /**
  * @brief Implements the `operator bool` operation.
  *
  * @return Value produced by the operation.
  */
-LifetimeId::operator bool() const noexcept { return valid(); }
+LifetimeId::operator bool() const noexcept {
+    return valid();
+}
 
 /**
  * @brief Invokes the callable object.
@@ -80,6 +104,7 @@ LifetimeId::operator bool() const noexcept { return valid(); }
 std::size_t AddressSpaceIdHash::operator()(AddressSpaceId id) const noexcept {
     return std::hash<std::size_t>{}(id.value);
 }
+
 /**
  * @brief Invokes the callable object.
  *
@@ -89,6 +114,7 @@ std::size_t AddressSpaceIdHash::operator()(AddressSpaceId id) const noexcept {
 std::size_t RegionIdHash::operator()(RegionId id) const noexcept {
     return std::hash<std::size_t>{}(id.value);
 }
+
 /**
  * @brief Invokes the callable object.
  *
@@ -98,6 +124,7 @@ std::size_t RegionIdHash::operator()(RegionId id) const noexcept {
 std::size_t AllocationIdHash::operator()(AllocationId id) const noexcept {
     return std::hash<std::size_t>{}(id.value);
 }
+
 /**
  * @brief Invokes the callable object.
  *
@@ -115,8 +142,9 @@ std::size_t LifetimeIdHash::operator()(LifetimeId id) const noexcept {
  * @return Value produced by the operation.
  */
 Address Address::advanced(std::size_t bits) const {
-    if (bitOffset > std::numeric_limits<std::size_t>::max() - bits)
+    if (bitOffset > std::numeric_limits<std::size_t>::max() - bits) {
         throw MemoryError{MemoryErrorCode::OutOfBounds, "Address::advanced: bit address overflow"};
+    }
     return Address{space, bitOffset + bits};
 }
 
@@ -125,7 +153,9 @@ Address Address::advanced(std::size_t bits) const {
  *
  * @return Value produced by the operation.
  */
-bool AddressRange::empty() const noexcept { return bitSize == 0; }
+bool AddressRange::empty() const noexcept {
+    return bitSize == 0;
+}
 
 /**
  * @brief Completes the operation represented by `endBitOffset`.
@@ -133,8 +163,9 @@ bool AddressRange::empty() const noexcept { return bitSize == 0; }
  * @return Value produced by the operation.
  */
 std::size_t AddressRange::endBitOffset() const {
-    if (begin.bitOffset > std::numeric_limits<std::size_t>::max() - bitSize)
+    if (begin.bitOffset > std::numeric_limits<std::size_t>::max() - bitSize) {
         throw MemoryError{MemoryErrorCode::OutOfBounds, "AddressRange: bit range overflow"};
+    }
     return begin.bitOffset + bitSize;
 }
 
@@ -145,8 +176,9 @@ std::size_t AddressRange::endBitOffset() const {
  * @return Value produced by the operation.
  */
 bool AddressRange::contains(Address address) const {
-    if (!(address.space == begin.space))
+    if (!(address.space == begin.space)) {
         return false;
+    }
     const std::size_t end{endBitOffset()};
     return address.bitOffset >= begin.bitOffset && address.bitOffset < end;
 }
@@ -158,8 +190,9 @@ bool AddressRange::contains(Address address) const {
  * @return Value produced by the operation.
  */
 bool AddressRange::contains(const AddressRange &other) const {
-    if (!(other.begin.space == begin.space))
+    if (!(other.begin.space == begin.space)) {
         return false;
+    }
     return other.begin.bitOffset >= begin.bitOffset && other.endBitOffset() <= endBitOffset();
 }
 
@@ -170,8 +203,9 @@ bool AddressRange::contains(const AddressRange &other) const {
  * @return Value produced by the operation.
  */
 bool AddressRange::overlaps(const AddressRange &other) const {
-    if (empty() || other.empty() || !(other.begin.space == begin.space))
+    if (empty() || other.empty() || !(other.begin.space == begin.space)) {
         return false;
+    }
     return begin.bitOffset < other.endBitOffset() && other.begin.bitOffset < endBitOffset();
 }
 
@@ -180,6 +214,8 @@ bool AddressRange::overlaps(const AddressRange &other) const {
  *
  * @return Value produced by the operation.
  */
-bool Allocation::active() const noexcept { return state == AllocationState::Active; }
+bool Allocation::active() const noexcept {
+    return state == AllocationState::Active;
+}
 
 } // namespace qilarium::assets::memory

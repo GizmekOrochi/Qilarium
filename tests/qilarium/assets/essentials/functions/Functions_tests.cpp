@@ -224,7 +224,10 @@ TEST(FunctionsFeature, NativeFunctionExecutes) {
 
     qilarium::assets::essentials::EssentialsController essentials{engine};
     essentials.installStandardCore();
-    essentials.functionRegistry().native("answer", [](const qilarium::ast::NodeList &, qilarium::runtime::RuntimeContext &) {return qilarium::runtime::Value::integer(42);});
+    essentials.functionRegistry().native(
+        "answer", [](const qilarium::ast::NodeList &, qilarium::runtime::RuntimeContext &) {
+            return qilarium::runtime::Value::integer(42);
+        });
 
     const auto program{engine.parse(R"(
 func main() {
@@ -243,11 +246,13 @@ TEST(FunctionsFeature, NativeFunctionReceivesArguments) {
 
     qilarium::assets::essentials::EssentialsController essentials{engine};
     essentials.installStandardCore();
-    essentials.functionRegistry().native("first", [](const qilarium::ast::NodeList &arguments, qilarium::runtime::RuntimeContext &context) {
-        if (arguments.empty())
-            return qilarium::runtime::Value::voidValue();
-        return context.eval(*arguments[0]);
-    });
+    essentials.functionRegistry().native(
+        "first", [](const qilarium::ast::NodeList &arguments, qilarium::runtime::RuntimeContext &context) {
+            if (arguments.empty()) {
+                return qilarium::runtime::Value::voidValue();
+            }
+            return context.eval(*arguments[0]);
+        });
 
     const auto program{engine.parse(R"(
 func main() {
@@ -272,7 +277,7 @@ func main() {
 }
 )")};
 
-    CHECK(throwsRuntimeError([&]() {engine.eval(*program);}));
+    CHECK(throwsRuntimeError([&]() { engine.eval(*program); }));
 }
 
 TEST(FunctionsFeature, WrongArgumentCountThrows) {
@@ -293,7 +298,7 @@ func main() {
 }
 )")};
 
-    CHECK(throwsRuntimeError([&]() {engine.eval(*program);}));
+    CHECK(throwsRuntimeError([&]() { engine.eval(*program); }));
 }
 
 TEST(FunctionsFeature, CustomFunctionKeywordExecutes) {

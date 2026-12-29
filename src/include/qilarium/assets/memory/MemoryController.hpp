@@ -29,14 +29,21 @@ public:
      * @param layouts Value supplied for `layouts`.
      * @param storage Value supplied for `storage`.
      */
-    MemoryController(const types::TypeController &types, const types::LayoutController &layouts, const types::StorageController &storage);
-    MemoryController(const types::TypeController &&, const types::LayoutController &, const types::StorageController &) = delete;
-    MemoryController(const types::TypeController &, const types::LayoutController &&, const types::StorageController &) = delete;
-    MemoryController(const types::TypeController &, const types::LayoutController &, const types::StorageController &&) = delete;
+    MemoryController(
+        const types::TypeController &types,
+        const types::LayoutController &layouts,
+        const types::StorageController &storage);
+    MemoryController(
+        const types::TypeController &&, const types::LayoutController &, const types::StorageController &) = delete;
+    MemoryController(
+        const types::TypeController &, const types::LayoutController &&, const types::StorageController &) = delete;
+    MemoryController(
+        const types::TypeController &, const types::LayoutController &, const types::StorageController &&) = delete;
 
     //Global behavior
 
     MemoryCapabilitySet &capabilities() noexcept;
+
     /**
      * @brief Returns the value exposed by `capabilities`.
      *
@@ -58,8 +65,7 @@ public:
         if (!handler) {
             throw MemoryError{
                 MemoryErrorCode::UnsupportedOperation,
-                std::string{"MemoryController::invoke: no handler for operation "} + typeid(Operation).name()
-            };
+                std::string{"MemoryController::invoke: no handler for operation "} + typeid(Operation).name()};
         }
         MemoryContext context{*this};
         return handler->execute(context, request);
@@ -78,8 +84,7 @@ public:
         if (!handler) {
             throw MemoryError{
                 MemoryErrorCode::UnsupportedOperation,
-                std::string{"MemoryController::invoke: no handler for operation "} + typeid(Operation).name()
-            };
+                std::string{"MemoryController::invoke: no handler for operation "} + typeid(Operation).name()};
         }
         MemoryContext context{*this};
         return handler->execute(context, request);
@@ -99,7 +104,12 @@ public:
      * @param capabilities Value supplied for `capabilities`.
      * @return Value produced by the operation.
      */
-    AddressSpaceId createAddressSpace(std::string name, std::size_t bitSize, std::unique_ptr<BitAccess> access, types::ExtensionSet extensions = {}, MemoryCapabilitySet capabilities = {});
+    AddressSpaceId createAddressSpace(
+        std::string name,
+        std::size_t bitSize,
+        std::unique_ptr<BitAccess> access,
+        types::ExtensionSet extensions = {},
+        MemoryCapabilitySet capabilities = {});
 
     /**
      * @brief Checks the condition represented by `hasAddressSpace`.
@@ -108,6 +118,7 @@ public:
      * @return Value produced by the operation.
      */
     bool hasAddressSpace(AddressSpaceId id) const noexcept;
+
     /**
      * @brief Finds the value requested by `findAddressSpace`.
      *
@@ -115,6 +126,7 @@ public:
      * @return Value produced by the operation.
      */
     const AddressSpaceDefinition *findAddressSpace(AddressSpaceId id) const noexcept;
+
     /**
      * @brief Returns the value required by `requireAddressSpace`.
      *
@@ -122,6 +134,7 @@ public:
      * @return Value produced by the operation.
      */
     const AddressSpaceDefinition &requireAddressSpace(AddressSpaceId id) const;
+
     /**
      * @brief Returns the value exposed by `access`.
      *
@@ -129,6 +142,7 @@ public:
      * @return Value produced by the operation.
      */
     const BitAccess &access(AddressSpaceId id) const;
+
     /**
      * @brief Returns the value exposed by `access`.
      *
@@ -139,7 +153,11 @@ public:
 
     //Regions
 
-    RegionId createRegion(std::string name, AddressRange range, types::ExtensionSet extensions = {}, MemoryCapabilitySet capabilities = {});
+    RegionId createRegion(
+        std::string name,
+        AddressRange range,
+        types::ExtensionSet extensions = {},
+        MemoryCapabilitySet capabilities = {});
 
     /**
      * @brief Sets the value handled by `setAllocationStrategy`.
@@ -156,6 +174,7 @@ public:
      * @return Value produced by the operation.
      */
     bool hasRegion(RegionId id) const noexcept;
+
     /**
      * @brief Finds the value requested by `findRegion`.
      *
@@ -163,6 +182,7 @@ public:
      * @return Value produced by the operation.
      */
     const MemoryRegion *findRegion(RegionId id) const noexcept;
+
     /**
      * @brief Returns the value required by `requireRegion`.
      *
@@ -173,7 +193,13 @@ public:
 
     //Allocations
 
-    Allocation allocateBits(RegionId region, std::size_t bitSize, std::size_t alignmentBits = 1, std::optional<LifetimeId> lifetime = std::nullopt, types::ExtensionSet extensions = {}, MemoryCapabilitySet capabilities = {});
+    Allocation allocateBits(
+        RegionId region,
+        std::size_t bitSize,
+        std::size_t alignmentBits = 1,
+        std::optional<LifetimeId> lifetime = std::nullopt,
+        types::ExtensionSet extensions = {},
+        MemoryCapabilitySet capabilities = {});
 
     /**
      * @brief Allocates storage through `allocate`.
@@ -185,7 +211,12 @@ public:
      * @param capabilities Value supplied for `capabilities`.
      * @return Value produced by the operation.
      */
-    MemoryReference allocate(RegionId region, types::TypeId type, std::optional<LifetimeId> lifetime = std::nullopt, types::ExtensionSet extensions = {}, MemoryCapabilitySet capabilities = {});
+    MemoryReference allocate(
+        RegionId region,
+        types::TypeId type,
+        std::optional<LifetimeId> lifetime = std::nullopt,
+        types::ExtensionSet extensions = {},
+        MemoryCapabilitySet capabilities = {});
 
     /**
      * @brief Releases or removes data through `release`.
@@ -201,6 +232,7 @@ public:
      * @return Value produced by the operation.
      */
     const Allocation *findAllocation(AllocationId id) const noexcept;
+
     /**
      * @brief Returns the value required by `requireAllocation`.
      *
@@ -208,6 +240,7 @@ public:
      * @return Value produced by the operation.
      */
     const Allocation &requireAllocation(AllocationId id) const;
+
     /**
      * @brief Returns the value exposed by `allocationActive`.
      *
@@ -219,12 +252,14 @@ public:
     //Lifetimes
 
     LifetimeId beginLifetime(types::ExtensionSet extensions = {});
+
     /**
      * @brief Completes the operation represented by `endLifetime`.
      *
      * @param id Value supplied for `id`.
      */
     void endLifetime(LifetimeId id);
+
     /**
      * @brief Performs the `lifetimeAlive` operation.
      *
@@ -232,6 +267,7 @@ public:
      * @return Value produced by the operation.
      */
     bool lifetimeAlive(LifetimeId id) const;
+
     /**
      * @brief Finds the value requested by `findLifetime`.
      *
@@ -239,6 +275,7 @@ public:
      * @return Value produced by the operation.
      */
     const Lifetime *findLifetime(LifetimeId id) const noexcept;
+
     /**
      * @brief Returns the value required by `requireLifetime`.
      *
@@ -249,7 +286,8 @@ public:
 
     //References
 
-    MemoryReference reference(Address address, types::TypeId type, std::optional<AllocationId> provenance = std::nullopt) const;
+    MemoryReference
+    reference(Address address, types::TypeId type, std::optional<AllocationId> provenance = std::nullopt) const;
 
     /**
      * @brief Performs the `dereference` operation.
@@ -258,6 +296,7 @@ public:
      * @return Value produced by the operation.
      */
     AddressRange dereference(const MemoryReference &reference) const;
+
     /**
      * @brief Validates data through `validateReference`.
      *
@@ -268,6 +307,7 @@ public:
     //Raw bit access
 
     types::BitValue loadBits(Address address, std::size_t bitSize) const;
+
     /**
      * @brief Stores data through `storeBits`.
      *
@@ -279,6 +319,7 @@ public:
     //Typed access
 
     types::BitValue load(const MemoryReference &reference) const;
+
     /**
      * @brief Stores data through `store`.
      *
@@ -306,27 +347,36 @@ private:
         using Handler = MemoryOperationHandler<Operation>;
         if (const auto *allocationId{std::get_if<AllocationId>(&target)}) {
             Allocation &allocation{requireAllocationMutable(*allocationId)};
-            if (!allocation.active())
-                throw MemoryError{MemoryErrorCode::ReleasedAllocation, "MemoryController::invoke: target allocation has been released"};
-            if (auto *handler{allocation.capabilities.template get<Handler>()})
+            if (!allocation.active()) {
+                throw MemoryError{
+                    MemoryErrorCode::ReleasedAllocation,
+                    "MemoryController::invoke: target allocation has been released"};
+            }
+            if (auto *handler{allocation.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             MemoryRegion &region{requireRegionMutable(allocation.region)};
-            if (auto *handler{region.capabilities.template get<Handler>()})
+            if (auto *handler{region.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             AddressSpaceRecord &space{requireAddressSpaceRecord(region.range.begin.space)};
-            if (auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         } else if (const auto *regionId{std::get_if<RegionId>(&target)}) {
             MemoryRegion &region{requireRegionMutable(*regionId)};
-            if (auto *handler{region.capabilities.template get<Handler>()})
+            if (auto *handler{region.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             AddressSpaceRecord &space{requireAddressSpaceRecord(region.range.begin.space)};
-            if (auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         } else if (const auto *spaceId{std::get_if<AddressSpaceId>(&target)}) {
             AddressSpaceRecord &space{requireAddressSpaceRecord(*spaceId)};
-            if (auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         }
         return globalCapabilities_.template get<Handler>();
     }
@@ -342,27 +392,36 @@ private:
         using Handler = MemoryOperationHandler<Operation>;
         if (const auto *allocationId{std::get_if<AllocationId>(&target)}) {
             const Allocation &allocation{requireAllocation(*allocationId)};
-            if (!allocation.active())
-                throw MemoryError{MemoryErrorCode::ReleasedAllocation, "MemoryController::invoke: target allocation has been released"};
-            if (const auto *handler{allocation.capabilities.template get<Handler>()})
+            if (!allocation.active()) {
+                throw MemoryError{
+                    MemoryErrorCode::ReleasedAllocation,
+                    "MemoryController::invoke: target allocation has been released"};
+            }
+            if (const auto *handler{allocation.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             const MemoryRegion &region{requireRegion(allocation.region)};
-            if (const auto *handler{region.capabilities.template get<Handler>()})
+            if (const auto *handler{region.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             const AddressSpaceRecord &space{requireAddressSpaceRecord(region.range.begin.space)};
-            if (const auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (const auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         } else if (const auto *regionId{std::get_if<RegionId>(&target)}) {
             const MemoryRegion &region{requireRegion(*regionId)};
-            if (const auto *handler{region.capabilities.template get<Handler>()})
+            if (const auto *handler{region.capabilities.template get<Handler>()}) {
                 return handler;
+            }
             const AddressSpaceRecord &space{requireAddressSpaceRecord(region.range.begin.space)};
-            if (const auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (const auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         } else if (const auto *spaceId{std::get_if<AddressSpaceId>(&target)}) {
             const AddressSpaceRecord &space{requireAddressSpaceRecord(*spaceId)};
-            if (const auto *handler{space.definition.capabilities.template get<Handler>()})
+            if (const auto *handler{space.definition.capabilities.template get<Handler>()}) {
                 return handler;
+            }
         }
         return globalCapabilities_.template get<Handler>();
     }
@@ -376,6 +435,7 @@ private:
      * @return Value produced by the operation.
      */
     static std::size_t checkedAdd(std::size_t left, std::size_t right, const char *owner);
+
     /**
      * @brief Validates data through `validateAlignment`.
      *
@@ -383,6 +443,7 @@ private:
      * @param owner Value supplied for `owner`.
      */
     static void validateAlignment(std::size_t alignmentBits, const char *owner);
+
     /**
      * @brief Checks the condition represented by `aligned`.
      *
@@ -391,6 +452,7 @@ private:
      * @return Value produced by the operation.
      */
     static bool aligned(std::size_t bitOffset, std::size_t alignmentBits) noexcept;
+
     /**
      * @brief Performs the `targetFor` operation.
      *
@@ -406,6 +468,7 @@ private:
      * @return Value produced by the operation.
      */
     AddressSpaceRecord &requireAddressSpaceRecord(AddressSpaceId id);
+
     /**
      * @brief Returns the value required by `requireAddressSpaceRecord`.
      *
@@ -413,6 +476,7 @@ private:
      * @return Value produced by the operation.
      */
     const AddressSpaceRecord &requireAddressSpaceRecord(AddressSpaceId id) const;
+
     /**
      * @brief Returns the value required by `requireRegionMutable`.
      *
@@ -420,6 +484,7 @@ private:
      * @return Value produced by the operation.
      */
     MemoryRegion &requireRegionMutable(RegionId id);
+
     /**
      * @brief Returns the value required by `requireAllocationMutable`.
      *
@@ -427,6 +492,7 @@ private:
      * @return Value produced by the operation.
      */
     Allocation &requireAllocationMutable(AllocationId id);
+
     /**
      * @brief Validates data through `validateAddressRange`.
      *
@@ -434,6 +500,7 @@ private:
      * @param owner Value supplied for `owner`.
      */
     void validateAddressRange(const AddressRange &range, const char *owner) const;
+
     /**
      * @brief Checks the condition represented by `activeAllocationsIn`.
      *
@@ -441,24 +508,28 @@ private:
      * @return Value produced by the operation.
      */
     std::vector<Allocation> activeAllocationsIn(const AddressRange &range) const;
+
     /**
      * @brief Performs the `nextAllocationId` operation.
      *
      * @return Value produced by the operation.
      */
     AllocationId nextAllocationId();
+
     /**
      * @brief Performs the `nextAddressSpaceId` operation.
      *
      * @return Value produced by the operation.
      */
     AddressSpaceId nextAddressSpaceId();
+
     /**
      * @brief Performs the `nextRegionId` operation.
      *
      * @return Value produced by the operation.
      */
     RegionId nextRegionId();
+
     /**
      * @brief Performs the `nextLifetimeId` operation.
      *
@@ -466,9 +537,9 @@ private:
      */
     LifetimeId nextLifetimeId();
 
-    const types::TypeController *types_{nullptr};
-    const types::LayoutController *layouts_{nullptr};
-    const types::StorageController *storage_{nullptr};
+    const types::TypeController *types_{};
+    const types::LayoutController *layouts_{};
+    const types::StorageController *storage_{};
 
     MemoryCapabilitySet globalCapabilities_{};
     std::unordered_map<AddressSpaceId, AddressSpaceRecord, AddressSpaceIdHash> addressSpaces_{};

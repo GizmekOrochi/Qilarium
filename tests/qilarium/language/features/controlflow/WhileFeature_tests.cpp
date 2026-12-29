@@ -1,14 +1,15 @@
 /// @file WhileFeature_tests.cpp
 #include "support/Programs.hpp"
 #include "support/Language.hpp"
+
 using namespace language_tests;
 
 TEST(QilariumExecution, WhileDoAndNestedTransfer) {
-    Session s;
+    Session s{};
     CHECK_EQ(s.run("int x=0;while(x<3)x++;do{x*=2;}while(x<10);x;").asInt(), 12);
     CHECK_EQ(s.run("int f(){for(int i=0;i<10;i++){while(true){return i+4;}}} f();").asInt(), 4);
-    CHECK(s.fails("continue;"));
-    CHECK(s.fails("break;"));
+    CHECK(s.fails("continue;", "continue outside a loop"));
+    CHECK(s.fails("break;", "break outside a loop or switch"));
 }
 
 TEST(WhileFeature, PretestSkipsBody) {

@@ -72,8 +72,7 @@ Source SourceController::resolve(const SourceRequest &request) const {
         return std::move(*resolved);
     }
 
-    throw std::runtime_error(
-        "SourceController::resolve: unable to resolve source '" + request.specifier + "'");
+    throw std::runtime_error("SourceController::resolve: unable to resolve source '" + request.specifier + "'");
 }
 
 } // namespace qilarium::source
