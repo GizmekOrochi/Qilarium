@@ -1,6 +1,9 @@
-/// @file ProgramState.hpp
-/// @brief Owns live scopes, bindings and allocations independently of rule revisions.
-#pragma once
+/**
+ * @file ProgramState.hpp
+ * @brief Owns live scopes, bindings and allocations independently of rule revisions.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_INTERPRETATION_PROGRAMSTATE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_INTERPRETATION_PROGRAMSTATE_HPP
 
 #include <memory>
 
@@ -24,25 +27,39 @@ public:
     ProgramState(const ProgramState &) = delete;
     ProgramState &operator=(const ProgramState &) = delete;
 
-    /// Create a lexical scope for subsequent declarations.
+    /**
+     * @brief Create a lexical scope for subsequent declarations.
+     */
     void pushScope();
 
-    /// Release locals without permitting removal of the global scope.
+    /**
+     * @brief Release locals without permitting removal of the global scope.
+     */
     void popScope();
 
-    /// Keep borrowed type and layout controllers alive for this program.
+    /**
+     * @brief Keep borrowed type and layout controllers alive for this program.
+     */
     void retain(std::shared_ptr<const PreparedLanguage> revision);
 
-    /// Lazily allocate one address space controller per program and retained revision.
+    /**
+     * @brief Lazily allocate one address space controller per program and retained revision.
+     */
     assets::memory::MemoryController &memory(std::shared_ptr<const PreparedLanguage> revision);
 
-    /// Inspect a binding without exposing a mutable cell to the host.
+    /**
+     * @brief Inspect a binding without exposing a mutable cell to the host.
+     */
     runtime::Value get(std::string_view name) const;
 
-    /// Return a binding’s original type, including its revision.
+    /**
+     * @brief Return a binding’s original type, including its revision.
+     */
     TypeRevision typeOf(std::string_view name) const;
 
-    /// Replace a compatible scalar, enforcing constness and storage width.
+    /**
+     * @brief Replace a compatible scalar, enforcing constness and storage width.
+     */
     void set(std::string_view name, runtime::Value value);
 
 private:
@@ -52,3 +69,5 @@ private:
 };
 
 } // namespace qilarium::language
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_INTERPRETATION_PROGRAMSTATE_HPP

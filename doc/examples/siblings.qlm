@@ -1,0 +1,7 @@
+int saved = 17;
+for (int i = 0; i < 4; i++) {
+    language.types.int.size = 4 + i;
+}
+print(language.version, sizeof(saved), sizeof(int));
+print(V1::type::int.size, V2::type::int.size,
+      V3::type::int.size, V4::type::int.size);

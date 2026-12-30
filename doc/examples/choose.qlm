@@ -1,0 +1,4 @@
+int count = 0;
+int total = 24;
+print(count > 0 ? total / count : 0);
+print(0 <= total && total < 100);

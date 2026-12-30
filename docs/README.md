@@ -1,1 +1,0 @@
-I am removing the documentation for now it is annoying to do and the Project changed it's scoop. It's now supposed to be a langage itself.

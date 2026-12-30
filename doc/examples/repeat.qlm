@@ -1,0 +1,4 @@
+language.grammar.add("repeat");
+int total = 0;
+repeat 3 times { total += 2; }
+print(total);

@@ -1,3 +1,10 @@
+/**
+ * @file ExpressionStatements.cpp
+ * @brief Implementation of ExpressionStatements in the variables module.
+ *
+ * @see qilarium/assets/essentials/variables/ExpressionStatements.hpp
+ */
+
 #include "qilarium/assets/essentials/variables/ExpressionStatements.hpp"
 
 #include "qilarium/assets/essentials/EssentialTraits.hpp"

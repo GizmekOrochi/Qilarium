@@ -1,5 +1,7 @@
-/// @file DependencyGraph.cpp
-/// @brief Deterministic installation and invalidation, including diamond dependencies.
+/**
+ * @file DependencyGraph.cpp
+ * @brief Deterministic installation and invalidation, including diamond dependencies.
+ */
 #include <qilarium/language/versioning/DependencyGraph.hpp>
 #include <set>
 

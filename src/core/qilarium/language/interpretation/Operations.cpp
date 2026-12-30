@@ -1,5 +1,7 @@
-/// @file Operations.cpp
-/// @brief Ordered overloads precede direct conversions. No transitive cast search.
+/**
+ * @file Operations.cpp
+ * @brief Ordered overloads precede direct conversions. No transitive cast search.
+ */
 #include "Execution.hpp"
 
 #include <cmath>
@@ -31,7 +33,9 @@ bool compare(const std::string &op, const T &a, const T &b) {
     throw std::invalid_argument("Unsupported comparison " + op);
 }
 
-/// Avoid undefined signed overflow even when the language is configured for 64 bits.
+/**
+ * @brief Avoid undefined signed overflow even when the language is configured for 64 bits.
+ */
 std::int64_t checked(const std::string &op, std::int64_t a, std::int64_t b) {
     constexpr auto lo{std::numeric_limits<std::int64_t>::min()};
     constexpr auto hi{std::numeric_limits<std::int64_t>::max()};

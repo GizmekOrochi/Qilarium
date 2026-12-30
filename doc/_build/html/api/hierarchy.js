@@ -1,0 +1,247 @@
+var hierarchy =
+[
+    [ "qilarium::assets::memory::Address", "structqilarium_1_1assets_1_1memory_1_1Address.html", null ],
+    [ "qilarium::assets::memory::AddressRange", "structqilarium_1_1assets_1_1memory_1_1AddressRange.html", null ],
+    [ "qilarium::assets::memory::AddressSpaceDefinition", "structqilarium_1_1assets_1_1memory_1_1AddressSpaceDefinition.html", null ],
+    [ "qilarium::assets::memory::AddressSpaceId", "structqilarium_1_1assets_1_1memory_1_1AddressSpaceId.html", null ],
+    [ "qilarium::assets::memory::AddressSpaceIdHash", "structqilarium_1_1assets_1_1memory_1_1AddressSpaceIdHash.html", null ],
+    [ "qilarium::assets::memory::Allocation", "structqilarium_1_1assets_1_1memory_1_1Allocation.html", null ],
+    [ "qilarium::assets::memory::AllocationId", "structqilarium_1_1assets_1_1memory_1_1AllocationId.html", null ],
+    [ "qilarium::assets::memory::AllocationIdHash", "structqilarium_1_1assets_1_1memory_1_1AllocationIdHash.html", null ],
+    [ "qilarium::assets::memory::AllocationPlacement", "structqilarium_1_1assets_1_1memory_1_1AllocationPlacement.html", null ],
+    [ "qilarium::assets::memory::AllocationRequest", "structqilarium_1_1assets_1_1memory_1_1AllocationRequest.html", null ],
+    [ "qilarium::assets::memory::AllocationStrategy", "classqilarium_1_1assets_1_1memory_1_1AllocationStrategy.html", [
+      [ "qilarium::assets::memory::LinearAllocationStrategy", "classqilarium_1_1assets_1_1memory_1_1LinearAllocationStrategy.html", null ]
+    ] ],
+    [ "qilarium::assets::types::ArithmeticProperties", "structqilarium_1_1assets_1_1types_1_1ArithmeticProperties.html", null ],
+    [ "qilarium::assets::atomic::AtomicController", "classqilarium_1_1assets_1_1atomic_1_1AtomicController.html", null ],
+    [ "qilarium::assets::atomic::AtomicControllerOptions", "structqilarium_1_1assets_1_1atomic_1_1AtomicControllerOptions.html", null ],
+    [ "qilarium::assets::memory::BitAccess", "classqilarium_1_1assets_1_1memory_1_1BitAccess.html", [
+      [ "qilarium::assets::memory::BitStorageAccess", "classqilarium_1_1assets_1_1memory_1_1BitStorageAccess.html", null ]
+    ] ],
+    [ "qilarium::assets::types::BitAddress", "structqilarium_1_1assets_1_1types_1_1BitAddress.html", null ],
+    [ "qilarium::assets::types::BitStorage", "classqilarium_1_1assets_1_1types_1_1BitStorage.html", null ],
+    [ "qilarium::assets::types::BitValue", "classqilarium_1_1assets_1_1types_1_1BitValue.html", null ],
+    [ "qilarium::assets::atomic::literals::BooleanLiteralTokens", "structqilarium_1_1assets_1_1atomic_1_1literals_1_1BooleanLiteralTokens.html", null ],
+    [ "qilarium::language::BuildContext", "classqilarium_1_1language_1_1BuildContext.html", null ],
+    [ "qilarium::assets::types::ComponentLayout", "structqilarium_1_1assets_1_1types_1_1ComponentLayout.html", null ],
+    [ "qilarium::assets::essentials::ControlFlowSyntaxOptions", "structqilarium_1_1assets_1_1essentials_1_1ControlFlowSyntaxOptions.html", null ],
+    [ "qilarium::runtime::ControlSignal", "structqilarium_1_1runtime_1_1ControlSignal.html", null ],
+    [ "qilarium::ids::ControlSignalKind", "structqilarium_1_1ids_1_1ControlSignalKind.html", null ],
+    [ "qilarium::assets::types::ConversionStep", "structqilarium_1_1assets_1_1types_1_1ConversionStep.html", null ],
+    [ "qilarium::assets::essentials::CoreSyntaxOptions", "structqilarium_1_1assets_1_1essentials_1_1CoreSyntaxOptions.html", null ],
+    [ "qilarium::language::DependencyGraph", "classqilarium_1_1language_1_1DependencyGraph.html", null ],
+    [ "qilarium::diagnostics::Diagnostic", "structqilarium_1_1diagnostics_1_1Diagnostic.html", null ],
+    [ "qilarium::diagnostics::DiagnosticEngine", "classqilarium_1_1diagnostics_1_1DiagnosticEngine.html", null ],
+    [ "qilarium::diagnostics::DiagnosticFixIt", "structqilarium_1_1diagnostics_1_1DiagnosticFixIt.html", null ],
+    [ "qilarium::diagnostics::DiagnosticLabel", "structqilarium_1_1diagnostics_1_1DiagnosticLabel.html", null ],
+    [ "qilarium::diagnostics::DiagnosticNote", "structqilarium_1_1diagnostics_1_1DiagnosticNote.html", null ],
+    [ "qilarium::source::Directive", "structqilarium_1_1source_1_1Directive.html", null ],
+    [ "qilarium::parser::DomainName", "structqilarium_1_1parser_1_1DomainName.html", null ],
+    [ "qilarium::controllers::EngineController", "classqilarium_1_1controllers_1_1EngineController.html", null ],
+    [ "qilarium::controllers::EngineControllerOptions", "structqilarium_1_1controllers_1_1EngineControllerOptions.html", null ],
+    [ "qilarium::runtime::Environment", "classqilarium_1_1runtime_1_1Environment.html", null ],
+    [ "qilarium::assets::essentials::EssentialInfo", "structqilarium_1_1assets_1_1essentials_1_1EssentialInfo.html", null ],
+    [ "qilarium::assets::essentials::EssentialPack", "structqilarium_1_1assets_1_1essentials_1_1EssentialPack.html", null ],
+    [ "qilarium::assets::essentials::EssentialsController", "classqilarium_1_1assets_1_1essentials_1_1EssentialsController.html", null ],
+    [ "qilarium::assets::essentials::EssentialsControllerOptions", "structqilarium_1_1assets_1_1essentials_1_1EssentialsControllerOptions.html", null ],
+    [ "qilarium::assets::types::ExtensionSet", "classqilarium_1_1assets_1_1types_1_1ExtensionSet.html", null ],
+    [ "qilarium::language::Feature", "structqilarium_1_1language_1_1Feature.html", null ],
+    [ "qilarium::language::FeatureChange", "structqilarium_1_1language_1_1FeatureChange.html", null ],
+    [ "qilarium::ids::FieldName", "structqilarium_1_1ids_1_1FieldName.html", null ],
+    [ "qilarium::ast::FieldSchema", "structqilarium_1_1ast_1_1FieldSchema.html", null ],
+    [ "qilarium::assets::essentials::functions::FunctionRegistry", "classqilarium_1_1assets_1_1essentials_1_1functions_1_1FunctionRegistry.html", null ],
+    [ "qilarium::assets::essentials::FunctionSyntaxOptions", "structqilarium_1_1assets_1_1essentials_1_1FunctionSyntaxOptions.html", null ],
+    [ "qilarium::parser::Grammar", "structqilarium_1_1parser_1_1Grammar.html", null ],
+    [ "qilarium::parser::GrammarAction", "classqilarium_1_1parser_1_1GrammarAction.html", null ],
+    [ "qilarium::parser::GrammarSymbol", "structqilarium_1_1parser_1_1GrammarSymbol.html", null ],
+    [ "qilarium::parser::InfixRule", "structqilarium_1_1parser_1_1InfixRule.html", null ],
+    [ "qilarium::language::Inspection", "structqilarium_1_1language_1_1Inspection.html", null ],
+    [ "qilarium::language::InterpretationContext", "classqilarium_1_1language_1_1InterpretationContext.html", null ],
+    [ "qilarium::language::InterpretationRecord", "structqilarium_1_1language_1_1InterpretationRecord.html", null ],
+    [ "qilarium::language::InterpretationTree", "classqilarium_1_1language_1_1InterpretationTree.html", null ],
+    [ "qilarium::language::InterpretationUnit", "structqilarium_1_1language_1_1InterpretationUnit.html", null ],
+    [ "qilarium::language::Interpreter", "classqilarium_1_1language_1_1Interpreter.html", null ],
+    [ "qilarium::language::Language", "classqilarium_1_1language_1_1Language.html", null ],
+    [ "qilarium::language::LanguageBuilder", "classqilarium_1_1language_1_1LanguageBuilder.html", null ],
+    [ "qilarium::language::LanguageDefinition", "classqilarium_1_1language_1_1LanguageDefinition.html", null ],
+    [ "qilarium::language::LanguageReflection", "classqilarium_1_1language_1_1LanguageReflection.html", null ],
+    [ "qilarium::language::LanguageVersion", "structqilarium_1_1language_1_1LanguageVersion.html", null ],
+    [ "qilarium::assets::types::LayoutContext", "classqilarium_1_1assets_1_1types_1_1LayoutContext.html", [
+      [ "qilarium::assets::types::LayoutResolutionSession", "classqilarium_1_1assets_1_1types_1_1LayoutResolutionSession.html", null ]
+    ] ],
+    [ "qilarium::assets::types::LayoutController", "classqilarium_1_1assets_1_1types_1_1LayoutController.html", null ],
+    [ "qilarium::lexer::Lexer", "classqilarium_1_1lexer_1_1Lexer.html", null ],
+    [ "qilarium::lexer::LexerRegistry", "classqilarium_1_1lexer_1_1LexerRegistry.html", null ],
+    [ "qilarium::assets::memory::Lifetime", "structqilarium_1_1assets_1_1memory_1_1Lifetime.html", null ],
+    [ "qilarium::assets::memory::LifetimeId", "structqilarium_1_1assets_1_1memory_1_1LifetimeId.html", null ],
+    [ "qilarium::assets::memory::LifetimeIdHash", "structqilarium_1_1assets_1_1memory_1_1LifetimeIdHash.html", null ],
+    [ "qilarium::assets::atomic::LiteralInfo", "structqilarium_1_1assets_1_1atomic_1_1LiteralInfo.html", null ],
+    [ "qilarium::assets::atomic::LiteralPack", "structqilarium_1_1assets_1_1atomic_1_1LiteralPack.html", null ],
+    [ "qilarium::assets::memory::LoadBitsOperation", "structqilarium_1_1assets_1_1memory_1_1LoadBitsOperation.html", null ],
+    [ "qilarium::controlflow::LoopGuard", "classqilarium_1_1controlflow_1_1LoopGuard.html", null ],
+    [ "qilarium::assets::memory::MemoryCapability", "classqilarium_1_1assets_1_1memory_1_1MemoryCapability.html", [
+      [ "qilarium::assets::memory::MemoryOperationHandler< LoadBitsOperation >", "classqilarium_1_1assets_1_1memory_1_1MemoryOperationHandler.html", [
+        [ "qilarium::assets::memory::DirectLoadBitsHandler", "classqilarium_1_1assets_1_1memory_1_1DirectLoadBitsHandler.html", null ]
+      ] ],
+      [ "qilarium::assets::memory::MemoryOperationHandler< StoreBitsOperation >", "classqilarium_1_1assets_1_1memory_1_1MemoryOperationHandler.html", [
+        [ "qilarium::assets::memory::DirectStoreBitsHandler", "classqilarium_1_1assets_1_1memory_1_1DirectStoreBitsHandler.html", null ]
+      ] ],
+      [ "qilarium::assets::memory::MemoryOperationHandler< Operation >", "classqilarium_1_1assets_1_1memory_1_1MemoryOperationHandler.html", null ]
+    ] ],
+    [ "qilarium::assets::memory::MemoryCapabilitySet", "classqilarium_1_1assets_1_1memory_1_1MemoryCapabilitySet.html", null ],
+    [ "qilarium::assets::memory::MemoryContext", "classqilarium_1_1assets_1_1memory_1_1MemoryContext.html", null ],
+    [ "qilarium::assets::memory::MemoryController", "classqilarium_1_1assets_1_1memory_1_1MemoryController.html", null ],
+    [ "qilarium::assets::memory::MemoryReference", "structqilarium_1_1assets_1_1memory_1_1MemoryReference.html", null ],
+    [ "qilarium::assets::memory::MemoryRegion", "structqilarium_1_1assets_1_1memory_1_1MemoryRegion.html", null ],
+    [ "qilarium::metadata::MetadataStore", "classqilarium_1_1metadata_1_1MetadataStore.html", null ],
+    [ "qilarium::ast::Node", "classqilarium_1_1ast_1_1Node.html", null ],
+    [ "qilarium::ids::NodeKind", "structqilarium_1_1ids_1_1NodeKind.html", null ],
+    [ "qilarium::ast::NodeRegistry", "classqilarium_1_1ast_1_1NodeRegistry.html", null ],
+    [ "qilarium::ast::NodeSchema", "structqilarium_1_1ast_1_1NodeSchema.html", null ],
+    [ "qilarium::assets::types::NumericProperties", "structqilarium_1_1assets_1_1types_1_1NumericProperties.html", null ],
+    [ "qilarium::ids::Operation", "structqilarium_1_1ids_1_1Operation.html", null ],
+    [ "qilarium::assets::types::OperationCandidateDiagnostic", "structqilarium_1_1assets_1_1types_1_1OperationCandidateDiagnostic.html", null ],
+    [ "qilarium::assets::atomic::OperationInfo", "structqilarium_1_1assets_1_1atomic_1_1OperationInfo.html", null ],
+    [ "qilarium::assets::atomic::OperationPack", "structqilarium_1_1assets_1_1atomic_1_1OperationPack.html", null ],
+    [ "qilarium::assets::types::OperationResolution", "structqilarium_1_1assets_1_1types_1_1OperationResolution.html", null ],
+    [ "qilarium::assets::types::OperationResolutionDiagnostic", "structqilarium_1_1assets_1_1types_1_1OperationResolutionDiagnostic.html", null ],
+    [ "qilarium::assets::types::OperationResolutionResult", "structqilarium_1_1assets_1_1types_1_1OperationResolutionResult.html", null ],
+    [ "qilarium::assets::types::OperationSemanticRule", "classqilarium_1_1assets_1_1types_1_1OperationSemanticRule.html", null ],
+    [ "qilarium::assets::types::OperationSignature", "structqilarium_1_1assets_1_1types_1_1OperationSignature.html", null ],
+    [ "qilarium::ids::ParseDomain", "structqilarium_1_1ids_1_1ParseDomain.html", null ],
+    [ "qilarium::parser::ParseDomain", "structqilarium_1_1parser_1_1ParseDomain.html", null ],
+    [ "qilarium::parser::Parser", "classqilarium_1_1parser_1_1Parser.html", null ],
+    [ "qilarium::parser::ParserContext", "classqilarium_1_1parser_1_1ParserContext.html", null ],
+    [ "qilarium::parser::ParserRegistry", "classqilarium_1_1parser_1_1ParserRegistry.html", null ],
+    [ "qilarium::parser::PostfixRule", "structqilarium_1_1parser_1_1PostfixRule.html", null ],
+    [ "qilarium::language::PreparedLanguage", "classqilarium_1_1language_1_1PreparedLanguage.html", null ],
+    [ "qilarium::assets::atomic::literals::detail::PreparedSuffixPattern", "structqilarium_1_1assets_1_1atomic_1_1literals_1_1detail_1_1PreparedSuffixPattern.html", null ],
+    [ "qilarium::source::PreprocessedSource", "structqilarium_1_1source_1_1PreprocessedSource.html", null ],
+    [ "qilarium::source::PreprocessOptions", "structqilarium_1_1source_1_1PreprocessOptions.html", null ],
+    [ "qilarium::source::PreprocessorContext", "classqilarium_1_1source_1_1PreprocessorContext.html", null ],
+    [ "qilarium::source::PreprocessorController", "classqilarium_1_1source_1_1PreprocessorController.html", null ],
+    [ "qilarium::assets::types::TypeController::PrimitiveBuilder", "classqilarium_1_1assets_1_1types_1_1TypeController_1_1PrimitiveBuilder.html", null ],
+    [ "qilarium::assets::types::PrimitiveRepresentation", "classqilarium_1_1assets_1_1types_1_1PrimitiveRepresentation.html", [
+      [ "qilarium::assets::types::FixedPointRepresentation", "structqilarium_1_1assets_1_1types_1_1FixedPointRepresentation.html", null ],
+      [ "qilarium::assets::types::FloatingPointRepresentation", "structqilarium_1_1assets_1_1types_1_1FloatingPointRepresentation.html", null ],
+      [ "qilarium::assets::types::IntegerRepresentation", "structqilarium_1_1assets_1_1types_1_1IntegerRepresentation.html", null ],
+      [ "qilarium::assets::types::OpaqueRepresentation", "structqilarium_1_1assets_1_1types_1_1OpaqueRepresentation.html", null ]
+    ] ],
+    [ "qilarium::parser::Production", "structqilarium_1_1parser_1_1Production.html", null ],
+    [ "qilarium::language::ProgramState", "classqilarium_1_1language_1_1ProgramState.html", null ],
+    [ "qilarium::reflection::Reflectable::Properties", "classqilarium_1_1reflection_1_1Reflectable_1_1Properties.html", null ],
+    [ "qilarium::reflection::Reflectable", "classqilarium_1_1reflection_1_1Reflectable.html", [
+      [ "qilarium::assets::atomic::LiteralFeature", "classqilarium_1_1assets_1_1atomic_1_1LiteralFeature.html", [
+        [ "qilarium::assets::atomic::PatternLiteralFeature", "classqilarium_1_1assets_1_1atomic_1_1PatternLiteralFeature.html", [
+          [ "qilarium::assets::atomic::literals::FloatLiteralAtomic", "classqilarium_1_1assets_1_1atomic_1_1literals_1_1FloatLiteralAtomic.html", null ],
+          [ "qilarium::assets::atomic::literals::IntegerLiteralAtomic", "classqilarium_1_1assets_1_1atomic_1_1literals_1_1IntegerLiteralAtomic.html", null ],
+          [ "qilarium::assets::atomic::literals::StringLiteralAtomic", "classqilarium_1_1assets_1_1atomic_1_1literals_1_1StringLiteralAtomic.html", null ]
+        ] ],
+        [ "qilarium::assets::atomic::literals::BooleanLiteralAtomic", "classqilarium_1_1assets_1_1atomic_1_1literals_1_1BooleanLiteralAtomic.html", null ]
+      ] ],
+      [ "qilarium::assets::atomic::OperationFeature", "classqilarium_1_1assets_1_1atomic_1_1OperationFeature.html", [
+        [ "qilarium::assets::atomic::ConfigurableOperation", "classqilarium_1_1assets_1_1atomic_1_1ConfigurableOperation.html", [
+          [ "qilarium::assets::atomic::operations::LogicalAndOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1LogicalAndOperationAtomic.html", null ],
+          [ "qilarium::assets::atomic::operations::LogicalNotOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1LogicalNotOperationAtomic.html", null ],
+          [ "qilarium::assets::atomic::operations::LogicalOrOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1LogicalOrOperationAtomic.html", null ],
+          [ "qilarium::assets::atomic::operations::NumericBinaryOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1NumericBinaryOperationAtomic.html", [
+            [ "qilarium::assets::atomic::operations::AddOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1AddOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::DivideOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1DivideOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::ModuloOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1ModuloOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::MultiplyOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1MultiplyOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::SubtractOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1SubtractOperationAtomic.html", null ]
+          ] ],
+          [ "qilarium::assets::atomic::operations::NumericComparisonOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1NumericComparisonOperationAtomic.html", [
+            [ "qilarium::assets::atomic::operations::EqualOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1EqualOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::GreaterEqualOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1GreaterEqualOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::GreaterOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1GreaterOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::LessEqualOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1LessEqualOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::LessOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1LessOperationAtomic.html", null ],
+            [ "qilarium::assets::atomic::operations::NotEqualOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1NotEqualOperationAtomic.html", null ]
+          ] ],
+          [ "qilarium::assets::atomic::operations::NumericNegateOperationAtomic", "classqilarium_1_1assets_1_1atomic_1_1operations_1_1NumericNegateOperationAtomic.html", null ]
+        ] ]
+      ] ],
+      [ "qilarium::assets::essentials::EssentialFeature", "classqilarium_1_1assets_1_1essentials_1_1EssentialFeature.html", [
+        [ "qilarium::assets::essentials::controlflow::ForLoopsFeature", "classqilarium_1_1assets_1_1essentials_1_1controlflow_1_1ForLoopsFeature.html", null ],
+        [ "qilarium::assets::essentials::controlflow::IfStatementsFeature", "classqilarium_1_1assets_1_1essentials_1_1controlflow_1_1IfStatementsFeature.html", null ],
+        [ "qilarium::assets::essentials::controlflow::WhileLoopsFeature", "classqilarium_1_1assets_1_1essentials_1_1controlflow_1_1WhileLoopsFeature.html", null ],
+        [ "qilarium::assets::essentials::functions::FunctionMainFeature", "classqilarium_1_1assets_1_1essentials_1_1functions_1_1FunctionMainFeature.html", null ],
+        [ "qilarium::assets::essentials::functions::FunctionsFeature", "classqilarium_1_1assets_1_1essentials_1_1functions_1_1FunctionsFeature.html", null ],
+        [ "qilarium::assets::essentials::functions::ReturnStatementsFeature", "classqilarium_1_1assets_1_1essentials_1_1functions_1_1ReturnStatementsFeature.html", null ],
+        [ "qilarium::assets::essentials::scopes::ScopedBlocksFeature", "classqilarium_1_1assets_1_1essentials_1_1scopes_1_1ScopedBlocksFeature.html", null ],
+        [ "qilarium::assets::essentials::variables::ExpressionStatementsFeature", "classqilarium_1_1assets_1_1essentials_1_1variables_1_1ExpressionStatementsFeature.html", null ],
+        [ "qilarium::assets::essentials::variables::VariablesFeature", "classqilarium_1_1assets_1_1essentials_1_1variables_1_1VariablesFeature.html", null ]
+      ] ],
+      [ "qilarium::assets::types::TypeDefinition", "classqilarium_1_1assets_1_1types_1_1TypeDefinition.html", [
+        [ "qilarium::assets::types::PrimitiveType", "classqilarium_1_1assets_1_1types_1_1PrimitiveType.html", null ],
+        [ "qilarium::assets::types::aggregate::StructType", "classqilarium_1_1assets_1_1types_1_1aggregate_1_1StructType.html", null ]
+      ] ],
+      [ "qilarium::controllers::EngineFeature", "classqilarium_1_1controllers_1_1EngineFeature.html", null ]
+    ] ],
+    [ "qilarium::assets::memory::RegionId", "structqilarium_1_1assets_1_1memory_1_1RegionId.html", null ],
+    [ "qilarium::assets::memory::RegionIdHash", "structqilarium_1_1assets_1_1memory_1_1RegionIdHash.html", null ],
+    [ "qilarium::assets::memory::LoadBitsOperation::Request", "structqilarium_1_1assets_1_1memory_1_1LoadBitsOperation_1_1Request.html", null ],
+    [ "qilarium::assets::memory::StoreBitsOperation::Request", "structqilarium_1_1assets_1_1memory_1_1StoreBitsOperation_1_1Request.html", null ],
+    [ "qilarium::runtime::Runtime", "classqilarium_1_1runtime_1_1Runtime.html", null ],
+    [ "std::runtime_error", null, [
+      [ "qilarium::assets::memory::MemoryError", "classqilarium_1_1assets_1_1memory_1_1MemoryError.html", null ],
+      [ "qilarium::diagnostics::DiagnosticException", "classqilarium_1_1diagnostics_1_1DiagnosticException.html", null ]
+    ] ],
+    [ "qilarium::runtime::RuntimeContext", "classqilarium_1_1runtime_1_1RuntimeContext.html", null ],
+    [ "qilarium::runtime::RuntimeRegistry", "classqilarium_1_1runtime_1_1RuntimeRegistry.html", null ],
+    [ "qilarium::semantics::ScopeGraph", "classqilarium_1_1semantics_1_1ScopeGraph.html", null ],
+    [ "qilarium::semantics::ScopeId", "structqilarium_1_1semantics_1_1ScopeId.html", null ],
+    [ "qilarium::semantics::ScopeRecord", "structqilarium_1_1semantics_1_1ScopeRecord.html", null ],
+    [ "qilarium::assets::types::SemanticConversionRequest", "structqilarium_1_1assets_1_1types_1_1SemanticConversionRequest.html", null ],
+    [ "qilarium::assets::types::SemanticOperationResolution", "structqilarium_1_1assets_1_1types_1_1SemanticOperationResolution.html", null ],
+    [ "qilarium::source::Source", "structqilarium_1_1source_1_1Source.html", null ],
+    [ "qilarium::source::SourceController", "classqilarium_1_1source_1_1SourceController.html", null ],
+    [ "qilarium::source::SourceFragment", "structqilarium_1_1source_1_1SourceFragment.html", null ],
+    [ "qilarium::diagnostics::SourceLocation", "structqilarium_1_1diagnostics_1_1SourceLocation.html", null ],
+    [ "qilarium::source::SourceRequest", "structqilarium_1_1source_1_1SourceRequest.html", null ],
+    [ "qilarium::diagnostics::SourceSpan", "structqilarium_1_1diagnostics_1_1SourceSpan.html", null ],
+    [ "qilarium::controlflow::StatementSpec", "structqilarium_1_1controlflow_1_1StatementSpec.html", null ],
+    [ "qilarium::assets::types::StorageContext", "classqilarium_1_1assets_1_1types_1_1StorageContext.html", [
+      [ "qilarium::assets::types::StorageController", "classqilarium_1_1assets_1_1types_1_1StorageController.html", null ]
+    ] ],
+    [ "qilarium::assets::memory::StoreBitsOperation", "structqilarium_1_1assets_1_1memory_1_1StoreBitsOperation.html", null ],
+    [ "qilarium::assets::types::aggregate::StructBuilder", "classqilarium_1_1assets_1_1types_1_1aggregate_1_1StructBuilder.html", null ],
+    [ "qilarium::language::StructuralParser", "classqilarium_1_1language_1_1StructuralParser.html", null ],
+    [ "qilarium::semantics::SymbolId", "structqilarium_1_1semantics_1_1SymbolId.html", null ],
+    [ "qilarium::semantics::SymbolRecord", "structqilarium_1_1semantics_1_1SymbolRecord.html", null ],
+    [ "qilarium::semantics::SymbolTable", "classqilarium_1_1semantics_1_1SymbolTable.html", null ],
+    [ "qilarium::language::SyntaxNode", "structqilarium_1_1language_1_1SyntaxNode.html", null ],
+    [ "qilarium::token::Token", "structqilarium_1_1token_1_1Token.html", null ],
+    [ "qilarium::ids::TokenKind", "structqilarium_1_1ids_1_1TokenKind.html", null ],
+    [ "qilarium::assets::atomic::TokenPattern", "structqilarium_1_1assets_1_1atomic_1_1TokenPattern.html", null ],
+    [ "qilarium::lexer::LexerRegistry::TokenRuleEntry", "structqilarium_1_1lexer_1_1LexerRegistry_1_1TokenRuleEntry.html", null ],
+    [ "qilarium::lexer::TokenRuleMatch", "structqilarium_1_1lexer_1_1TokenRuleMatch.html", null ],
+    [ "qilarium::assets::types::TypeCapabilities", "classqilarium_1_1assets_1_1types_1_1TypeCapabilities.html", null ],
+    [ "qilarium::assets::types::TypeCapability", "classqilarium_1_1assets_1_1types_1_1TypeCapability.html", [
+      [ "qilarium::assets::types::CompositionCapability", "classqilarium_1_1assets_1_1types_1_1CompositionCapability.html", [
+        [ "qilarium::assets::types::aggregate::StructComposition", "classqilarium_1_1assets_1_1types_1_1aggregate_1_1StructComposition.html", null ]
+      ] ],
+      [ "qilarium::assets::types::LayoutCapability", "classqilarium_1_1assets_1_1types_1_1LayoutCapability.html", [
+        [ "qilarium::assets::types::aggregate::NaturalStructLayout", "classqilarium_1_1assets_1_1types_1_1aggregate_1_1NaturalStructLayout.html", null ]
+      ] ],
+      [ "qilarium::assets::types::MemberCapability", "classqilarium_1_1assets_1_1types_1_1MemberCapability.html", [
+        [ "qilarium::assets::types::aggregate::NamedMemberAccess", "classqilarium_1_1assets_1_1types_1_1aggregate_1_1NamedMemberAccess.html", null ]
+      ] ],
+      [ "qilarium::assets::types::StorageCapability", "classqilarium_1_1assets_1_1types_1_1StorageCapability.html", null ]
+    ] ],
+    [ "qilarium::assets::types::TypeComponent", "structqilarium_1_1assets_1_1types_1_1TypeComponent.html", null ],
+    [ "qilarium::assets::types::TypeController", "classqilarium_1_1assets_1_1types_1_1TypeController.html", null ],
+    [ "qilarium::assets::types::TypeControllerOptions", "structqilarium_1_1assets_1_1types_1_1TypeControllerOptions.html", null ],
+    [ "qilarium::assets::types::TypeConversion", "structqilarium_1_1assets_1_1types_1_1TypeConversion.html", null ],
+    [ "qilarium::assets::types::TypeId", "structqilarium_1_1assets_1_1types_1_1TypeId.html", null ],
+    [ "qilarium::assets::types::TypeIdHash", "structqilarium_1_1assets_1_1types_1_1TypeIdHash.html", null ],
+    [ "qilarium::assets::types::TypeLayout", "structqilarium_1_1assets_1_1types_1_1TypeLayout.html", null ],
+    [ "qilarium::assets::types::TypeMember", "structqilarium_1_1assets_1_1types_1_1TypeMember.html", null ],
+    [ "qilarium::language::TypeRevision", "structqilarium_1_1language_1_1TypeRevision.html", null ],
+    [ "qilarium::parser::Unit", "structqilarium_1_1parser_1_1Unit.html", null ],
+    [ "qilarium::runtime::Value", "classqilarium_1_1runtime_1_1Value.html", null ],
+    [ "qilarium::assets::essentials::VariableSyntaxOptions", "structqilarium_1_1assets_1_1essentials_1_1VariableSyntaxOptions.html", null ],
+    [ "qilarium::language::VersionHistory", "classqilarium_1_1language_1_1VersionHistory.html", null ]
+];

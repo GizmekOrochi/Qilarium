@@ -1,5 +1,7 @@
-/// @file Inspection.cpp
-/// @brief Read-only analysis shares source boundaries and the interpreter's expression domain.
+/**
+ * @file Inspection.cpp
+ * @brief Read-only analysis shares source boundaries and the interpreter's expression domain.
+ */
 #include <qilarium/language/interpretation/Inspection.hpp>
 
 #include "../features/Contributions.hpp"
@@ -40,7 +42,10 @@ void done(Text rest) {
     }
 }
 
-/// An inspector never constructs an interpreter or calls a user-supplied handler.
+/**
+ * @class Inspector
+ * @brief An inspector never constructs an interpreter or calls a user-supplied handler.
+ */
 class Inspector {
     const BuildContext &rules;
     const source::Source &file;

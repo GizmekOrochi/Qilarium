@@ -1,5 +1,7 @@
-/// @file StandardLanguage.cpp
-/// @brief The only place selecting all standard language contributions.
+/**
+ * @file StandardLanguage.cpp
+ * @brief The only place selecting all standard language contributions.
+ */
 #include <qilarium/language/Features.hpp>
 #include <qilarium/language/definition/LanguageBuilder.hpp>
 #include <qilarium/language/standard/StandardLanguage.hpp>

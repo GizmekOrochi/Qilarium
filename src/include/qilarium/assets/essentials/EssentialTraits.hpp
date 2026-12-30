@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file EssentialTraits.hpp
+ * @brief Standard semantic traits used by Essentials AST schemas.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALTRAITS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALTRAITS_HPP
 
 #include "qilarium/assets/AssetTraits.hpp"
 
@@ -46,3 +52,5 @@ inline constexpr const char *Program{"program"};
 inline constexpr const char *Callable{"callable"};
 
 } // namespace qilarium::assets::essentials::traits
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALTRAITS_HPP

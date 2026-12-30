@@ -1,3 +1,10 @@
+/**
+ * @file ForLoops.cpp
+ * @brief Implementation of ForLoops in the controlflow module.
+ *
+ * @see qilarium/assets/essentials/controlflow/ForLoops.hpp
+ */
+
 #include "qilarium/assets/essentials/controlflow/ForLoops.hpp"
 
 #include "qilarium/assets/essentials/controlflow/IfStatements.hpp"

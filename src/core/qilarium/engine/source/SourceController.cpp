@@ -1,3 +1,10 @@
+/**
+ * @file SourceController.cpp
+ * @brief Implementation of SourceController in the source module.
+ *
+ * @see qilarium/engine/source/SourceController.hpp
+ */
+
 #include "qilarium/engine/source/SourceController.hpp"
 
 #include <stdexcept>

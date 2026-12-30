@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file PreprocessorController.hpp
+ * @brief Mutable state exposed to one directive while preprocessing a source.
+ *
+ * Declares PreprocessorContext, PreprocessorController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSORCONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSORCONTROLLER_HPP
 
 #include "Preprocessor.hpp"
 #include "SourceController.hpp"
@@ -17,6 +25,7 @@ namespace qilarium::source {
 class PreprocessorController;
 
 /**
+ * @class PreprocessorContext
  * @brief Mutable state exposed to one directive while preprocessing a source.
  *
  * Context instances are short-lived views over one preprocessing session. All
@@ -25,40 +34,64 @@ class PreprocessorController;
  */
 class PreprocessorContext {
 public:
-    /** @brief Returns the source currently being scanned. */
+    /**
+     * @brief Returns the source currently being scanned.
+     */
     const Source &source() const;
 
-    /** @brief Returns the diagnostic engine shared by this preprocessing session. */
+    /**
+     * @brief Returns the diagnostic engine shared by this preprocessing session.
+     */
     diagnostics::DiagnosticEngine &diagnostics();
 
-    /** @brief Defines a symbol for the remainder of the preprocessing session. */
+    /**
+     * @brief Defines a symbol for the remainder of the preprocessing session.
+     */
     void define(std::string name);
 
-    /** @brief Removes a symbol from the preprocessing session. */
+    /**
+     * @brief Removes a symbol from the preprocessing session.
+     */
     void undefine(const std::string &name);
 
-    /** @brief Returns true when a symbol is currently defined. */
+    /**
+     * @brief Returns true when a symbol is currently defined.
+     */
     bool defined(const std::string &name) const;
 
-    /** @brief Returns whether ordinary text/directives are active in the current branch. */
+    /**
+     * @brief Returns whether ordinary text/directives are active in the current branch.
+     */
     bool active() const;
 
-    /** @brief Opens a nested conditional branch. */
+    /**
+     * @brief Opens a nested conditional branch.
+     */
     void pushCondition(bool value);
 
-    /** @brief Switches the innermost conditional to its alternate branch. */
+    /**
+     * @brief Switches the innermost conditional to its alternate branch.
+     */
     void alternateCondition();
 
-    /** @brief Closes the innermost conditional opened in the current source. */
+    /**
+     * @brief Closes the innermost conditional opened in the current source.
+     */
     void popCondition();
 
-    /** @brief Resolves and preprocesses another source every time it is requested. */
+    /**
+     * @brief Resolves and preprocesses another source every time it is requested.
+     */
     void include(const std::string &specifier);
 
-    /** @brief Resolves and preprocesses a canonical source at most once per import session. */
+    /**
+     * @brief Resolves and preprocesses a canonical source at most once per import session.
+     */
     void import(const std::string &specifier);
 
-    /** Emits generated text while retaining an explicit source origin. */
+    /**
+     * @brief Emits generated text while retaining an explicit source origin.
+     */
     void emit(std::string text, diagnostics::SourceLocation origin);
 
 private:
@@ -75,13 +108,13 @@ private:
     /**
      * @brief Constructs a `PreprocessorContext` instance.
      *
-     * @param source Value supplied for `source`.
-     * @param diagnostics Value supplied for `diagnostics`.
-     * @param defines Value supplied for `defines`.
-     * @param conditionals Value supplied for `conditionals`.
-     * @param conditionalFloor Value supplied for `conditionalFloor`.
-     * @param output Value supplied for `output`.
-     * @param includeCallback Value supplied for `includeCallback`.
+     * @param source Source whose contents or identity are being processed.
+     * @param diagnostics Destination for source diagnostics.
+     * @param defines Symbols visible to preprocessing directives.
+     * @param conditionals Stack tracking active conditional directives.
+     * @param conditionalFloor Conditional nesting depth inherited from the enclosing source.
+     * @param output Destination for the processed source.
+     * @param includeCallback Resolver invoked for nested source requests.
      */
     PreprocessorContext(
         const Source &source,
@@ -102,6 +135,7 @@ private:
 };
 
 /**
+ * @class PreprocessorController
  * @brief Extensible source preprocessing controller.
  *
  * Directive handlers are configuration; all per-processing state lives in a
@@ -115,7 +149,7 @@ public:
     /**
      * @brief Constructs a `PreprocessorController` instance.
      *
-     * @param duplicatePolicy Value supplied for `duplicatePolicy`.
+     * @param duplicatePolicy How the registry handles an existing key.
      */
     explicit PreprocessorController(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
 
@@ -182,3 +216,5 @@ private:
 };
 
 } // namespace qilarium::source
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSORCONTROLLER_HPP

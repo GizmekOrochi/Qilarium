@@ -1,0 +1,4 @@
+57
+[bool, char, float, handle, int, pointer, string, void]
+[name, version, description, capabilities, requiredCapabilities, conflicts, bits, size, alignmentBits]
+4

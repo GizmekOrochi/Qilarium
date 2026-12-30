@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file EssentialFeature.hpp
+ * @brief Describes an installable Essentials language feature.
+ *
+ * Declares EssentialInfo, EssentialFeature, EssentialPack.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALFEATURE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALFEATURE_HPP
 
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
@@ -12,6 +20,7 @@ namespace qilarium::assets::essentials {
 class EssentialsController;
 
 /**
+ * @struct EssentialInfo
  * @brief Describes an installable Essentials language feature.
  *
  * EssentialInfo stores the metadata exposed by an EssentialFeature. It is used
@@ -30,25 +39,13 @@ struct EssentialInfo {
      */
     std::string id{};
 
-    /**
-     * @brief Feature version.
-     */
-    std::string version{"0.1.0"};
+    std::string version{"0.1.0"}; /**< Feature version. */
 
-    /**
-     * @brief Human-readable feature description.
-     */
-    std::string description{};
+    std::string description{}; /**< Human-readable feature description. */
 
-    /**
-     * @brief AST node kinds registered or produced by the feature.
-     */
-    std::vector<std::string> nodeKinds{};
+    std::vector<std::string> nodeKinds{}; /**< AST node kinds registered or produced by the feature. */
 
-    /**
-     * @brief Semantic AST traits provided by the feature.
-     */
-    std::vector<std::string> traits{};
+    std::vector<std::string> traits{}; /**< Semantic AST traits provided by the feature. */
 
     /**
      * @brief Capabilities provided by this feature.
@@ -58,13 +55,11 @@ struct EssentialInfo {
      */
     std::vector<std::string> capabilities{};
 
-    /**
-     * @brief Capabilities required before this feature can be installed.
-     */
-    std::vector<std::string> requirements{};
+    std::vector<std::string> requirements{}; /**< Capabilities required before this feature can be installed. */
 };
 
 /**
+ * @class EssentialFeature
  * @brief Base interface for installable Essentials features.
  *
  * An Essentials feature represents one reusable statement-level language
@@ -102,11 +97,14 @@ public:
     virtual void install(EssentialsController &controller) const = 0;
 
 protected:
-    /// @brief Describes the properties available through get() and set().
+    /**
+     * @brief Describes the properties available through get() and set().
+     */
     void reflect(Properties &property) const override;
 };
 
 /**
+ * @struct EssentialPack
  * @brief Ownable collection of Essentials features.
  *
  * EssentialPack makes it possible to compose several feature implementations
@@ -115,10 +113,7 @@ protected:
  * Features are stored with unique ownership.
  */
 struct EssentialPack {
-    /**
-     * @brief Features currently owned by this pack.
-     */
-    std::vector<std::unique_ptr<EssentialFeature>> features{};
+    std::vector<std::unique_ptr<EssentialFeature>> features{}; /**< Features currently owned by this pack. */
 
     /**
      * @brief Constructs and appends a feature to the pack.
@@ -149,3 +144,5 @@ struct EssentialPack {
 };
 
 } // namespace qilarium::assets::essentials
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALFEATURE_HPP

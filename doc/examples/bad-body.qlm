@@ -1,0 +1,5 @@
+void calculation() {
+    int value = 2;
+    missing;
+}
+calculation();

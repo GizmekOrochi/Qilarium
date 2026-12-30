@@ -1,0 +1,8 @@
+int a = 5;
+language.types.int.size = 8;
+int b = 10;
+int oldLeft(V0::int x, int y) { return y * 2; }
+int newLeft(int x, V0::int y) { return x * 3; }
+language.operators.add("+", "V0::int", "int", oldLeft);
+language.operators.add("+", "int", "V0::int", newLeft);
+print(a + b, b + a);

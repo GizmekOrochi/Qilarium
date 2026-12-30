@@ -1,3 +1,10 @@
+/**
+ * @file ParsingHelpers.cpp
+ * @brief Implementation of ParsingHelpers in the helpers module.
+ *
+ * @see qilarium/assets/essentials/helpers/ParsingHelpers.hpp
+ */
+
 #include "qilarium/assets/essentials/helpers/ParsingHelpers.hpp"
 
 #include <stdexcept>

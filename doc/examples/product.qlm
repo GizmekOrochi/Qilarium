@@ -1,0 +1,4 @@
+int product(int a, int b) { return a * b; }
+language.infix("@@", 80, product);
+print(1 + 2 @@ 3);
+print((1 + 2) @@ 3);

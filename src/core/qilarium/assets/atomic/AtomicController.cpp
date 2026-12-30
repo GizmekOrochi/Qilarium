@@ -1,3 +1,12 @@
+/**
+ * @file AtomicController.cpp
+ * @brief Implementation of AtomicController in the atomic module.
+ *
+ * Declares RegexEscaper, SuffixNormalizer, TokenPatternFactory, SuffixPatternBuilder.
+ *
+ * @see qilarium/assets/atomic/AtomicController.hpp
+ */
+
 #include "qilarium/assets/atomic/AtomicController.hpp"
 #include "qilarium/assets/AssetTraits.hpp"
 

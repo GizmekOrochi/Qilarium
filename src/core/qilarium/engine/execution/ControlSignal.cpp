@@ -1,6 +1,6 @@
 /**
  * @file ControlSignal.cpp
- * @brief Émission, consultation et consommation des signaux du contexte.
+ * @brief Send, inspect and consume control signals in a context.
  */
 #include "qilarium/engine/execution/RuntimeContext.hpp"
 
@@ -12,10 +12,10 @@ namespace qilarium::runtime {
 namespace {
 
 /**
- * @brief Valide un transfert avant d’écrire dans l’unique emplacement du contexte.
- * @param context Contexte à consulter sans modifier le signal en attente.
- * @param kind Identifiant du signal demandé.
- * @throws std::runtime_error Si le nom est vide ou un signal déjà présent.
+ * @brief Validate the transfer before filling the unique signal slot.
+ * @param context Context to inspect without consuming its pending signal.
+ * @param kind Signal identifier to check.
+ * @throws std::runtime_error If the name is empty or a signal is already pending.
  */
 void checkSignal(const RuntimeContext &context, const ids::ControlSignalKind &kind) {
     if (kind.value.empty()) [[unlikely]] {
@@ -30,13 +30,17 @@ void checkSignal(const RuntimeContext &context, const ids::ControlSignalKind &ki
 
 } // namespace
 
-/// @details Le premier transfert reste prioritaire tant que personne ne l’a consommé.
+/**
+ * @details The first transfer retains priority until consumed.
+ */
 void RuntimeContext::signal(ControlSignal value) {
     checkSignal(*this, value.kind);
     signal_.emplace(std::move(value));
 }
 
-/// @details La référence renvoyée évite de copier une charge utile potentiellement volumineuse.
+/**
+ * @details The reference avoids copying a potentially large payload.
+ */
 const ControlSignal &RuntimeContext::controlSignal() const {
     if (!signal_) {
         throw std::runtime_error("RuntimeContext::controlSignal: no control-flow signal is pending");
@@ -44,7 +48,9 @@ const ControlSignal &RuntimeContext::controlSignal() const {
     return *signal_;
 }
 
-/// @details Déplace la charge utile avant la destruction du signal dans le contexte.
+/**
+ * @details Move the payload before destroying the signal in the context.
+ */
 ControlSignal RuntimeContext::takeSignal() {
     if (!signal_) {
         throw std::runtime_error("RuntimeContext::takeSignal: no control-flow signal is pending");
@@ -54,13 +60,17 @@ ControlSignal RuntimeContext::takeSignal() {
     return result;
 }
 
-/// @details Le retour est construit sur place après les contrôles communs aux signaux des extensions.
+/**
+ * @details Construct the return in place after the common extension signal checks.
+ */
 void RuntimeContext::returnValue(Value value) {
     checkSignal(*this, ReturnSignalKind);
     signal_.emplace(ReturnSignalKind, std::move(value));
 }
 
-/// @details Seule la charge utile est déplacée lorsque le type du signal est déjà connu.
+/**
+ * @details Move only the payload when the signal kind is known.
+ */
 Value RuntimeContext::takeReturn() {
     if (!hasReturn()) {
         return Value::voidValue();

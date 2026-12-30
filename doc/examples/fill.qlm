@@ -1,0 +1,5 @@
+int a[4] = {1, 2, 3};
+int b[] = a;
+b[1] = 7;
+print(a, b);
+print(len(b), b.length, sizeof(b));

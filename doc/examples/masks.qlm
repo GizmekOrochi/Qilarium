@@ -1,0 +1,4 @@
+int mask = 1 << 3;
+int flags = mask | 2;
+print(flags, flags & mask, flags ^ mask);
+print(flags >> 1, ~0);

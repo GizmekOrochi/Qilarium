@@ -1,3 +1,12 @@
+/**
+ * @file Lexer.cpp
+ * @brief Implementation of Lexer in the syntax module.
+ *
+ * Declares PatternNode, PatternReader, Automaton, RegexRecognizer, RegexLookahead.
+ *
+ * @see qilarium/engine/syntax/Lexer.hpp
+ */
+
 #include "qilarium/engine/syntax/Lexer.hpp"
 
 #include <algorithm>

@@ -1,0 +1,4 @@
+int evaluate() { return 1 + 2 << 1; }
+print(evaluate());
+language.features.arithmetic.precedence = 40;
+print(evaluate());

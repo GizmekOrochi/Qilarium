@@ -1,6 +1,9 @@
-/// @file BuildContext.hpp
-/// @brief Owns the engine and asset controllers in dependency order.
-#pragma once
+/**
+ * @file BuildContext.hpp
+ * @brief Owns the engine and asset controllers in dependency order.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_BUILDCONTEXT_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_BUILDCONTEXT_HPP
 
 #include "../interpretation/StructuralParser.hpp"
 
@@ -14,7 +17,10 @@
 
 namespace qilarium::language {
 
-/// Owns the engine and asset controllers in dependency order.
+/**
+ * @class BuildContext
+ * @brief Owns the engine and asset controllers in dependency order.
+ */
 class BuildContext {
 public:
     BuildContext();
@@ -33,11 +39,15 @@ public:
     assets::types::StorageController &storage() noexcept;
     const assets::types::StorageController &storage() const noexcept;
 
-    /// Structural extensions apply only to the next unit of the active revision.
+    /**
+     * @brief Structural extensions apply only to the next unit of the active revision.
+     */
     StructuralParser &boundaries() noexcept;
     const StructuralParser &boundaries() const noexcept;
 
-    /// Register a spelling and its semantic operation. Reject ambiguous keywords.
+    /**
+     * @brief Register a spelling and its semantic operation. Reject ambiguous keywords.
+     */
     void keyword(std::string spelling, std::string action);
     std::string action(std::string_view spelling) const;
 
@@ -53,3 +63,5 @@ private:
 };
 
 } // namespace qilarium::language
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_BUILDCONTEXT_HPP

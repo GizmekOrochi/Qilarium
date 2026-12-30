@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file IfStatements.hpp
+ * @brief Installs if/else conditional statements.
+ *
+ * Declares IfStatementsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_IFSTATEMENTS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_IFSTATEMENTS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::controlflow {
 
 /**
+ * @class IfStatementsFeature
  * @brief Installs if/else conditional statements.
  *
  * IfStatementsFeature registers the syntax, AST schema and runtime behavior
@@ -57,3 +66,5 @@ EssentialPack ifStatements();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::controlflow
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_IFSTATEMENTS_HPP

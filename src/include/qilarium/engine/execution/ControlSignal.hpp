@@ -1,8 +1,9 @@
 /**
  * @file ControlSignal.hpp
- * @brief Transport d’une décision de contrôle entre gestionnaires imbriqués.
+ * @brief Carry control decisions between nested handlers.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_CONTROLSIGNAL_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_CONTROLSIGNAL_HPP
 
 #include "../foundation/Ids.hpp"
 #include "Value.hpp"
@@ -10,19 +11,24 @@
 namespace qilarium::runtime {
 
 /**
- * @brief Signal coopératif dont le sens est défini par les gestionnaires du langage.
+ * @struct ControlSignal
+ * @brief Cooperative control signal whose meaning is defined by the language.
  *
- * L’émission ne déroule pas la pile C++. Un gestionnaire doit laisser passer
- * les signaux qu’il ne traite pas. Un seul signal peut rester en attente.
+ * Sending a signal leaves the C++ stack intact. A handler must propagate
+ * any signal it does not handle. Only one signal can be pending.
  * @see RuntimeContext::signal()
  * @see RuntimeContext::takeSignal()
  */
 struct ControlSignal {
-    ids::ControlSignalKind kind{""}; ///< Identifiant à renseigner avant émission.
-    Value payload{};                 ///< Résultat transporté, ou @c void par défaut.
+    ids::ControlSignalKind kind{""}; /**< Identifier required before dispatch. */
+    Value payload{};                 /**< Result carried by the signal, or @c void by default. */
 };
 
-/// @brief Identifiant reconnu par les trois méthodes de retour de RuntimeContext.
+/**
+ * @brief Identifier recognized by the three RuntimeContext return helpers.
+ */
 inline const ids::ControlSignalKind ReturnSignalKind{"return"};
 
 } // namespace qilarium::runtime
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_CONTROLSIGNAL_HPP

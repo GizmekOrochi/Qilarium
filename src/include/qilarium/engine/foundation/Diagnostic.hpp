@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Diagnostic.hpp
+ * @brief Severity level associated with a diagnostic message.
+ *
+ * Declares DiagnosticSeverity, SourceLocation, SourceSpan, DiagnosticLabel, DiagnosticNote, DiagnosticFixIt.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_DIAGNOSTIC_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_DIAGNOSTIC_HPP
 
 #include "Metadata.hpp"
 
@@ -12,21 +20,16 @@
 namespace qilarium::diagnostics {
 
 /**
+ * @enum DiagnosticSeverity
  * @brief Severity level associated with a diagnostic message.
  *
  * Severity indicates whether a diagnostic is informational, potentially
  * problematic, or represents an actual processing error.
  */
 enum class DiagnosticSeverity {
-    /**
-     * @brief Informational diagnostic that does not indicate a problem.
-     */
-    Note,
+    Note, /**< Informational diagnostic that does not indicate a problem. */
 
-    /**
-     * @brief Non-fatal diagnostic indicating a potential issue.
-     */
-    Warning,
+    Warning, /**< Non-fatal diagnostic indicating a potential issue. */
 
     /**
      * @brief Diagnostic indicating a source or processing error.
@@ -35,27 +38,25 @@ enum class DiagnosticSeverity {
 };
 
 /**
+ * @struct SourceLocation
  * @brief Identifies a position in a source file.
  *
  * A location stores both the absolute character offset and the human-readable
  * line and column position used by diagnostics.
  */
 struct SourceLocation {
-    /** Logical source file name. */
-    std::string file{};
+    std::string file{}; /**< Logical source file name. */
 
-    /** Zero-based character offset from the beginning of the source. */
-    std::size_t offset{};
+    std::size_t offset{}; /**< Zero-based character offset from the beginning of the source. */
 
-    /** One-based source line. */
-    int line{1};
+    int line{1}; /**< One-based source line. */
 
-    /** One-based source column. */
-    int column{1};
+    int column{1}; /**< One-based source column. */
     bool operator==(const SourceLocation &) const = default;
 };
 
 /**
+ * @struct SourceSpan
  * @brief Describes a half-open source range.
  *
  * The range starts at begin and extends up to, but does not include, end.
@@ -63,27 +64,34 @@ struct SourceLocation {
  * regions instead of a single position.
  */
 struct SourceSpan {
-    /** First source position included in the range. */
-    SourceLocation begin{};
+    SourceLocation begin{}; /**< First source position included in the range. */
 
-    /** First source position after the range. */
-    SourceLocation end{};
+    SourceLocation end{}; /**< First source position after the range. */
     bool operator==(const SourceSpan &) const = default;
 };
 
-/** Secondary source annotation attached to a diagnostic. */
+/**
+ * @struct DiagnosticLabel
+ * @brief Secondary source annotation attached to a diagnostic.
+ */
 struct DiagnosticLabel {
     SourceSpan span{};
     std::string message{};
 };
 
-/** Additional explanatory note attached to a diagnostic. */
+/**
+ * @struct DiagnosticNote
+ * @brief Additional explanatory note attached to a diagnostic.
+ */
 struct DiagnosticNote {
     std::string message{};
     std::optional<SourceSpan> span{};
 };
 
-/** Machine-applicable or advisory source replacement. */
+/**
+ * @struct DiagnosticFixIt
+ * @brief Machine-applicable or advisory source replacement.
+ */
 struct DiagnosticFixIt {
     SourceSpan span{};
     std::string replacement{};
@@ -91,38 +99,34 @@ struct DiagnosticFixIt {
 };
 
 /**
+ * @struct Diagnostic
  * @brief Stores one diagnostic message.
  *
  * A diagnostic contains its severity, human-readable message and an optional
  * source span describing where the issue occurred.
  */
 struct Diagnostic {
-    /** Severity of the diagnostic. */
-    DiagnosticSeverity severity{DiagnosticSeverity::Error};
+    DiagnosticSeverity severity{DiagnosticSeverity::Error}; /**< Severity of the diagnostic. */
 
-    /** Human-readable diagnostic message. */
-    std::string message{};
+    std::string message{}; /**< Human-readable diagnostic message. */
 
-    /** Source range associated with the diagnostic, if available. */
-    SourceSpan span{};
+    SourceSpan span{}; /**< Source range associated with the diagnostic, if available. */
 
-    /** Stable extension-defined diagnostic code, for example "parse.expected". */
-    std::string code{};
+    std::string code{}; /**< Stable extension-defined diagnostic code, for example "parse.expected". */
 
-    /** Secondary ranges that explain relationships involved in the issue. */
-    std::vector<DiagnosticLabel> labels{};
+    std::vector<DiagnosticLabel> labels{}; /**< Secondary ranges that explain relationships involved in the issue. */
 
-    /** Explanatory notes grouped with this diagnostic. */
-    std::vector<DiagnosticNote> notes{};
+    std::vector<DiagnosticNote> notes{}; /**< Explanatory notes grouped with this diagnostic. */
 
-    /** Suggested source edits. */
-    std::vector<DiagnosticFixIt> fixes{};
+    std::vector<DiagnosticFixIt> fixes{}; /**< Suggested source edits. */
 
-    /** Arbitrary machine-readable diagnostic metadata. */
-    metadata::MetadataStore metadata{};
+    metadata::MetadataStore metadata{}; /**< Arbitrary machine-readable diagnostic metadata. */
 };
 
-/** Exception carrying a structured diagnostic across lexer/parser boundaries. */
+/**
+ * @class DiagnosticException
+ * @brief Exception carrying a structured diagnostic across lexer/parser boundaries.
+ */
 class DiagnosticException : public std::runtime_error {
 public:
     explicit DiagnosticException(Diagnostic diagnostic)
@@ -137,6 +141,7 @@ private:
 };
 
 /**
+ * @class DiagnosticEngine
  * @brief Collects and formats diagnostics produced by the engine.
  *
  * DiagnosticEngine stores diagnostics in the order they are reported.
@@ -177,7 +182,9 @@ public:
      */
     void error(std::string message, SourceSpan span);
 
-    /** Reports a coded error with source provenance. */
+    /**
+     * @brief Reports a coded error with source provenance.
+     */
     void error(std::string message, SourceSpan span, std::string code);
 
     /**
@@ -280,3 +287,5 @@ private:
 };
 
 } // namespace qilarium::diagnostics
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_DIAGNOSTIC_HPP

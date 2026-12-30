@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file WhileLoops.hpp
+ * @brief Installs while loops.
+ *
+ * Declares WhileLoopsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_WHILELOOPS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_WHILELOOPS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::controlflow {
 
 /**
+ * @class WhileLoopsFeature
  * @brief Installs while loops.
  *
  * WhileLoopsFeature registers the syntax, AST schema and runtime behavior
@@ -60,3 +69,5 @@ EssentialPack whileLoops();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::controlflow
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_WHILELOOPS_HPP

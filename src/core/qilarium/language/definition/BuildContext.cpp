@@ -1,5 +1,7 @@
-/// @file BuildContext.cpp
-/// @brief Keep the controllers at stable addresses while a revision is in use.
+/**
+ * @file BuildContext.cpp
+ * @brief Keep the controllers at stable addresses while a revision is in use.
+ */
 #include <qilarium/language/definition/BuildContext.hpp>
 
 namespace qilarium::language {

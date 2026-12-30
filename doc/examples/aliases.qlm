@@ -1,0 +1,6 @@
+typedef int Count;
+Count n = 4;
+print(n, reflect(n).type, language.version);
+language.types.add("Index", "int");
+Index i = 3;
+print(i, reflect(i).revision);

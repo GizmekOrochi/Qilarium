@@ -1,3 +1,10 @@
+/**
+ * @file LiteralFeature.cpp
+ * @brief Implementation of LiteralFeature in the atomic module.
+ *
+ * @see qilarium/assets/atomic/LiteralFeature.hpp
+ */
+
 #include "qilarium/assets/atomic/LiteralFeature.hpp"
 #include "qilarium/assets/atomic/literals/LiteralParsing.hpp"
 

@@ -1,8 +1,9 @@
 /**
  * @file Value.hpp
- * @brief Représentation et accès aux données manipulées par les gestionnaires de l’AST.
+ * @brief Represent and access data used by AST handlers.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_VALUE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_VALUE_HPP
 
 #include <stdexcept>
 #include <cstdint>
@@ -17,25 +18,31 @@ namespace qilarium::runtime {
 
 class Value;
 
-/// @brief Séquence ordonnée de valeurs, éventuellement hétérogènes.
+/**
+ * @brief Ordered sequence of possibly heterogeneous values.
+ */
 using Array = std::vector<Value>;
 
-/// @brief Propriétés nommées d’un objet, sans ordre d’itération imposé.
+/**
+ * @brief Named object properties with unspecified iteration order.
+ */
 using Object = std::unordered_map<std::string, Value>;
 
 /**
- * @brief Valeur autonome dont l’alternative active détermine les accès autorisés.
+ * @class Value
+ * @brief Self-contained value whose active alternative determines valid accessors.
  *
- * Les chaînes et les collections appartiennent à la valeur. Une copie duplique
- * leur contenu. Les fabriques de scalaires permettent de construire directement
- * le résultat d’un gestionnaire sans passer par une allocation dynamique.
+ * The value owns its strings and collections. Copying it duplicates
+ * their contents. Scalar factories construct handler results directly
+ * without a separate dynamic allocation.
  */
 class Value {
 public:
-    /// @brief Stockage public des valeurs. La première alternative représente @c void.
-    using Data = std::variant<std::monostate, int, double, bool, std::string, Array, Object, std::int64_t>;
+    using Data = std::variant<std::monostate, int, double, bool, std::string, Array, Object, std::int64_t>; /**< Public storage alternatives. The first represents @c void. */
 
-    /// @brief Construit la valeur @c void.
+    /**
+     * @brief Construct the @c void value.
+     */
     Value() noexcept = default;
     ~Value();
     Value(const Value &) = default;
@@ -44,21 +51,23 @@ public:
     Value &operator=(Value &&) = default;
 
     /**
-     * @brief Prend possession d’une alternative, y compris d’une collection imbriquée.
-     * @param data Stockage à déplacer dans la valeur.
+     * @brief Take ownership of an alternative, including a nested collection.
+     * @param data Storage to move into this value.
      */
     explicit Value(Data data) noexcept;
 
     /**
-     * @brief Construit un entier sans promotion numérique.
-     * @param value Entier natif.
-     * @return Valeur lisible par asInt() et asFloat().
+     * @brief Create an integer without numeric promotion.
+     * @param value Native integer.
+     * @return Value readable with asInt() and asFloat().
      */
     static Value integer(int value) noexcept {
         return Value{std::in_place, value};
     }
 
-    /// Keep narrow values compatible with all existing integer handlers.
+    /**
+     * @brief Keep narrow values compatible with all existing integer handlers.
+     */
     static Value integer64(std::int64_t value) noexcept {
         if (value >= std::numeric_limits<int>::min() && value <= std::numeric_limits<int>::max()) {
             return integer(static_cast<int>(value));
@@ -66,7 +75,9 @@ public:
         return Value{std::in_place, value};
     }
 
-    /// Read either integer representation without a narrowing conversion.
+    /**
+     * @brief Read either integer representation without a narrowing conversion.
+     */
     std::int64_t asInt64() const {
         if (const auto *n{std::get_if<std::int64_t>(&data_)}) {
             return *n;
@@ -74,50 +85,52 @@ public:
         return asInt();
     }
 
-    /// Non-owning access for language bindings. Invalidated by reassignment.
+    /**
+     * @brief Non-owning access for language bindings. Invalidated by reassignment.
+     */
     const Data &data() const noexcept {
         return data_;
     }
 
     /**
-     * @brief Construit un flottant en double précision.
-     * @param value Nombre à conserver, y compris une valeur non finie.
-     * @return Valeur lisible par asFloat().
+     * @brief Construct a double-precision floating value.
+     * @param value Number to retain, including a non-finite value.
+     * @return Value readable with asFloat().
      */
     static Value floating(double value) noexcept {
         return Value{std::in_place, value};
     }
 
     /**
-     * @brief Conserve le type booléen de l’argument.
-     * @param value État logique.
-     * @return Valeur lisible par asBool().
+     * @brief Preserve the boolean type of the argument.
+     * @param value Logical state.
+     * @return Value readable with asBool().
      */
     static Value boolean(bool value) noexcept {
         return Value{std::in_place, value};
     }
 
     /**
-     * @brief Transfère les octets d’une chaîne sans les interpréter.
-     * @param value Texte pouvant contenir des octets nuls.
-     * @return Valeur propriétaire du texte.
+     * @brief Take ownership of string bytes without interpreting them.
+     * @param value Text that may contain null bytes.
+     * @return Value that owns the text.
      */
     static Value string(std::string value) noexcept {
         return Value{std::in_place, std::move(value)};
     }
 
     /**
-     * @brief Représente l’absence de résultat d’une expression.
-     * @return Valeur contenant un @c std::monostate.
+     * @brief Represent an expression with no result.
+     * @return Value holding @c std::monostate.
      */
     static Value voidValue() noexcept {
         return {};
     }
 
     /**
-     * @brief Extrait un entier sans arrondir ni convertir les booléens.
-     * @return Entier stocké.
-     * @throws std::runtime_error Si l’alternative active diffère de @c int.
+     * @brief Read an integer without rounding or converting booleans.
+     * @return Stored integer.
+     * @throws std::runtime_error If the stored alternative is incompatible with this accessor.
      */
     int asInt() const {
         if (const auto *value{std::get_if<int>(&data_)}) {
@@ -127,9 +140,9 @@ public:
     }
 
     /**
-     * @brief Lit les deux représentations numériques du runtime.
-     * @return Flottant stocké ou entier promu en @c double.
-     * @throws std::runtime_error Si la valeur n’est ni un entier ni un flottant.
+     * @brief Read either numeric representation supported by the runtime.
+     * @return Stored floating number or integer promoted to @c double.
+     * @throws std::runtime_error If the value is neither an integer nor a floating number.
      */
     double asFloat() const {
         if (auto *n{std::get_if<std::int64_t>(&data_)}) {
@@ -145,9 +158,9 @@ public:
     }
 
     /**
-     * @brief Extrait un booléen en vérifiant son type exact.
-     * @return Booléen stocké.
-     * @throws std::runtime_error Si l’alternative active diffère de @c bool.
+     * @brief Read a boolean after checking its exact type.
+     * @return Stored boolean.
+     * @throws std::runtime_error If the active alternative is not @c bool.
      * @see truthy()
      */
     bool asBool() const {
@@ -158,9 +171,9 @@ public:
     }
 
     /**
-     * @brief Interprète la valeur dans une condition.
-     * @return Faux pour @c void, le booléen faux, les zéros et la chaîne vide.
-     *         Les collections, même vides, et les flottants NaN sont vrais.
+     * @brief Interpret this value as a condition.
+     * @return False for @c void, false, numeric zeros and the empty string.
+     *         Collections, even empty ones, and floating NaNs test true.
      */
     bool truthy() const noexcept {
         if (auto *n{std::get_if<std::int64_t>(&data_)}) {
@@ -182,28 +195,30 @@ public:
     }
 
     /**
-     * @brief Formate la valeur pour l’affichage dans le langage.
-     * @return Texte brut des chaînes, décimales de std::to_string pour les
-     *         flottants et contenu récursif des collections dans leur ordre d’itération.
+     * @brief Format the value for display in the language.
+     * @return Raw string contents, decimal text from std::to_string for floating
+     *         numbers and recursively formatted collections in iteration order.
      */
     std::string toString() const;
 
 private:
     /**
-     * @brief Construit directement l’alternative choisie par une fabrique, sans variant temporaire.
-     * @tparam T Type du scalaire ou de la chaîne transmis par la fabrique.
-     * @param value Donnée directement transmise au constructeur du stockage.
+     * @brief Construct the selected alternative directly without a temporary variant.
+     * @tparam T Type of the scalar or string forwarded by the factory.
+     * @param value Data forwarded to the storage constructor.
      */
     template <class T>
     Value(std::in_place_t, T &&value) noexcept : data_{std::forward<T>(value)} {}
 
     /**
-     * @brief Écrit dans le tampon partagé par toutes les valeurs imbriquées.
-     * @param[in,out] output Préfixe auquel ajouter la représentation courante.
+     * @brief Append to the buffer shared by all nested values.
+     * @param[in,out] output Prefix to which the current representation is appended.
      */
     void appendTo(std::string &output) const;
 
-    Data data_{}; ///< Alternative possédée par cette valeur.
+    Data data_{}; /**< Storage owned by this value. */
 };
 
 } // namespace qilarium::runtime
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_VALUE_HPP

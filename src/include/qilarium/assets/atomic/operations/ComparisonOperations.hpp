@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file ComparisonOperations.hpp
+ * @brief Base class for numeric comparison operations.
+ *
+ * Declares NumericComparisonOperationAtomic, EqualOperationAtomic, NotEqualOperationAtomic, LessOperationAtomic, LessEqualOperationAtomic, GreaterOperationAtomic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_COMPARISONOPERATIONS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_COMPARISONOPERATIONS_HPP
 
 #include "qilarium/assets/atomic/OperationFeature.hpp"
 
@@ -8,6 +16,7 @@
 namespace qilarium::assets::atomic::operations {
 
 /**
+ * @class NumericComparisonOperationAtomic
  * @brief Base class for numeric comparison operations.
  *
  * NumericComparisonOperationAtomic contains the common parser and runtime
@@ -51,7 +60,7 @@ public:
      *
      * Runtime evaluation converts both operands with Value::asFloat(), invokes
      * an independent comparator copied into the runtime callback, and wraps the
- * resulting boolean in a runtime Value.
+     * resulting boolean in a runtime Value.
      *
      * @param controller Controller receiving the operation registration.
      */
@@ -77,6 +86,7 @@ private:
 };
 
 /**
+ * @class EqualOperationAtomic
  * @brief Numeric equality comparison operation.
  *
  * Returns true when both numeric operands compare equal after conversion to
@@ -93,14 +103,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 /**
+ * @class NotEqualOperationAtomic
  * @brief Numeric inequality comparison operation.
  *
  * Returns true when both numeric operands compare different after conversion
@@ -117,14 +126,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 /**
+ * @class LessOperationAtomic
  * @brief Numeric less-than comparison operation.
  *
  * Evaluates whether the left numeric operand is smaller than the right one.
@@ -140,14 +148,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 /**
+ * @class LessEqualOperationAtomic
  * @brief Numeric less-than-or-equal comparison operation.
  *
  * Evaluates whether the left numeric operand is less than or equal to the
@@ -164,14 +171,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 /**
+ * @class GreaterOperationAtomic
  * @brief Numeric greater-than comparison operation.
  *
  * Evaluates whether the left numeric operand is greater than the right one.
@@ -187,14 +193,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 /**
+ * @class GreaterEqualOperationAtomic
  * @brief Numeric greater-than-or-equal comparison operation.
  *
  * Evaluates whether the left numeric operand is greater than or equal to the
@@ -211,11 +216,11 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeComparator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the predicate for this comparison.
      */
     Comparator makeComparator() const override;
 };
 
 } // namespace qilarium::assets::atomic::operations
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_COMPARISONOPERATIONS_HPP

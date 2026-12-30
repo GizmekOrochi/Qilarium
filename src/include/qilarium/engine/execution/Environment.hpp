@@ -1,8 +1,9 @@
 /**
  * @file Environment.hpp
- * @brief Propriété des variables d’une portée et recherche dans ses parents.
+ * @brief Own local variables and resolve names in enclosing scopes.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_ENVIRONMENT_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_ENVIRONMENT_HPP
 
 #include "Value.hpp"
 
@@ -12,64 +13,67 @@
 namespace qilarium::runtime {
 
 /**
- * @brief Table locale de variables, reliée à une chaîne de portées empruntées.
+ * @class Environment
+ * @brief Local variables linked to a chain of borrowed parent scopes.
  *
- * Chaque portée peut masquer un nom de son parent. Les adresses des valeurs
- * restent valides lors de nouvelles insertions, même si la table est réorganisée.
- * @pre Les parents doivent rester vivants, à adresse fixe et sans cycle.
+ * A scope can hide a name in its parent. Value addresses remain valid
+ * when inserting new names, including when the table rehashes.
+ * @pre Parents must stay alive at stable addresses and form an acyclic chain.
  */
 class Environment {
 public:
     /**
-     * @brief Crée une portée locale vide.
-     * @param parent Portée englobante empruntée, ou @c nullptr pour la racine.
+     * @brief Create an empty local scope.
+     * @param parent Borrowed enclosing scope, or @c nullptr for the root.
      */
     explicit Environment(Environment *parent = nullptr) noexcept : parent_{parent} {}
 
     /**
-     * @brief Déclare une variable exclusivement dans cette portée.
-     * @param name Nom local non vide.
-     * @param value Valeur initiale à transférer.
-     * @return Vrai après insertion, faux si ce nom existe déjà localement.
-     * @throws std::runtime_error Si le nom est vide.
+     * @brief Declare a variable in this scope alone.
+     * @param name Nonempty local name.
+     * @param value Initial value to transfer.
+     * @return True on insertion, false if the name already exists locally.
+     * @throws std::runtime_error If the name is empty.
      */
     bool define(std::string name, Value value);
 
     /**
-     * @brief Remplace la première variable visible portant ce nom.
-     * @param name Nom à rechercher en partant de cette portée.
-     * @param value Nouvelle valeur.
-     * @return Faux si le nom est inconnu, sans créer de variable.
+     * @brief Replace the nearest visible variable with this name.
+     * @param name Name to search for starting in this scope.
+     * @param value Replacement value.
+     * @return False for an unknown name. No variable is created.
      */
     bool assign(const std::string &name, Value value);
 
     /**
-     * @brief Recherche un emplacement modifiable dans la chaîne des parents.
-     * @param name Nom exact de la variable.
-     * @return Adresse empruntée jusqu’à la destruction de sa portée, ou @c nullptr.
+     * @brief Search the scope chain for a writable value.
+     * @param name Exact variable name.
+     * @return Borrowed address valid until the owning scope is destroyed, or @c nullptr.
      */
     Value *resolve(const std::string &name);
 
     /**
-     * @brief Recherche une variable en lecture seule, sans en copier la valeur.
-     * @param name Nom exact de la variable.
-     * @return Adresse constante de la variable visible la plus proche, ou @c nullptr.
+     * @brief Find a variable for read-only access without copying its value.
+     * @param name Exact variable name.
+     * @return Const address of the nearest visible variable, or @c nullptr.
      */
     const Value *resolve(const std::string &name) const;
 
 private:
     /**
-     * @brief Mutualise le parcours itératif des deux variantes de resolve().
-     * @tparam Scope Environment avec la qualification constante de l’appelant.
-     * @param scope Première portée à examiner.
-     * @param name Nom recherché.
-     * @return Pointeur de même qualification vers la valeur, ou @c nullptr.
+     * @brief Share an iterative lookup between the two resolve() overloads.
+     * @tparam Scope Environment with the caller's const qualification.
+     * @param scope First scope to search.
+     * @param name Name to find.
+     * @return Pointer with matching const qualification, or @c nullptr.
      */
     template <class Scope>
     static auto lookup(Scope *scope, const std::string &name);
 
-    Environment *parent_{};                           ///< Lien non propriétaire vers la portée englobante.
-    std::unordered_map<std::string, Value> values_{}; ///< Variables locales exclusivement.
+    Environment *parent_{};                           /**< Non-owning link to the enclosing scope. */
+    std::unordered_map<std::string, Value> values_{}; /**< Variables declared in this scope. */
 };
 
 } // namespace qilarium::runtime
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_ENVIRONMENT_HPP

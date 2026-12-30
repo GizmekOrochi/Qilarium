@@ -1,3 +1,10 @@
+/**
+ * @file LogicalOperations.cpp
+ * @brief Implementation of LogicalOperations in the operations module.
+ *
+ * @see qilarium/assets/atomic/operations/LogicalOperations.hpp
+ */
+
 #include "qilarium/assets/atomic/operations/LogicalOperations.hpp"
 
 #include "qilarium/assets/atomic/AtomicController.hpp"

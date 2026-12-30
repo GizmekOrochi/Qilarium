@@ -1,5 +1,7 @@
-/// @file Types.cpp
-/// @brief Resolve short names in a pinned revision and enforce checked conversions.
+/**
+ * @file Types.cpp
+ * @brief Resolve short names in a pinned revision and enforce checked conversions.
+ */
 #include "Execution.hpp"
 
 #include <charconv>

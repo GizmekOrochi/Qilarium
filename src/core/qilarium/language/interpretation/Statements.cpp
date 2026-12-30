@@ -1,5 +1,7 @@
-/// @file Statements.cpp
-/// @brief Parse one statement header and keep bodies as source ranges.
+/**
+ * @file Statements.cpp
+ * @brief Parse one statement header and keep bodies as source ranges.
+ */
 #include "Execution.hpp"
 
 #include <algorithm>

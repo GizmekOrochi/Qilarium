@@ -1,0 +1,6 @@
+int old = 3;
+language.types.int.size = 8;
+int scale(V0::int n) { return int(float(n)) * 2; }
+language.conversion("V0::int", "int", scale);
+int current = old;
+print(current, reflect(current).revision);

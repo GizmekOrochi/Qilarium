@@ -1,3 +1,10 @@
+/**
+ * @file OperationFeature.cpp
+ * @brief Implementation of OperationFeature in the atomic module.
+ *
+ * @see qilarium/assets/atomic/OperationFeature.hpp
+ */
+
 #include "qilarium/assets/atomic/OperationFeature.hpp"
 
 #include <limits>

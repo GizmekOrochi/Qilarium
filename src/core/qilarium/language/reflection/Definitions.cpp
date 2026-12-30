@@ -1,5 +1,7 @@
-/// @file Definitions.cpp
-/// @brief Turn language-level extensions into ordinary immutable feature deltas.
+/**
+ * @file Definitions.cpp
+ * @brief Turn language-level extensions into ordinary immutable feature deltas.
+ */
 #include "../interpretation/Execution.hpp"
 
 namespace qilarium::language::detail {

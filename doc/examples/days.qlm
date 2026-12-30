@@ -1,0 +1,3 @@
+enum Day { Mon = 1, Tue, Wed };
+Day today = Tue;
+print(today, today == Tue, reflect(today).revision);

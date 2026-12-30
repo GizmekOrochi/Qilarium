@@ -1,6 +1,6 @@
 /**
  * @file BinaryOperators.cpp
- * @brief Sélection d’une opération binaire à partir du champ textuel de l’AST.
+ * @brief Select a binary operation from the textual field on an AST node.
  */
 #include "qilarium/engine/execution/RuntimeContext.hpp"
 #include "qilarium/engine/execution/RuntimeRegistry.hpp"
@@ -14,11 +14,11 @@ namespace qilarium::runtime {
 namespace {
 
 /**
- * @brief Utilise le registre du contexte actif sans capturer l’adresse du registre initial.
- * @param node Expression binaire reçue par la table des expressions.
- * @param[in,out] context Contexte de l’exécution, éventuellement associé à une copie du registre.
- * @return Valeur de l’opération sélectionnée.
- * @throws std::runtime_error Si l’opération est absente, mal formée ou inconnue.
+ * @brief Use the active context's registry without capturing the original registry address.
+ * @param node Binary expression received by the expression table.
+ * @param[in,out] context Execution context, possibly associated with a copy of the registry.
+ * @return Value of the selected operation.
+ * @throws std::runtime_error If the operation is missing, malformed or unknown.
  */
 Value dispatchBinary(const ast::Node &node, RuntimeContext &context) {
     return context.registry().evalBinary(node, context);
@@ -26,7 +26,9 @@ Value dispatchBinary(const ast::Node &node, RuntimeContext &context) {
 
 } // namespace
 
-/// @details Le nom reste modifiable tant que l’installation du relais n’a pas abouti.
+/**
+ * @details The name remains mutable until dispatcher installation succeeds.
+ */
 void RuntimeRegistry::setBinaryNodeKind(std::string kind) {
     if (kind.empty()) {
         throw std::runtime_error("RuntimeRegistry::setBinaryNodeKind: kind cannot be empty");
@@ -39,7 +41,9 @@ void RuntimeRegistry::setBinaryNodeKind(std::string kind) {
     binaryNodeKind_ = std::move(kind);
 }
 
-/// @details La politique Ignore préserve un éventuel gestionnaire d’expression déjà installé.
+/**
+ * @details The Ignore policy preserves an existing expression handler.
+ */
 void RuntimeRegistry::ensureBinaryDispatcher() {
     if (binaryDispatcherInstalled_) {
         return;
@@ -53,7 +57,9 @@ void RuntimeRegistry::ensureBinaryDispatcher() {
     binaryDispatcherInstalled_ = true;
 }
 
-/// @details Les arguments sont validés avant de figer la catégorie des nœuds binaires.
+/**
+ * @details Validate arguments before locking the binary node kind.
+ */
 registry::RegisterStatus RuntimeRegistry::binaryOperator(std::string op, BinaryHandler handler) {
     if (op.empty()) {
         throw std::runtime_error("RuntimeRegistry::binaryOperator: operator cannot be empty");
@@ -66,7 +72,9 @@ registry::RegisterStatus RuntimeRegistry::binaryOperator(std::string op, BinaryH
     return registry::registerEntry(binaryOperators_, std::move(op), std::move(handler), duplicatePolicy_, owner);
 }
 
-/// @details L’identifiant est emprunté au nœud, même pour les noms dépassant la capacité locale d’une chaîne.
+/**
+ * @details Borrow the ID from the node even for names exceeding inline string capacity.
+ */
 Value RuntimeRegistry::evalBinary(const ast::Node &node, RuntimeContext &context) const {
     const auto &op{node.str("op")};
     const auto it{binaryOperators_.find(op)};

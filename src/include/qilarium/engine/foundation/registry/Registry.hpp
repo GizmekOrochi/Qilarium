@@ -1,8 +1,17 @@
-#pragma once
+/**
+ * @file Registry.hpp
+ * @brief Policy applied when a registry receives a duplicate key.
+ *
+ * Declares DuplicatePolicy, RegisterStatus.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRY_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRY_HPP
 
 namespace qilarium::registry {
 
 /**
+ * @enum DuplicatePolicy
  * @brief Policy applied when a registry receives a duplicate key.
  *
  * This policy controls what happens when a new entry is registered using a
@@ -33,6 +42,7 @@ enum class DuplicatePolicy {
 };
 
 /**
+ * @enum RegisterStatus
  * @brief Result returned by registry insertion operations.
  *
  * RegisterStatus describes what actually happened during registration, while
@@ -63,3 +73,5 @@ enum class RegisterStatus {
 };
 
 } // namespace qilarium::registry
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRY_HPP

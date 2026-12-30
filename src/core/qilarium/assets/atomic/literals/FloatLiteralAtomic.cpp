@@ -1,3 +1,10 @@
+/**
+ * @file FloatLiteralAtomic.cpp
+ * @brief Implementation of FloatLiteralAtomic in the literals module.
+ *
+ * @see qilarium/assets/atomic/literals/FloatLiteralAtomic.hpp
+ */
+
 #include "qilarium/assets/atomic/literals/FloatLiteralAtomic.hpp"
 #include "qilarium/assets/atomic/AtomicIds.hpp"
 #include "qilarium/assets/AssetTraits.hpp"

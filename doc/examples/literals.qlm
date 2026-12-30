@@ -1,0 +1,5 @@
+// A line comment ends here.
+int n = 21; /* This comment can contain } or ; */
+print("answer =", n * 2);
+print("first\nsecond");
+print('A', int('A'));

@@ -1,0 +1,7 @@
+Language history
+V0  standard
+Execution (2 units)
+#0 V0 -> V0  failed-trace.qlm:1 "print(\"before\");"
+#1 V0 -> V0  failed-trace.qlm:2 "int bad = 1 / 0;"
+Active V0
+Qilarium: failed-trace.qlm:2: Division by zero

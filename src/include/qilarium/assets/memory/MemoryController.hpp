@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file MemoryController.hpp
+ * @brief Bit-precise, policy-light, behavior-extensible memory orchestration.
+ *
+ * Declares MemoryController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MEMORYCONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MEMORYCONTROLLER_HPP
 
 #include "qilarium/assets/memory/MemoryContext.hpp"
 #include "qilarium/assets/memory/access/BitAccess.hpp"
@@ -19,15 +27,18 @@
 
 namespace qilarium::assets::memory {
 
-/** Bit-precise, policy-light, behavior-extensible memory orchestration. */
+/**
+ * @class MemoryController
+ * @brief Bit-precise, policy-light, behavior-extensible memory orchestration.
+ */
 class MemoryController final {
 public:
     /**
      * @brief Constructs a `MemoryController` instance.
      *
-     * @param types Value supplied for `types`.
-     * @param layouts Value supplied for `layouts`.
-     * @param storage Value supplied for `storage`.
+     * @param types Registry providing type definitions and aliases.
+     * @param layouts Layout service used for alignment and size queries.
+     * @param storage Storage controller used for typed access.
      */
     MemoryController(
         const types::TypeController &types,
@@ -45,14 +56,12 @@ public:
     MemoryCapabilitySet &capabilities() noexcept;
 
     /**
-     * @brief Returns the value exposed by `capabilities`.
-     *
-     * @return Value produced by the operation.
+     * @brief Inspect behavior interfaces available to the memory controller.
      */
     const MemoryCapabilitySet &capabilities() const noexcept;
 
     /**
-     * Invokes an operation against one memory scope.
+     * @brief Invokes an operation against one memory scope.
      *
      * Resolution order is Allocation -> Region -> AddressSpace -> global.
      * Region targets use Region -> AddressSpace -> global; AddressSpace targets
@@ -72,11 +81,10 @@ public:
     }
 
     /**
-     * @brief Invokes the operation handled by `invoke`.
+     * @brief Dispatch a typed operation to a handler resolved for the target.
      *
-     * @param target Value supplied for `target`.
-     * @param request Value supplied for `request`.
-     * @return Value produced by the operation.
+     * @param target Destination of the requested operation or mapping.
+     * @param request Arguments specific to the requested operation.
      */
     template <typename Operation>
     typename Operation::Result invoke(MemoryTarget target, const typename Operation::Request &request) const {
@@ -95,14 +103,13 @@ public:
     AddressSpaceId registerAddressSpace(AddressSpaceDefinition definition, std::unique_ptr<BitAccess> access);
 
     /**
-     * @brief Creates a value through `createAddressSpace`.
+     * @brief Create an address space with a backend of matching bit capacity.
      *
-     * @param name Value supplied for `name`.
-     * @param bitSize Value supplied for `bitSize`.
-     * @param access Value supplied for `access`.
-     * @param extensions Value supplied for `extensions`.
-     * @param capabilities Value supplied for `capabilities`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param bitSize Number of addressable bits in the requested range.
+     * @param access Backend providing raw bit access for this address space.
+     * @param extensions Additional metadata retained with the new definition.
+     * @param capabilities Behavior interfaces attached to this definition.
      */
     AddressSpaceId createAddressSpace(
         std::string name,
@@ -112,42 +119,37 @@ public:
         MemoryCapabilitySet capabilities = {});
 
     /**
-     * @brief Checks the condition represented by `hasAddressSpace`.
+     * @brief Check whether this address space has been registered.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     bool hasAddressSpace(AddressSpaceId id) const noexcept;
 
     /**
-     * @brief Finds the value requested by `findAddressSpace`.
+     * @brief Look up an address space without requiring that it exist.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const AddressSpaceDefinition *findAddressSpace(AddressSpaceId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `requireAddressSpace`.
+     * @brief Resolve an address space or report an invalid identifier.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const AddressSpaceDefinition &requireAddressSpace(AddressSpaceId id) const;
 
     /**
-     * @brief Returns the value exposed by `access`.
+     * @brief Access the backing bit store for an address space.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const BitAccess &access(AddressSpaceId id) const;
 
     /**
-     * @brief Returns the value exposed by `access`.
+     * @brief Access the backing bit store for an address space.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     BitAccess &access(AddressSpaceId id);
 
@@ -160,34 +162,31 @@ public:
         MemoryCapabilitySet capabilities = {});
 
     /**
-     * @brief Sets the value handled by `setAllocationStrategy`.
+     * @brief Replace the policy that chooses new placements for the region.
      *
-     * @param region Value supplied for `region`.
-     * @param strategy Value supplied for `strategy`.
+     * @param region Region that constrains the requested placement.
+     * @param strategy Owned policy used to propose future placements in the region.
      */
     void setAllocationStrategy(RegionId region, std::unique_ptr<AllocationStrategy> strategy);
 
     /**
-     * @brief Checks the condition represented by `hasRegion`.
+     * @brief Test whether the region ID identifies a known subrange.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     bool hasRegion(RegionId id) const noexcept;
 
     /**
-     * @brief Finds the value requested by `findRegion`.
+     * @brief Look up a region without requiring that it exist.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const MemoryRegion *findRegion(RegionId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `requireRegion`.
+     * @brief Resolve the requested region or report an unknown ID.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const MemoryRegion &requireRegion(RegionId id) const;
 
@@ -202,14 +201,14 @@ public:
         MemoryCapabilitySet capabilities = {});
 
     /**
-     * @brief Allocates storage through `allocate`.
+     * @brief Reserve storage using the type layout and the region placement policy.
      *
-     * @param region Value supplied for `region`.
-     * @param type Value supplied for `type`.
-     * @param lifetime Value supplied for `lifetime`.
-     * @param extensions Value supplied for `extensions`.
-     * @param capabilities Value supplied for `capabilities`.
-     * @return Value produced by the operation.
+     * @param region Region that constrains the requested placement.
+     * @param type Type definition or identifier used to select the representation.
+     * @param lifetime Optional lifetime associated with the managed reference.
+     * @param extensions Additional metadata retained with the new definition.
+     * @param capabilities Behavior interfaces attached to this definition.
+     * @return A typed reference to the reserved bits.
      */
     MemoryReference allocate(
         RegionId region,
@@ -221,31 +220,28 @@ public:
     /**
      * @brief Releases or removes data through `release`.
      *
-     * @param id Value supplied for `id`.
+     * @param id Identifier of the record to look up.
      */
     void release(AllocationId id);
 
     /**
-     * @brief Finds the value requested by `findAllocation`.
+     * @brief Look up an allocation record by identity.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const Allocation *findAllocation(AllocationId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `requireAllocation`.
+     * @brief Obtain an existing allocation record or report an unknown ID.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const Allocation &requireAllocation(AllocationId id) const;
 
     /**
-     * @brief Returns the value exposed by `allocationActive`.
+     * @brief Check whether a reservation is still active.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     bool allocationActive(AllocationId id) const;
 
@@ -256,31 +252,28 @@ public:
     /**
      * @brief Completes the operation represented by `endLifetime`.
      *
-     * @param id Value supplied for `id`.
+     * @param id Identifier of the record to look up.
      */
     void endLifetime(LifetimeId id);
 
     /**
-     * @brief Performs the `lifetimeAlive` operation.
+     * @brief Check whether the lifetime is still open.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     bool lifetimeAlive(LifetimeId id) const;
 
     /**
-     * @brief Finds the value requested by `findLifetime`.
+     * @brief Look up a lifetime record by identity.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const Lifetime *findLifetime(LifetimeId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `requireLifetime`.
+     * @brief Obtain an existing lifetime record or report an unknown ID.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const Lifetime &requireLifetime(LifetimeId id) const;
 
@@ -290,17 +283,17 @@ public:
     reference(Address address, types::TypeId type, std::optional<AllocationId> provenance = std::nullopt) const;
 
     /**
-     * @brief Performs the `dereference` operation.
+     * @brief Validate the reference and determine its exact covered bit range.
      *
-     * @param reference Value supplied for `reference`.
-     * @return Value produced by the operation.
+     * @param reference Typed address and optional allocation or lifetime information.
+     * @return Validated interval occupied by the referenced object.
      */
     AddressRange dereference(const MemoryReference &reference) const;
 
     /**
      * @brief Validates data through `validateReference`.
      *
-     * @param reference Value supplied for `reference`.
+     * @param reference Typed address and optional allocation or lifetime information.
      */
     void validateReference(const MemoryReference &reference) const;
 
@@ -311,8 +304,8 @@ public:
     /**
      * @brief Stores data through `storeBits`.
      *
-     * @param address Value supplied for `address`.
-     * @param value Value supplied for `value`.
+     * @param address Starting address, expressed in bits.
+     * @param value Value to store or convert.
      */
     void storeBits(Address address, const types::BitValue &value);
 
@@ -323,8 +316,8 @@ public:
     /**
      * @brief Stores data through `store`.
      *
-     * @param reference Value supplied for `reference`.
-     * @param value Value supplied for `value`.
+     * @param reference Typed address and optional allocation or lifetime information.
+     * @param value Value to store or convert.
      */
     void store(const MemoryReference &reference, const types::BitValue &value);
 
@@ -337,10 +330,9 @@ private:
     };
 
     /**
-     * @brief Resolves data through `resolveHandler`.
+     * @brief Select a typed operation handler using the target's capabilities.
      *
-     * @param target Value supplied for `target`.
-     * @return Value produced by the operation.
+     * @param target Destination of the requested operation or mapping.
      */
     template <typename Operation>
     MemoryOperationHandler<Operation> *resolveHandler(MemoryTarget target) {
@@ -382,10 +374,9 @@ private:
     }
 
     /**
-     * @brief Resolves data through `resolveHandler`.
+     * @brief Select a typed operation handler using the target's capabilities.
      *
-     * @param target Value supplied for `target`.
-     * @return Value produced by the operation.
+     * @param target Destination of the requested operation or mapping.
      */
     template <typename Operation>
     const MemoryOperationHandler<Operation> *resolveHandler(MemoryTarget target) const {
@@ -427,113 +418,97 @@ private:
     }
 
     /**
-     * @brief Performs the `checkedAdd` operation.
+     * @brief Add two sizes after checking the result for overflow.
      *
-     * @param left Value supplied for `left`.
-     * @param right Value supplied for `right`.
-     * @param owner Value supplied for `owner`.
-     * @return Value produced by the operation.
+     * @param left Left operand of the checked sum.
+     * @param right Right operand of the checked sum.
+     * @param owner Owner used to identify the origin of a diagnostic.
      */
     static std::size_t checkedAdd(std::size_t left, std::size_t right, const char *owner);
 
     /**
      * @brief Validates data through `validateAlignment`.
      *
-     * @param alignmentBits Value supplied for `alignmentBits`.
-     * @param owner Value supplied for `owner`.
+     * @param alignmentBits Required alignment measured in bits.
+     * @param owner Owner used to identify the origin of a diagnostic.
      */
     static void validateAlignment(std::size_t alignmentBits, const char *owner);
 
     /**
-     * @brief Checks the condition represented by `aligned`.
+     * @brief Test whether a bit offset satisfies the required alignment.
      *
-     * @param bitOffset Value supplied for `bitOffset`.
-     * @param alignmentBits Value supplied for `alignmentBits`.
-     * @return Value produced by the operation.
+     * @param bitOffset Offset in bits relative to the start of the value.
+     * @param alignmentBits Required alignment measured in bits.
      */
     static bool aligned(std::size_t bitOffset, std::size_t alignmentBits) noexcept;
 
     /**
-     * @brief Performs the `targetFor` operation.
+     * @brief Select the appropriate dispatch target for a memory reference.
      *
-     * @param reference Value supplied for `reference`.
-     * @return Value produced by the operation.
+     * @param reference Typed address and optional allocation or lifetime information.
      */
     static MemoryTarget targetFor(const MemoryReference &reference) noexcept;
 
     /**
-     * @brief Returns the value required by `requireAddressSpaceRecord`.
+     * @brief Find the internal record containing the definition and bit backend.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     AddressSpaceRecord &requireAddressSpaceRecord(AddressSpaceId id);
 
     /**
-     * @brief Returns the value required by `requireAddressSpaceRecord`.
+     * @brief Find the internal record containing the definition and bit backend.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const AddressSpaceRecord &requireAddressSpaceRecord(AddressSpaceId id) const;
 
     /**
-     * @brief Returns the value required by `requireRegionMutable`.
+     * @brief Retrieve the region record for an in-place update.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     MemoryRegion &requireRegionMutable(RegionId id);
 
     /**
-     * @brief Returns the value required by `requireAllocationMutable`.
+     * @brief Retrieve the allocation record for an in-place update.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     Allocation &requireAllocationMutable(AllocationId id);
 
     /**
      * @brief Validates data through `validateAddressRange`.
      *
-     * @param range Value supplied for `range`.
-     * @param owner Value supplied for `owner`.
+     * @param range Contiguous interval in one address space.
+     * @param owner Owner used to identify the origin of a diagnostic.
      */
     void validateAddressRange(const AddressRange &range, const char *owner) const;
 
     /**
-     * @brief Checks the condition represented by `activeAllocationsIn`.
+     * @brief Collect reservations relevant to placement in the specified range.
      *
-     * @param range Value supplied for `range`.
-     * @return Value produced by the operation.
+     * @param range Contiguous interval in one address space.
      */
     std::vector<Allocation> activeAllocationsIn(const AddressRange &range) const;
 
     /**
-     * @brief Performs the `nextAllocationId` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Issue a fresh allocation identifier.
      */
     AllocationId nextAllocationId();
 
     /**
-     * @brief Performs the `nextAddressSpaceId` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Issue a fresh address space identifier.
      */
     AddressSpaceId nextAddressSpaceId();
 
     /**
-     * @brief Performs the `nextRegionId` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Issue a fresh region identifier.
      */
     RegionId nextRegionId();
 
     /**
-     * @brief Performs the `nextLifetimeId` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Issue a fresh lifetime identifier.
      */
     LifetimeId nextLifetimeId();
 
@@ -556,3 +531,5 @@ private:
 };
 
 } // namespace qilarium::assets::memory
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MEMORYCONTROLLER_HPP

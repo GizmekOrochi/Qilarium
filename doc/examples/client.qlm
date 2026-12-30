@@ -1,0 +1,3 @@
+import "measure.qlm";
+import "measure.qlm";
+print(area(14));

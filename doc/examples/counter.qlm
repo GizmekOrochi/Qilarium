@@ -1,0 +1,4 @@
+int n = 3;
+while (n > 0) { print(n); --n; }
+do { ++n; } while (n < 2);
+print(n);

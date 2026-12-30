@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file LiteralParsing.hpp
+ * @brief Prepares data for `prepareSuffixPattern`.
+ *
+ * Declares PreparedSuffixPattern.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_LITERALPARSING_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_LITERALPARSING_HPP
 
 #include "qilarium/assets/atomic/AtomicPattern.hpp"
 #include "qilarium/engine/syntax/Token.hpp"
@@ -21,11 +29,10 @@ struct PreparedSuffixPattern {
 };
 
 /**
- * @brief Prepares data for `prepareSuffixPattern`.
+ * @brief Prepare a token pattern for suffix validation.
  *
- * @param pattern Value supplied for `pattern`.
- * @param owner Value supplied for `owner`.
- * @return Value produced by the operation.
+ * @param pattern Token rule whose suffix policy is being compiled.
+ * @param owner Owner used to identify the origin of a diagnostic.
  */
 inline PreparedSuffixPattern prepareSuffixPattern(TokenPattern pattern, const std::string &owner) {
     PreparedSuffixPattern prepared{std::move(pattern), {}};
@@ -41,11 +48,11 @@ inline PreparedSuffixPattern prepareSuffixPattern(TokenPattern pattern, const st
 }
 
 /**
- * @brief Validates data through `validateSuffix`.
+ * @brief Reject literal suffixes outside the prepared token policy.
  *
- * @param prepared Value supplied for `prepared`.
- * @param item Value supplied for `item`.
- * @param owner Value supplied for `owner`.
+ * @param prepared Suffix constraints prepared for the literal reader.
+ * @param item Token carrying the suffix to check.
+ * @param owner Owner used to identify the origin of a diagnostic.
  */
 inline void validateSuffix(const PreparedSuffixPattern &prepared, const token::Token &item, const std::string &owner) {
     const TokenPattern &pattern{prepared.pattern};
@@ -64,11 +71,10 @@ inline void validateSuffix(const PreparedSuffixPattern &prepared, const token::T
 }
 
 /**
- * @brief Parses input through `parseInteger`.
+ * @brief Parse the integer spelling and check the representable range.
  *
- * @param text Value supplied for `text`.
- * @param owner Value supplied for `owner`.
- * @return Value produced by the operation.
+ * @param text Complete spelling of the numeric literal.
+ * @param owner Owner used to identify the origin of a diagnostic.
  */
 inline int parseInteger(const std::string &text, const std::string &owner) {
     int value{};
@@ -87,11 +93,10 @@ inline int parseInteger(const std::string &text, const std::string &owner) {
 }
 
 /**
- * @brief Parses input through `parseFloat`.
+ * @brief Parse a floating-point spelling.
  *
- * @param text Value supplied for `text`.
- * @param owner Value supplied for `owner`.
- * @return Value produced by the operation.
+ * @param text Complete spelling of the numeric literal.
+ * @param owner Owner used to identify the origin of a diagnostic.
  */
 inline double parseFloat(const std::string &text, const std::string &owner) {
     double value{};
@@ -106,3 +111,5 @@ inline double parseFloat(const std::string &text, const std::string &owner) {
 }
 
 } // namespace qilarium::assets::atomic::literals::detail
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_LITERALPARSING_HPP

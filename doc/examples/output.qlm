@@ -1,0 +1,4 @@
+print("item", 7, true, 'A');
+println("total", 7.0 / 2);
+print();
+print("end");

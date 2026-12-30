@@ -1,0 +1,6 @@
+int x = 4;
+auto view = reflect(x);
+view.set("value", 7);
+view.value += 3;
+print(x, view.type, view.revision, view.constant);
+print(get(x));

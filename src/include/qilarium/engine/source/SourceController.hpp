@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file SourceController.hpp
+ * @brief Callback capable of resolving one logical source request.
+ *
+ * Declares SourceController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_SOURCECONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_SOURCECONTROLLER_HPP
 
 #include "Source.hpp"
 #include "../foundation/registry/Registry.hpp"
@@ -11,10 +19,13 @@
 
 namespace qilarium::source {
 
-/** @brief Callback capable of resolving one logical source request. */
+/**
+ * @brief Callback capable of resolving one logical source request.
+ */
 using SourceResolver = std::function<std::optional<Source>(const SourceRequest &)>;
 
 /**
+ * @class SourceController
  * @brief Resolves source units through an ordered, extensible resolver chain.
  *
  * Qilarium deliberately does not hard-code filesystem access. Applications may
@@ -26,7 +37,7 @@ public:
     /**
      * @brief Constructs a `SourceController` instance.
      *
-     * @param duplicatePolicy Value supplied for `duplicatePolicy`.
+     * @param duplicatePolicy How the registry handles an existing key.
      */
     explicit SourceController(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error);
 
@@ -68,3 +79,5 @@ private:
 };
 
 } // namespace qilarium::source
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_SOURCECONTROLLER_HPP

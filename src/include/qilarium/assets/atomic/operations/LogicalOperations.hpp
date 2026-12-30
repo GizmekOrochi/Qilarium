@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file LogicalOperations.hpp
+ * @brief Registers the logical AND operator.
+ *
+ * Declares LogicalAndOperationAtomic, LogicalOrOperationAtomic, LogicalNotOperationAtomic, NumericNegateOperationAtomic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_LOGICALOPERATIONS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_LOGICALOPERATIONS_HPP
 
 #include "qilarium/assets/atomic/OperationFeature.hpp"
 
 namespace qilarium::assets::atomic::operations {
 
 /**
+ * @class LogicalAndOperationAtomic
  * @brief Registers the logical AND operator.
  *
  * Logical AND is a binary left-associative operation using runtime truthiness
@@ -46,6 +55,7 @@ public:
 };
 
 /**
+ * @class LogicalOrOperationAtomic
  * @brief Registers the logical OR operator.
  *
  * Logical OR is a binary left-associative operation using runtime truthiness
@@ -87,6 +97,7 @@ public:
 };
 
 /**
+ * @class LogicalNotOperationAtomic
  * @brief Registers the logical NOT operator.
  *
  * Logical NOT is a prefix unary operation that negates the runtime truthiness
@@ -126,6 +137,7 @@ public:
 };
 
 /**
+ * @class NumericNegateOperationAtomic
  * @brief Registers the unary numeric negation operator.
  *
  * Numeric negation is a prefix unary operation supporting integer and
@@ -169,3 +181,5 @@ public:
 };
 
 } // namespace qilarium::assets::atomic::operations
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_LOGICALOPERATIONS_HPP

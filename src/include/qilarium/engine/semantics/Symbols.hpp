@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Symbols.hpp
+ * @brief Generic lexical-scope graph, independent from runtime environments.
+ *
+ * Declares ScopeId, SymbolId, ScopeRecord, ScopeGraph, SymbolRecord, SymbolTable.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SEMANTICS_SYMBOLS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SEMANTICS_SYMBOLS_HPP
 
 #include "qilarium/engine/foundation/Metadata.hpp"
 #include "qilarium/engine/foundation/registry/Registry.hpp"
@@ -31,64 +39,65 @@ struct ScopeRecord {
     metadata::MetadataStore metadata{};
 };
 
-/** Generic lexical-scope graph, independent from runtime environments. */
+/**
+ * @class ScopeGraph
+ * @brief Generic lexical-scope graph, independent from runtime environments.
+ */
 class ScopeGraph final {
 public:
     /**
-     * @brief Creates a value through `create`.
+     * @brief Create a scope with an optional parent and owning AST node.
      *
-     * @param parent Value supplied for `parent`.
-     * @param owner Value supplied for `owner`.
-     * @return Value produced by the operation.
+     * @param parent Enclosing scope, if this scope has a parent.
+     * @param owner AST node that owns this lexical scope, if present.
+     * @return Identifier of the new scope.
      */
     ScopeId create(std::optional<ScopeId> parent = std::nullopt, const ast::Node *owner = nullptr);
 
     /**
-     * @brief Performs the `bind` operation.
+     * @brief Associate a node with its lexical scope.
      *
-     * @param node Value supplied for `node`.
-     * @param scope Value supplied for `scope`.
+     * @param node AST node associated with the requested scope or operation.
+     * @param scope Scope whose local declarations are considered.
      */
     void bind(const ast::Node &node, ScopeId scope);
 
     /**
-     * @brief Finds the value requested by `find`.
+     * @brief Locate a record by ID without requiring that it exist.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const ScopeRecord *find(ScopeId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `require`.
+     * @brief Retrieve the required entry and report a missing or incompatible entry.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const ScopeRecord &require(ScopeId id) const;
 
     /**
-     * @brief Performs the `scopeOf` operation.
+     * @brief Look up the lexical scope associated with a node.
      *
-     * @param node Value supplied for `node`.
-     * @return Value produced by the operation.
+     * @param node AST node associated with the requested scope or operation.
+     * @return Associated scope ID, or an empty optional if the node is unbound.
      */
     std::optional<ScopeId> scopeOf(const ast::Node &node) const noexcept;
 
     /**
-     * @brief Performs the `parentOf` operation.
+     * @brief Follow one scope link towards the root.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @return Enclosing scope ID, or an empty optional for a root.
      */
     std::optional<ScopeId> parentOf(ScopeId id) const;
 
     /**
-     * @brief Performs the `ancestors` operation.
+     * @brief Collect enclosing scopes, optionally starting with the scope itself.
      *
-     * @param id Value supplied for `id`.
-     * @param includeSelf Value supplied for `includeSelf`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @param includeSelf Whether the requested scope appears in its own ancestry.
+     * @return Scope IDs encountered along the parent chain.
      */
     std::vector<ScopeId> ancestors(ScopeId id, bool includeSelf = false) const;
 
@@ -108,7 +117,8 @@ struct SymbolRecord {
 };
 
 /**
- * Generic symbol index layered over ScopeGraph. It provides lexical lookup but
+ * @class SymbolTable
+ * @brief Generic symbol index layered over ScopeGraph. It provides lexical lookup but
  * does not prescribe declaration kinds, visibility, overload rules, or types.
  */
 class SymbolTable final {
@@ -116,72 +126,69 @@ public:
     /**
      * @brief Constructs a `SymbolTable` instance.
      *
-     * @param scopes Value supplied for `scopes`.
+     * @param scopes Scope graph used to follow enclosing declarations.
      */
     explicit SymbolTable(const ScopeGraph &scopes) : scopes_{&scopes} {}
 
     SymbolTable(const ScopeGraph &&) = delete; // Cannot borrow a temporary graph.
 
     /**
-     * @brief Performs the `declare` operation.
+     * @brief Add a named symbol and associate it with its declaring scope.
      *
-     * @param name Value supplied for `name`.
-     * @param scope Value supplied for `scope`.
-     * @param category Value supplied for `category`.
-     * @param declaration Value supplied for `declaration`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param scope Scope whose local declarations are considered.
+     * @param category Symbol classification used by semantic analysis.
+     * @param declaration AST node introducing the symbol, when available.
+     * @return Identifier of the newly declared symbol.
      */
     SymbolId
     declare(std::string name, ScopeId scope, std::string category = {}, const ast::Node *declaration = nullptr);
 
     /**
-     * @brief Finds the value requested by `find`.
+     * @brief Locate a record by ID without requiring that it exist.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const SymbolRecord *find(SymbolId id) const noexcept;
 
     /**
-     * @brief Returns the value required by `require`.
+     * @brief Retrieve the required entry and report a missing or incompatible entry.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     const SymbolRecord &require(SymbolId id) const;
 
     /**
-     * @brief Performs the `lookupLocal` operation.
+     * @brief Look up a name without following enclosing scope links.
      *
-     * @param name Value supplied for `name`.
-     * @param scope Value supplied for `scope`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param scope Scope whose local declarations are considered.
+     * @return Symbols with that name declared directly in the given scope.
      */
     std::vector<SymbolId> lookupLocal(const std::string &name, ScopeId scope) const;
 
     /**
-     * @brief Resolves data through `resolve`.
+     * @brief Resolve a name from a starting scope through its enclosing scopes.
      *
-     * @param name Value supplied for `name`.
-     * @param from Value supplied for `from`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param from Scope where the name search begins.
+     * @return Matching visible symbol IDs.
      */
     std::vector<SymbolId> resolve(const std::string &name, ScopeId from) const;
 
     /**
-     * @brief Resolves data through `resolveFirst`.
+     * @brief Find the first visible symbol for a name.
      *
-     * @param name Value supplied for `name`.
-     * @param from Value supplied for `from`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param from Scope where the name search begins.
+     * @return First matching symbol ID, or an empty optional if none is visible.
      */
     std::optional<SymbolId> resolveFirst(const std::string &name, ScopeId from) const;
 
     /**
-     * @brief Performs the `mutableRecord` operation.
+     * @brief Look up a symbol for an in-place update.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
      */
     SymbolRecord &mutableRecord(SymbolId id);
 
@@ -196,8 +203,8 @@ private:
         /**
          * @brief Invokes the callable object.
          *
-         * @param key Value supplied for `key`.
-         * @return Value produced by the operation.
+         * @param key Key whose hash is requested.
+         * @return Hash of the supplied key.
          */
         std::size_t operator()(const ScopeNameKey &key) const noexcept;
     };
@@ -209,3 +216,5 @@ private:
 };
 
 } // namespace qilarium::semantics
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SEMANTICS_SYMBOLS_HPP

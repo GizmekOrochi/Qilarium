@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Grammar.hpp
+ * @brief Merge this contribution with the installed grammar and recompile atomically.
+ *
+ * Declares GrammarSymbol, GrammarAction, Production, Grammar.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_GRAMMAR_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_GRAMMAR_HPP
 
 #include "Parser.hpp"
 
@@ -96,10 +104,14 @@ struct Grammar {
         }
     }
 
-    /** Merge this contribution with the installed grammar and recompile atomically. */
+    /**
+     * @brief Merge this contribution with the installed grammar and recompile atomically.
+     */
     void install(ParserRegistry &registry) const;
 
-    /** Replace the complete declarative grammar, preserving unrelated manual rules. */
+    /**
+     * @brief Replace the complete declarative grammar, preserving unrelated manual rules.
+     */
     void replaceIn(ParserRegistry &registry) const;
     void merge(const Grammar &other);
     void removeProduction(const std::string &id);
@@ -107,3 +119,5 @@ struct Grammar {
 };
 
 } // namespace qilarium::parser
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_GRAMMAR_HPP

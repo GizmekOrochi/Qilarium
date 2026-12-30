@@ -1,0 +1,11 @@
+int code = 2;
+switch (code) {
+    case 1:
+    case 2:
+        print("small");
+        break;
+    case 3:
+        print("three");
+    default:
+        print("other");
+}

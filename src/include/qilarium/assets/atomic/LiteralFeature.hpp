@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file LiteralFeature.hpp
+ * @brief Describes a literal feature available to an atomic controller.
+ *
+ * Declares LiteralInfo, LiteralFeature, PatternLiteralFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALFEATURE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALFEATURE_HPP
 
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
@@ -13,6 +21,7 @@ namespace qilarium::assets::atomic {
 class AtomicController;
 
 /**
+ * @struct LiteralInfo
  * @brief Describes a literal feature available to an atomic controller.
  *
  * LiteralInfo contains the metadata needed to identify, document and validate
@@ -22,20 +31,11 @@ class AtomicController;
  * pattern used to recognize it, and its capability dependencies.
  */
 struct LiteralInfo {
-    /**
-     * @brief Unique identifier of the literal feature.
-     */
-    std::string id{};
+    std::string id{}; /**< Unique identifier of the literal feature. */
 
-    /**
-     * @brief Feature version.
-     */
-    std::string version{"0.1.0"};
+    std::string version{"0.1.0"}; /**< Feature version. */
 
-    /**
-     * @brief Human-readable description of the literal.
-     */
-    std::string description{};
+    std::string description{}; /**< Human-readable description of the literal. */
 
     /**
      * @brief AST node kind produced by the literal.
@@ -70,6 +70,7 @@ struct LiteralInfo {
 };
 
 /**
+ * @class LiteralFeature
  * @brief Base interface for literal feature implementations.
  *
  * LiteralFeature defines the common contract used by atomic literal modules.
@@ -110,31 +111,46 @@ public:
     virtual void install(AtomicController &controller) const = 0;
 
 protected:
-    /// @brief Describes the properties available through get() and set().
+    /**
+     * @brief Describes the properties available through get() and set().
+     */
     void reflect(Properties &property) const override;
 
-    /// @brief Fixed features keep their token binding read-only.
+    /**
+     * @brief Fixed features keep their token binding read-only.
+     */
     virtual void setPattern(const TokenPattern &) {
         throw std::logic_error("Read-only property 'pattern'");
     }
 
-    /// @brief Override only when nodeKind is a configurable part of this feature.
+    /**
+     * @brief Override only when nodeKind is a configurable part of this feature.
+     */
     virtual void setNodeKind(const std::string &) {
         throw std::logic_error("Read-only property 'nodeKind'");
     }
 };
 
-/// @brief Shared token and suffix binding for typed literals.
+/**
+ * @class PatternLiteralFeature
+ * @brief Shared token and suffix binding for typed literals.
+ */
 class PatternLiteralFeature : public LiteralFeature {
 protected:
-    /// @brief Keeps the initial pattern for this literal.
+    /**
+     * @brief Keeps the initial pattern for this literal.
+     */
     explicit PatternLiteralFeature(TokenPattern pattern) : pattern_{std::move(pattern)} {}
 
     TokenPattern pattern_{};
 
 private:
-    /// @brief Validates the pattern, including a suffix expression, before replacement.
+    /**
+     * @brief Validates the pattern, including a suffix expression, before replacement.
+     */
     void setPattern(const TokenPattern &pattern) override;
 };
 
 } // namespace qilarium::assets::atomic
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALFEATURE_HPP

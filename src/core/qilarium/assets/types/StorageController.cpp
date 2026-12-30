@@ -1,3 +1,12 @@
+/**
+ * @file StorageController.cpp
+ * @brief Implementation of StorageController in the types module.
+ *
+ * Declares BoundedStorageContext.
+ *
+ * @see qilarium/assets/types/StorageController.hpp
+ */
+
 #include "qilarium/assets/types/StorageController.hpp"
 
 #include <limits>

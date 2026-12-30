@@ -1,0 +1,7 @@
+int add(int a, int b) { return a + b; }
+int multiply(int a, int b) { return a * b; }
+language.types.int.size = 8;
+language.operators.replace("+", "multiply");
+print(V0::functions::add(10, 20));
+print(V0::operators::add(10, 20));
+print(V0::interpret("return 10 + 20;"));

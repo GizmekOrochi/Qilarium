@@ -1,5 +1,7 @@
-/// @file ControlFlow.cpp
-/// @brief Pinned loop headers, sibling iteration branches and switch fall-through.
+/**
+ * @file ControlFlow.cpp
+ * @brief Pinned loop headers, sibling iteration branches and switch fall-through.
+ */
 #include "Execution.hpp"
 
 namespace qilarium::language::detail {

@@ -1,0 +1,3 @@
+string name = "Ada";
+print("Hello,", name);
+print(6 * 7);

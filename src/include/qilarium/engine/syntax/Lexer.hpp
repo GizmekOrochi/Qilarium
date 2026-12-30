@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Lexer.hpp
+ * @brief Result produced by an extension-defined lexical rule.
+ *
+ * Declares MatchDisposition, RuleForm, SelectionPolicy, LexerDefaults, ModeTransition, TokenRuleMatch.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_LEXER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_LEXER_HPP
 
 #include "../foundation/registry/Registry.hpp"
 #include "../syntax/Token.hpp"
@@ -18,13 +26,41 @@
 
 namespace qilarium::lexer {
 
-enum class MatchDisposition { Emit, Skip, Error };
-enum class RuleForm { Literal, Regex, Function };
+/**
+ * @enum MatchDisposition
+ * @brief Action taken after a lexical rule consumes input.
+ */
+enum class MatchDisposition {
+    Emit, /**< Append the recognized token to the stream. */
+    Skip, /**< Consume the matched input without emitting a token. */
+    Error /**< Report the matched input as a lexical error. */
+};
+/**
+ * @enum RuleForm
+ * @brief Representation used to recognize the next input fragment.
+ */
+enum class RuleForm {
+    Literal, /**< Match a fixed spelling. */
+    Regex, /**< Match a registered regular expression. */
+    Function /**< Invoke an extension-supplied recognizer. */
+};
 enum class SelectionPolicy { LongestMatch, LegacyOrder };
 enum class LexerDefaults { Empty, Legacy };
-enum class ModeTransition { None, Push, Pop, Switch };
+/**
+ * @enum ModeTransition
+ * @brief Change to the lexical mode stack after a matching rule.
+ */
+enum class ModeTransition {
+    None, /**< Continue in the current mode. */
+    Push, /**< Enter the target mode while retaining the current mode beneath it. */
+    Pop, /**< Leave the current mode and resume its parent. */
+    Switch /**< Replace the current mode with the target mode. */
+};
 
-/** Result produced by an extension-defined lexical rule. */
+/**
+ * @struct TokenRuleMatch
+ * @brief Result produced by an extension-defined lexical rule.
+ */
 struct TokenRuleMatch {
     std::size_t length{};
     token::Kind kind{token::Kind::Symbol};
@@ -34,14 +70,16 @@ struct TokenRuleMatch {
     MatchDisposition disposition{MatchDisposition::Emit};
     std::string code{}, message{};
 
-    /** Distinguish an intentional empty transformed text from the default raw text. */
-    bool preserveEmptyText{};
+    bool preserveEmptyText{}; /**< Distinguish an intentional empty transformed text from the default raw text. */
 };
 
-/** Extension lexical rule. The callback sees the unconsumed source suffix. */
+/**
+ * @brief Extension lexical rule. The callback sees the unconsumed source suffix.
+ */
 using TokenRuleFn = std::function<std::optional<TokenRuleMatch>(std::string_view)>;
 
 /**
+ * @class LexerRegistry
  * @brief Configures lexical analysis rules and token definitions.
  *
  * LexerRegistry contains the language-specific parts of lexical analysis:
@@ -66,10 +104,12 @@ public:
     /**
      * @brief Creates a lexer registry.
      *
-     * The registry starts with default identifier rules compatible with common
-     * C-like identifiers and default line and block comment delimiters.
+     * The legacy defaults recognize C-like identifiers and line and block comments.
+     * An empty registry lets the host choose every recognition rule.
      *
      * @param duplicatePolicy Policy used when duplicate registrations occur.
+     * @param[in] defaults Choose built-in legacy tokens or an empty initial rule set.
+     * @param[in] policy Select the first eligible match or the longest match.
      */
     explicit LexerRegistry(
         registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error,
@@ -111,7 +151,7 @@ public:
     registry::RegisterStatus symbol(std::string symbol);
 
     /**
-     * Registers a custom lexical recognizer. Higher priority rules run first.
+     * @brief Registers a custom lexical recognizer. Higher priority rules run first.
      * A rule rejects input by returning std::nullopt and accepts it by returning
      * a positive consumed length plus the token to emit.
      */
@@ -207,9 +247,7 @@ public:
     };
 
     /**
-     * @brief Performs the `tokenRules` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Inspect the token rules installed in the lexer.
      */
     const std::vector<TokenRuleEntry> &tokenRules() const noexcept;
     registry::RegisterStatus literal(std::string id, ids::TokenKind kind, std::string text, int priority = 0);
@@ -229,7 +267,9 @@ public:
     void replaceRule(const std::string &id, TokenRuleEntry replacement);
     void validate() const;
 
-    /** Identity of the current definition, preserved by copies. */
+    /**
+     * @brief Identity of the current definition, preserved by copies.
+     */
     const std::shared_ptr<const int> &revision() const noexcept {
         return revision_;
     }
@@ -283,6 +323,7 @@ private:
 };
 
 /**
+ * @class Lexer
  * @brief Converts source text into a sequence of tokens.
  *
  * Lexer performs the actual source scan using configuration stored in a
@@ -355,3 +396,5 @@ private:
 };
 
 } // namespace qilarium::lexer
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_LEXER_HPP

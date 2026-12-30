@@ -1,0 +1,8 @@
+int temperature = 18;
+if (temperature < 10) {
+    print("cold");
+} else if (temperature < 25) {
+    print("mild");
+} else {
+    print("hot");
+}

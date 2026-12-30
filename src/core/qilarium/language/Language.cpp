@@ -1,5 +1,7 @@
-/// @file Language.cpp
-/// @brief Independent branch heads and interpreters sharing immutable versions.
+/**
+ * @file Language.cpp
+ * @brief Independent branch heads and interpreters sharing immutable versions.
+ */
 #include <qilarium/language/Language.hpp>
 
 namespace qilarium::language {

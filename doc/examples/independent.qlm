@@ -1,0 +1,6 @@
+Language a = fork();
+Language b = fork();
+a.types.int.size = 8;
+b.features.arithmetic.precedence = 40;
+Language c = merge(a, b);
+print(c.types.int.size, c.features.arithmetic.precedence);

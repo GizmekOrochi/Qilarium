@@ -1,0 +1,4 @@
+int a = 10;
+language.types.int.size = 8;
+int b = 20;
+print(a + b);

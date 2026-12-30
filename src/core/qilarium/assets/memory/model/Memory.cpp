@@ -1,3 +1,10 @@
+/**
+ * @file Memory.cpp
+ * @brief Implementation of Memory in the model module.
+ *
+ * @see qilarium/assets/memory/model/Memory.hpp
+ */
+
 #include "qilarium/assets/memory/model/Memory.hpp"
 
 #include <limits>

@@ -1,3 +1,10 @@
+/**
+ * @file Grammar.cpp
+ * @brief Implementation of Grammar in the syntax module.
+ *
+ * @see qilarium/engine/syntax/Grammar.hpp
+ */
+
 #include "qilarium/engine/syntax/Grammar.hpp"
 
 #include <algorithm>

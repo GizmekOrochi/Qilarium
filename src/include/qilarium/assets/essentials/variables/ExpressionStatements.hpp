@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file ExpressionStatements.hpp
+ * @brief Installs expression statements.
+ *
+ * Declares ExpressionStatementsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_EXPRESSIONSTATEMENTS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_EXPRESSIONSTATEMENTS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::variables {
 
 /**
+ * @class ExpressionStatementsFeature
  * @brief Installs expression statements.
  *
  * ExpressionStatementsFeature allows any expression followed by the configured
@@ -61,3 +70,5 @@ EssentialPack expressionStatements();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::variables
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_EXPRESSIONSTATEMENTS_HPP

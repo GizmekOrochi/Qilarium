@@ -1,6 +1,9 @@
-/// @file LanguageDefinition.hpp
-/// @brief Immutable published set of language contributions.
-#pragma once
+/**
+ * @file LanguageDefinition.hpp
+ * @brief Immutable published set of language contributions.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_LANGUAGEDEFINITION_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_LANGUAGEDEFINITION_HPP
 
 #include "Feature.hpp"
 
@@ -9,18 +12,27 @@
 
 namespace qilarium::language {
 
-/// Immutable published set of language contributions.
+/**
+ * @class LanguageDefinition
+ * @brief Immutable published set of language contributions.
+ */
 class LanguageDefinition {
 public:
     using Features = std::map<FeatureId, Feature, std::less<>>;
 
-    /// Check descriptor names, missing prerequisites and cycles.
+    /**
+     * @brief Check descriptor names, missing prerequisites and cycles.
+     */
     explicit LanguageDefinition(Features features);
 
-    /// Return contributions ordered by identifier.
+    /**
+     * @brief Return contributions ordered by identifier.
+     */
     const Features &features() const noexcept;
 
-    /// Look up a required feature or throw std::out_of_range.
+    /**
+     * @brief Look up a required feature or throw std::out_of_range.
+     */
     const Feature &get(std::string_view id) const;
 
 private:
@@ -32,3 +44,5 @@ private:
 };
 
 } // namespace qilarium::language
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_LANGUAGEDEFINITION_HPP

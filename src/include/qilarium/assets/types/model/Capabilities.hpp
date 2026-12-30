@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Capabilities.hpp
+ * @brief A named or anonymous logical component of a complex type.
+ *
+ * Declares TypeComponent, CompositionCapability, ComponentLayout, TypeLayout, LayoutContext, LayoutCapability.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_MODEL_CAPABILITIES_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_MODEL_CAPABILITIES_HPP
 
 #include "qilarium/assets/types/model/Type.hpp"
 #include "qilarium/assets/types/model/Storage.hpp"
@@ -15,14 +23,20 @@ namespace qilarium::assets::types {
 
 class TypeController;
 
-/** A named or anonymous logical component of a complex type. */
+/**
+ * @struct TypeComponent
+ * @brief A named or anonymous logical component of a complex type.
+ */
 struct TypeComponent {
     std::string name{};
     TypeId type{};
     ExtensionSet extensions{};
 };
 
-/** Behavior for types that expose logical child components. */
+/**
+ * @class CompositionCapability
+ * @brief Behavior for types that expose logical child components.
+ */
 class CompositionCapability : public TypeCapability {
 public:
     /**
@@ -31,66 +45,88 @@ public:
     virtual ~CompositionCapability() = default;
 
     /**
-     * @brief Returns the value exposed by `components`.
+     * @brief Inspect the ordered components of the aggregate type.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
      */
     virtual std::span<const TypeComponent> components(const TypeDefinition &type) const = 0;
 };
 
-/** Layout of one logical component, expressed in bits. */
+/**
+ * @struct ComponentLayout
+ * @brief Layout of one logical component, expressed in bits.
+ */
 struct ComponentLayout {
     std::size_t componentIndex{};
     std::size_t bitOffset{};
     std::size_t bitSize{};
     std::size_t alignmentBits{1};
 
-    /** Byte offset rounded down. Meaningful only for byte-aligned components. */
+    /**
+     * @brief Byte offset rounded down. Meaningful only for byte-aligned components.
+     */
     std::size_t byteOffset() const noexcept {
         return bitOffset / 8U;
     }
 
-    /** Storage size rounded up to full bytes. */
+    /**
+     * @brief Storage size rounded up to full bytes.
+     */
     std::size_t sizeBytes() const noexcept {
         return (bitSize + 7U) / 8U;
     }
 
-    /** Alignment rounded up to full bytes. */
+    /**
+     * @brief Alignment rounded up to full bytes.
+     */
     std::size_t alignmentBytes() const noexcept {
         return (alignmentBits + 7U) / 8U;
     }
 
-    /** True when this component starts on a byte boundary. */
+    /**
+     * @brief True when this component starts on a byte boundary.
+     */
     bool byteAligned() const noexcept {
         return bitOffset % 8U == 0U;
     }
 };
 
-/** Layout produced by the active layout semantics for a type. */
+/**
+ * @struct TypeLayout
+ * @brief Layout produced by the active layout semantics for a type.
+ */
 struct TypeLayout {
     std::size_t bitSize{};
     std::size_t alignmentBits{1};
     std::vector<ComponentLayout> components{};
     ExtensionSet extensions{};
 
-    /** Storage size rounded up to full bytes. */
+    /**
+     * @brief Storage size rounded up to full bytes.
+     */
     std::size_t sizeBytes() const noexcept {
         return (bitSize + 7U) / 8U;
     }
 
-    /** Alignment rounded up to full bytes. */
+    /**
+     * @brief Alignment rounded up to full bytes.
+     */
     std::size_t alignmentBytes() const noexcept {
         return (alignmentBits + 7U) / 8U;
     }
 
-    /** True when both size and alignment are byte-addressable. */
+    /**
+     * @brief True when both size and alignment are byte-addressable.
+     */
     bool byteAddressable() const noexcept {
         return bitSize % 8U == 0U && alignmentBits % 8U == 0U;
     }
 };
 
-/** Recursive layout context passed to custom layout behaviors. */
+/**
+ * @class LayoutContext
+ * @brief Recursive layout context passed to custom layout behaviors.
+ */
 class LayoutContext {
 public:
     /**
@@ -99,22 +135,23 @@ public:
     virtual ~LayoutContext() = default;
 
     /**
-     * @brief Returns the value exposed by `types`.
-     *
-     * @return Value produced by the operation.
+     * @brief Access the type registry backing this controller.
      */
     virtual const TypeController &types() const noexcept = 0;
 
     /**
-     * @brief Performs the `layoutOf` operation.
+     * @brief Obtain the layout used for the requested type.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
+     * @return Bit layout resolved for the supplied type.
      */
     virtual TypeLayout layoutOf(const TypeId &type) const = 0;
 };
 
-/** Behavior for a type that can produce a bit layout. */
+/**
+ * @class LayoutCapability
+ * @brief Behavior for a type that can produce a bit layout.
+ */
 class LayoutCapability : public TypeCapability {
 public:
     /**
@@ -123,16 +160,17 @@ public:
     virtual ~LayoutCapability() = default;
 
     /**
-     * @brief Computes the result of `compute`.
+     * @brief Compute bit size, alignment and component positions for the given type.
      *
-     * @param context Value supplied for `context`.
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param context Active context for the operation and its nested requests.
+     * @param type Type definition or identifier used to select the representation.
+     * @return Layout expressed in bits, including the required alignment.
      */
     virtual TypeLayout compute(const LayoutContext &context, const TypeDefinition &type) const = 0;
 };
 
 /**
+ * @class StorageContext
  * @brief Low-level storage context exposed to custom type storage behavior.
  *
  * The context represents one bounded storage operation. Raw loadBits/storeBits
@@ -149,41 +187,40 @@ public:
     virtual ~StorageContext() = default;
 
     /**
-     * @brief Returns the value exposed by `types`.
-     *
-     * @return Value produced by the operation.
+     * @brief Access the type registry backing this controller.
      */
     virtual const TypeController &types() const noexcept = 0;
 
     /**
-     * @brief Performs the `layoutOf` operation.
+     * @brief Obtain the layout used for the requested type.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
+     * @return Bit layout resolved for the supplied type.
      */
     virtual TypeLayout layoutOf(const TypeId &type) const = 0;
 
     /**
-     * @brief Loads data through `loadBits`.
+     * @brief Read an exact bit interval from the backing store.
      *
-     * @param storage Value supplied for `storage`.
-     * @param address Value supplied for `address`.
-     * @param bitSize Value supplied for `bitSize`.
-     * @return Value produced by the operation.
+     * @param storage Backing store used to read or write the bit sequence.
+     * @param address Starting address, expressed in bits.
+     * @param bitSize Number of addressable bits in the requested range.
+     * @return Copy of the requested bit interval.
      */
     virtual BitValue loadBits(const BitStorage &storage, BitAddress address, std::size_t bitSize) const = 0;
 
     /**
      * @brief Stores data through `storeBits`.
      *
-     * @param storage Value supplied for `storage`.
-     * @param address Value supplied for `address`.
-     * @param value Value supplied for `value`.
+     * @param storage Backing store used to read or write the bit sequence.
+     * @param address Starting address, expressed in bits.
+     * @param value Value to store or convert.
      */
     virtual void storeBits(BitStorage &storage, BitAddress address, const BitValue &value) const = 0;
 };
 
 /**
+ * @class StorageCapability
  * @brief Customizes how a type's exact bits are loaded from and stored to bit storage.
  *
  * A type has one bit width: the bits declared by the type are the real bits it
@@ -200,13 +237,13 @@ public:
     virtual ~StorageCapability() = default;
 
     /**
-     * @brief Loads data through `load`.
+     * @brief Decode a value according to the requested type's storage rules.
      *
-     * @param context Value supplied for `context`.
-     * @param type Value supplied for `type`.
-     * @param storage Value supplied for `storage`.
-     * @param address Value supplied for `address`.
-     * @return Value produced by the operation.
+     * @param context Active context for the operation and its nested requests.
+     * @param type Type definition or identifier used to select the representation.
+     * @param storage Backing store used to read or write the bit sequence.
+     * @param address Starting address, expressed in bits.
+     * @return Bit representation decoded by the selected storage policy.
      */
     virtual BitValue
     load(const StorageContext &context, const TypeDefinition &type, const BitStorage &storage, BitAddress address)
@@ -215,11 +252,11 @@ public:
     /**
      * @brief Stores data through `store`.
      *
-     * @param context Value supplied for `context`.
-     * @param type Value supplied for `type`.
-     * @param storage Value supplied for `storage`.
-     * @param address Value supplied for `address`.
-     * @param value Value supplied for `value`.
+     * @param context Active context for the operation and its nested requests.
+     * @param type Type definition or identifier used to select the representation.
+     * @param storage Backing store used to read or write the bit sequence.
+     * @param address Starting address, expressed in bits.
+     * @param value Value to store or convert.
      */
     virtual void store(
         const StorageContext &context,
@@ -230,6 +267,7 @@ public:
 };
 
 /**
+ * @struct TypeMember
  * @brief Non-owning semantic member view exposed by a type.
  *
  * Members need not correspond to storage fields. The component pointer remains
@@ -241,12 +279,16 @@ struct TypeMember {
     const TypeComponent *component{};
     std::size_t componentIndex{};
 
-    /** Member name from the underlying component. */
+    /**
+     * @brief Member name from the underlying component.
+     */
     std::string_view name() const noexcept {
         return component ? std::string_view{component->name} : std::string_view{};
     }
 
-    /** Member type from the underlying component. */
+    /**
+     * @brief Member type from the underlying component.
+     */
     const TypeId &type() const {
         if (!component) {
             throw std::runtime_error("TypeMember::type: member has no component");
@@ -254,7 +296,9 @@ struct TypeMember {
         return component->type;
     }
 
-    /** Typed metadata attached to the underlying component. */
+    /**
+     * @brief Typed metadata attached to the underlying component.
+     */
     const ExtensionSet &extensions() const {
         if (!component) {
             throw std::runtime_error("TypeMember::extensions: member has no component");
@@ -263,7 +307,10 @@ struct TypeMember {
     }
 };
 
-/** Behavior for named member lookup. */
+/**
+ * @class MemberCapability
+ * @brief Behavior for named member lookup.
+ */
 class MemberCapability : public TypeCapability {
 public:
     /**
@@ -272,13 +319,14 @@ public:
     virtual ~MemberCapability() = default;
 
     /**
-     * @brief Finds the value requested by `findMember`.
+     * @brief Look up a member by its declared name.
      *
-     * @param type Value supplied for `type`.
-     * @param name Value supplied for `name`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
+     * @param name Name used to identify the entry.
      */
     virtual std::optional<TypeMember> findMember(const TypeDefinition &type, std::string_view name) const = 0;
 };
 
 } // namespace qilarium::assets::types
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_MODEL_CAPABILITIES_HPP

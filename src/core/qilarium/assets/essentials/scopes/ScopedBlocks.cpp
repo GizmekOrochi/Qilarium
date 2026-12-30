@@ -1,3 +1,10 @@
+/**
+ * @file ScopedBlocks.cpp
+ * @brief Implementation of ScopedBlocks in the scopes module.
+ *
+ * @see qilarium/assets/essentials/scopes/ScopedBlocks.hpp
+ */
+
 #include "qilarium/assets/essentials/scopes/ScopedBlocks.hpp"
 
 #include "qilarium/assets/essentials/EssentialTraits.hpp"

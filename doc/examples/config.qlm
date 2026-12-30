@@ -1,0 +1,5 @@
+language.features.define("cfg", "count", 4, "label", "batch");
+language.features.cfg.count += 3;
+print(language.features.cfg.label, language.features.cfg.count);
+language.features.remove("cfg");
+print(V1::features::cfg.count, V2::features::cfg.count);

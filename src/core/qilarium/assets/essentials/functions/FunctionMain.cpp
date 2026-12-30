@@ -1,3 +1,10 @@
+/**
+ * @file FunctionMain.cpp
+ * @brief Implementation of FunctionMain in the functions module.
+ *
+ * @see qilarium/assets/essentials/functions/FunctionMain.hpp
+ */
+
 #include "qilarium/assets/essentials/functions/FunctionMain.hpp"
 
 #include "qilarium/assets/essentials/EssentialsController.hpp"

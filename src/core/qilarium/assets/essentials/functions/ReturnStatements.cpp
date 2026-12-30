@@ -1,3 +1,10 @@
+/**
+ * @file ReturnStatements.cpp
+ * @brief Implementation of ReturnStatements in the functions module.
+ *
+ * @see qilarium/assets/essentials/functions/ReturnStatements.hpp
+ */
+
 #include "qilarium/assets/essentials/functions/ReturnStatements.hpp"
 
 #include "qilarium/assets/essentials/EssentialTraits.hpp"

@@ -1,0 +1,3 @@
+print(language.features.arithmetic.get());
+print(language.features.arithmetic.precedence);
+print(language.types.int.bits, language.types.int.size);

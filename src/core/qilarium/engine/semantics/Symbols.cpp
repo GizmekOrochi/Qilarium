@@ -1,3 +1,10 @@
+/**
+ * @file Symbols.cpp
+ * @brief Implementation of Symbols in the semantics module.
+ *
+ * @see qilarium/engine/semantics/Symbols.hpp
+ */
+
 #include "qilarium/engine/semantics/Symbols.hpp"
 
 #include <functional>

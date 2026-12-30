@@ -1,3 +1,10 @@
+/**
+ * @file StandardPreprocessing.cpp
+ * @brief Implementation of StandardPreprocessing in the source module.
+ *
+ * @see qilarium/engine/source/StandardPreprocessing.hpp
+ */
+
 #include "qilarium/engine/source/StandardPreprocessing.hpp"
 
 #include <cctype>

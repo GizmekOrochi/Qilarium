@@ -1,3 +1,10 @@
+/**
+ * @file MemoryController.cpp
+ * @brief Implementation of MemoryController in the memory module.
+ *
+ * @see qilarium/assets/memory/MemoryController.hpp
+ */
+
 #include "qilarium/assets/memory/MemoryController.hpp"
 
 #include <limits>

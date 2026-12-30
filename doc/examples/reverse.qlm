@@ -1,0 +1,4 @@
+int old = 2;
+language.types.int.size = 8;
+language.conversions.add("V0::int", "int");
+old = 3;

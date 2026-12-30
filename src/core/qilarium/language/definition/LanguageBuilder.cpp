@@ -1,5 +1,7 @@
-/// @file LanguageBuilder.cpp
-/// @brief Freeze descriptors and stage each installation in an isolated engine.
+/**
+ * @file LanguageBuilder.cpp
+ * @brief Freeze descriptors and stage each installation in an isolated engine.
+ */
 #include <qilarium/language/definition/LanguageBuilder.hpp>
 #include <qilarium/language/versioning/DependencyGraph.hpp>
 

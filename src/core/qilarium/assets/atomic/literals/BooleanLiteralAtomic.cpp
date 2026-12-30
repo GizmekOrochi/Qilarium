@@ -1,3 +1,10 @@
+/**
+ * @file BooleanLiteralAtomic.cpp
+ * @brief Implementation of BooleanLiteralAtomic in the literals module.
+ *
+ * @see qilarium/assets/atomic/literals/BooleanLiteralAtomic.hpp
+ */
+
 #include "qilarium/assets/atomic/literals/BooleanLiteralAtomic.hpp"
 #include "qilarium/assets/atomic/AtomicIds.hpp"
 #include "qilarium/assets/AssetTraits.hpp"

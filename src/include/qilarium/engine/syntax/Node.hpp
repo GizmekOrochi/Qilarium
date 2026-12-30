@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Node.hpp
+ * @brief Shared pointer used to reference AST nodes.
+ *
+ * Declares FieldKind, FieldSchema, NodeSchema, Node, NodeRegistry.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_NODE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_NODE_HPP
 
 #include "../foundation/Ids.hpp"
 #include "../foundation/registry/Registry.hpp"
@@ -39,6 +47,7 @@ using NodeList = std::vector<NodePtr>;
 using Field = std::variant<std::monostate, int, double, bool, std::string, NodePtr, NodeList, std::any>;
 
 /**
+ * @enum FieldKind
  * @brief Supported schema field types.
  *
  * A FieldKind describes which alternative of Field is accepted by a schema.
@@ -52,28 +61,27 @@ enum class FieldKind {
     String,
     Node,
     NodeListField,
-    /** Arbitrary extension-owned C++ value stored through std::any. */
+    /**
+     * @brief Arbitrary extension-owned C++ value stored through std::any.
+     */
     Opaque
 };
 
 /**
+ * @struct FieldSchema
  * @brief Describes a field accepted by a node schema.
  *
  * A field schema defines the expected field name and type, whether the field
  * is required, and optional restrictions on child node kinds or traits.
  */
 struct FieldSchema {
-    /** Name used to store the field inside the node. */
-    std::string name{};
+    std::string name{}; /**< Name used to store the field inside the node. */
 
-    /** Expected value type for the field. */
-    FieldKind kind{FieldKind::Any};
+    FieldKind kind{FieldKind::Any}; /**< Expected value type for the field. */
 
-    /** Whether validation requires this field to be present. */
-    bool required{true};
+    bool required{true}; /**< Whether validation requires this field to be present. */
 
-    /** Node kinds accepted when the field contains child nodes. */
-    std::vector<std::string> allowedNodeKinds{};
+    std::vector<std::string> allowedNodeKinds{}; /**< Node kinds accepted when the field contains child nodes. */
 
     /**
      * @brief Traits accepted for child nodes.
@@ -85,17 +93,16 @@ struct FieldSchema {
 };
 
 /**
+ * @struct NodeSchema
  * @brief Describes a node kind and its validation rules.
  *
  * Schemas are registered in NodeRegistry and define the expected structure of
  * AST nodes created by language features.
  */
 struct NodeSchema {
-    /** Node kind handled by this schema. */
-    std::string kind{};
+    std::string kind{}; /**< Node kind handled by this schema. */
 
-    /** Fields that can appear on nodes of this kind. */
-    std::vector<FieldSchema> fields{};
+    std::vector<FieldSchema> fields{}; /**< Fields that can appear on nodes of this kind. */
 
     /**
      * @brief Traits provided by this node kind.
@@ -105,11 +112,11 @@ struct NodeSchema {
      */
     std::vector<std::string> traits{};
 
-    /** Optional human-readable documentation for the node kind. */
-    std::string doc{};
+    std::string doc{}; /**< Optional human-readable documentation for the node kind. */
 };
 
 /**
+ * @class Node
  * @brief Generic abstract syntax tree node.
  *
  * A node is identified by a string kind and stores its data in named fields.
@@ -308,33 +315,37 @@ public:
      */
     const NodeList &list(const ids::FieldName &name) const;
 
-    /** Attach a source span to this node without making span a schema field. */
+    /**
+     * @brief Attach a source span to this node without making span a schema field.
+     */
     Node &setSpan(diagnostics::SourceSpan span);
 
     /**
-     * @brief Returns the value exposed by `span`.
-     *
-     * @return Value produced by the operation.
+     * @brief Read the node's original source extent.
      */
     const diagnostics::SourceSpan &span() const noexcept;
 
-    /** Language-defined metadata that is not part of structural AST validation. */
+    /**
+     * @brief Language-defined metadata that is not part of structural AST validation.
+     */
     metadata::MetadataStore &metadata() noexcept;
 
     /**
-     * @brief Returns the value exposed by `metadata`.
-     *
-     * @return Value produced by the operation.
+     * @brief Inspect the metadata attached to this node.
      */
     const metadata::MetadataStore &metadata() const noexcept;
 
-    /** Store an arbitrary extension-owned value as a structural field. */
+    /**
+     * @brief Store an arbitrary extension-owned value as a structural field.
+     */
     template <typename T>
     Node &setOpaque(std::string name, T value) {
         return set(std::move(name), std::any{std::move(value)});
     }
 
-    /** Retrieve an opaque structural field by its concrete C++ type. */
+    /**
+     * @brief Retrieve an opaque structural field by its concrete C++ type.
+     */
     template <typename T>
     const T *opaque(const std::string &name) const {
         const Field &value{field(name)};
@@ -350,6 +361,7 @@ private:
 };
 
 /**
+ * @class NodeRegistry
  * @brief Stores node schemas and validates AST structures.
  *
  * NodeRegistry defines the structural rules for generic AST nodes. Language
@@ -475,3 +487,5 @@ private:
 };
 
 } // namespace qilarium::ast
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_NODE_HPP

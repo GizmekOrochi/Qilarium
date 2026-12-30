@@ -1,0 +1,6 @@
+int product(int a, int b) { return a * b; }
+language.operators.replace("+", product);
+print(6 + 7);
+print(V0::operators::add(6, 7));
+language.operators.remove("+");
+print(6 + 7);

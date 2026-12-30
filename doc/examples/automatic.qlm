@@ -1,0 +1,2 @@
+auto identity(auto x) { return x; }
+print(identity(4), identity("four"));

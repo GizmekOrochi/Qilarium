@@ -1,0 +1,2 @@
+print(interpret("language.types.int.size = 8; return sizeof(int);"));
+print(language.version, sizeof(int));

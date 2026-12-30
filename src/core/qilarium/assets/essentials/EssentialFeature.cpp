@@ -1,3 +1,10 @@
+/**
+ * @file EssentialFeature.cpp
+ * @brief Implementation of EssentialFeature in the essentials module.
+ *
+ * @see qilarium/assets/essentials/EssentialFeature.hpp
+ */
+
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 #include <utility>

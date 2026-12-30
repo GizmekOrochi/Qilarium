@@ -1,3 +1,10 @@
+/**
+ * @file Functions.cpp
+ * @brief Implementation of Functions in the functions module.
+ *
+ * @see qilarium/assets/essentials/functions/Functions.hpp
+ */
+
 #include "qilarium/assets/essentials/functions/Functions.hpp"
 
 #include "qilarium/assets/essentials/functions/FunctionMain.hpp"

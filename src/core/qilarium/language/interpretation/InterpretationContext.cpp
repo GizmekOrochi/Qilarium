@@ -1,5 +1,7 @@
-/// @file InterpretationContext.cpp
-/// @brief Keep the current unit pinned while allowing a new version for its successor.
+/**
+ * @file InterpretationContext.cpp
+ * @brief Keep the current unit pinned while allowing a new version for its successor.
+ */
 #include <qilarium/language/interpretation/InterpretationContext.hpp>
 
 #include "SourceRanges.hpp"

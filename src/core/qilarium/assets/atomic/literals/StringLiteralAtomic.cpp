@@ -1,3 +1,10 @@
+/**
+ * @file StringLiteralAtomic.cpp
+ * @brief Implementation of StringLiteralAtomic in the literals module.
+ *
+ * @see qilarium/assets/atomic/literals/StringLiteralAtomic.hpp
+ */
+
 #include "qilarium/assets/atomic/literals/StringLiteralAtomic.hpp"
 #include "qilarium/assets/atomic/AtomicIds.hpp"
 #include "qilarium/assets/AssetTraits.hpp"

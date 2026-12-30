@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file Qilarium.hpp
+ * @brief Umbrella header for applications embedding the Qilarium language and engine.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_HPP
+#define QILARIUM_PUBLIC_QILARIUM_HPP
 
 // Qilarium intentionally exposes one public umbrella header. Individual qilarium/...
 // headers remain available internally and for advanced builds.
@@ -97,3 +103,5 @@
 #include "qilarium/language/Features.hpp"
 #include "qilarium/language/versioning/DependencyGraph.hpp"
 #include "qilarium/language/interpretation/Inspection.hpp"
+
+#endif // QILARIUM_PUBLIC_QILARIUM_HPP

@@ -1,5 +1,7 @@
-/// @file SourceRanges.hpp
-/// @brief Byte offsets in immutable sources. No language tokens are produced here.
+/**
+ * @file SourceRanges.hpp
+ * @brief Byte offsets in immutable sources. No language tokens are produced here.
+ */
 #pragma once
 
 #include <qilarium/language/interpretation/InterpretationUnit.hpp>
@@ -57,7 +59,9 @@ inline Text word(Text &input) {
     return result;
 }
 
-/// Consume a Vn::T, Vn::type::T or Vn::types::T suffix after the revision word.
+/**
+ * @brief Consume a Vn::T, Vn::type::T or Vn::types::T suffix after the revision word.
+ */
 inline Text historicalType(Text &tail) {
     tail = clean(tail.substr(2));
     if (tail.starts_with("types::")) {
@@ -68,16 +72,24 @@ inline Text historicalType(Text &tail) {
     return word(tail);
 }
 
-/// Return the matching delimiter's index. Ignore quoted delimiters and comments.
+/**
+ * @brief Return the matching delimiter's index. Ignore quoted delimiters and comments.
+ */
 std::size_t matching(Text input, std::size_t at);
 
-/// Remove a parenthesized or braced group and return its interior.
+/**
+ * @brief Remove a parenthesized or braced group and return its interior.
+ */
 Text group(Text &input, char delimiter);
 
-/// Split at top-level separators. Empty components are significant in for headers.
+/**
+ * @brief Split at top-level separators. Empty components are significant in for headers.
+ */
 std::vector<Text> split(Text input, char delimiter);
 
-/// Find the end of one statement including any associated else or do-while tail.
+/**
+ * @brief Find the end of one statement including any associated else or do-while tail.
+ */
 std::size_t boundary(Text input, std::size_t depth = 0);
 
 } // namespace qilarium::language::detail

@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Token.hpp
+ * @brief Categories of lexical tokens produced by the lexer.
+ *
+ * Declares Kind, Token.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_TOKEN_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_TOKEN_HPP
 
 #include "../foundation/Diagnostic.hpp"
 
@@ -7,6 +15,7 @@
 namespace qilarium::token {
 
 /**
+ * @enum Kind
  * @brief Categories of lexical tokens produced by the lexer.
  *
  * The token kind describes the general role of a token without storing
@@ -15,30 +24,24 @@ namespace qilarium::token {
  * appropriately.
  */
 enum class Kind {
-    /** Identifier token, such as a variable or function name. */
-    Identifier,
+    Identifier, /**< Identifier token, such as a variable or function name. */
 
-    /** Reserved language keyword registered by the active language. */
-    Keyword,
+    Keyword, /**< Reserved language keyword registered by the active language. */
 
-    /** Punctuation or operator symbol. */
-    Symbol,
+    Symbol, /**< Punctuation or operator symbol. */
 
-    /** Integer literal. */
-    Integer,
+    Integer, /**< Integer literal. */
 
-    /** Floating-point literal. */
-    Float,
+    Float, /**< Floating-point literal. */
 
-    /** String literal. */
-    String,
+    String, /**< String literal. */
 
-    /** End-of-input marker used to safely terminate token streams. */
-    End,
+    End, /**< End-of-input marker used to safely terminate token streams. */
     Custom
 };
 
 /**
+ * @struct Token
  * @brief Represents a single lexical token produced by the lexer.
  *
  * A token stores its category, original text and optional literal suffix.
@@ -46,11 +49,9 @@ enum class Kind {
  * location where the token appeared.
  */
 struct Token {
-    /** General category of the token. */
-    Kind kind{Kind::End};
+    Kind kind{Kind::End}; /**< General category of the token. */
 
-    /** Semantic token spelling; legacy recognizers may decode or transform it. */
-    std::string text{};
+    std::string text{}; /**< Semantic token spelling; legacy recognizers may decode or transform it. */
 
     /**
      * @brief Optional suffix attached to a literal.
@@ -60,28 +61,28 @@ struct Token {
      */
     std::string suffix{};
 
-    /** Full source range occupied by the token. */
-    diagnostics::SourceSpan span{};
+    diagnostics::SourceSpan span{}; /**< Full source range occupied by the token. */
 
-    /** One-based source line where the token starts. */
-    int line{1};
+    int line{1}; /**< One-based source line where the token starts. */
 
-    /** One-based source column where the token starts. */
-    int column{1};
+    int column{1}; /**< One-based source column where the token starts. */
 
     /**
-     * Optional extension-defined token class used by parser registries.
+     * @brief Optional extension-defined token class used by parser registries.
      * When non-empty, parsers may dispatch on this tag before the coarse Kind.
      */
     std::string tag{};
 
-    /** Exact source bytes, including any delimiters and suffixes. */
-    std::string rawText{};
+    std::string rawText{}; /**< Exact source bytes, including any delimiters and suffixes. */
 
-    /** Match string literals with their quotes. Their decoded contents are data. */
+    /**
+     * @brief Match string literals with their quotes. Their decoded contents are data.
+     */
     const std::string &syntaxText() const noexcept {
         return kind == Kind::String ? rawText : text;
     }
 };
 
 } // namespace qilarium::token
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_TOKEN_HPP

@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file MemoryOperations.hpp
+ * @brief Standard raw-load operation. Custom handlers may override it per scope.
+ *
+ * Declares LoadBitsOperation, StoreBitsOperation, DirectLoadBitsHandler, DirectStoreBitsHandler.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYOPERATIONS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYOPERATIONS_HPP
 
 #include "qilarium/assets/memory/behavior/MemoryCapabilities.hpp"
 #include "qilarium/assets/memory/model/Memory.hpp"
@@ -8,7 +16,10 @@
 
 namespace qilarium::assets::memory {
 
-/** Standard raw-load operation. Custom handlers may override it per scope. */
+/**
+ * @struct LoadBitsOperation
+ * @brief Standard raw-load operation. Custom handlers may override it per scope.
+ */
 struct LoadBitsOperation {
     struct Request {
         Address address{};
@@ -18,7 +29,10 @@ struct LoadBitsOperation {
     using Result = types::BitValue;
 };
 
-/** Standard raw-store operation. Custom handlers may override it per scope. */
+/**
+ * @struct StoreBitsOperation
+ * @brief Standard raw-store operation. Custom handlers may override it per scope.
+ */
 struct StoreBitsOperation {
     struct Request {
         Address address{};
@@ -28,29 +42,36 @@ struct StoreBitsOperation {
     using Result = void;
 };
 
-/** Default raw-load implementation delegating to the address-space BitAccess. */
+/**
+ * @class DirectLoadBitsHandler
+ * @brief Default raw-load implementation delegating to the address-space BitAccess.
+ */
 class DirectLoadBitsHandler final : public MemoryOperationHandler<LoadBitsOperation> {
 public:
     /**
-     * @brief Executes the behavior handled by `execute`.
+     * @brief Execute the requested memory operation in the supplied context.
      *
-     * @param context Value supplied for `context`.
-     * @param request Value supplied for `request`.
-     * @return Value produced by the operation.
+     * @param context Active context for the operation and its nested requests.
+     * @param request Arguments specific to the requested operation.
      */
     types::BitValue execute(MemoryContext &context, const Request &request) const override;
 };
 
-/** Default raw-store implementation delegating to the address-space BitAccess. */
+/**
+ * @class DirectStoreBitsHandler
+ * @brief Default raw-store implementation delegating to the address-space BitAccess.
+ */
 class DirectStoreBitsHandler final : public MemoryOperationHandler<StoreBitsOperation> {
 public:
     /**
-     * @brief Executes the behavior handled by `execute`.
+     * @brief Execute the requested memory operation in the supplied context.
      *
-     * @param context Value supplied for `context`.
-     * @param request Value supplied for `request`.
+     * @param context Active context for the operation and its nested requests.
+     * @param request Arguments specific to the requested operation.
      */
     void execute(MemoryContext &context, const Request &request) const override;
 };
 
 } // namespace qilarium::assets::memory
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYOPERATIONS_HPP

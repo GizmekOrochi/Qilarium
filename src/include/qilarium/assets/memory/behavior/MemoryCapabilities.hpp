@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file MemoryCapabilities.hpp
+ * @brief Base class for behavior attached to memory scopes.
+ *
+ * Declares MemoryCapability, MemoryCapabilitySet, MemoryOperationHandler.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYCAPABILITIES_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYCAPABILITIES_HPP
 
 #include <cstddef>
 #include <memory>
@@ -12,7 +20,10 @@ namespace qilarium::assets::memory {
 
 class MemoryContext;
 
-/** Base class for behavior attached to memory scopes. */
+/**
+ * @class MemoryCapability
+ * @brief Base class for behavior attached to memory scopes.
+ */
 class MemoryCapability {
 public:
     /**
@@ -22,7 +33,8 @@ public:
 };
 
 /**
- * Type-indexed behavior registry for memory scopes.
+ * @class MemoryCapabilitySet
+ * @brief Type-indexed behavior registry for memory scopes.
  *
  * Capabilities are indexed by their public interface type. Exactly one active
  * implementation exists per interface in a given scope. Freezing prevents the
@@ -37,10 +49,10 @@ public:
     MemoryCapabilitySet() = default;
 
     /**
-     * @brief Performs the `emplace` operation.
+     * @brief Construct a typed entry directly in the collection.
      *
-     * @param args Value supplied for `args`.
-     * @return Value produced by the operation.
+     * @param args Constructor arguments forwarded to the stored implementation.
+     * @return Reference to the object constructed in the collection.
      */
     template <typename Capability, typename Implementation = Capability, typename... Args>
     const Implementation &emplace(Args &&...args) {
@@ -54,9 +66,9 @@ public:
     }
 
     /**
-     * @brief Checks the condition represented by `has`.
+     * @brief Test for a registered entry without retrieving it.
      *
-     * @return Value produced by the operation.
+     * @return True if the requested entry is present.
      */
     template <typename Capability>
     bool has() const noexcept {
@@ -65,9 +77,9 @@ public:
     }
 
     /**
-     * @brief Returns the value exposed by `get`.
+     * @brief Look up the requested type without throwing for a missing entry.
      *
-     * @return Value produced by the operation.
+     * @return Pointer to the matching entry, or @c nullptr if lookup fails.
      */
     template <typename Capability>
     Capability *get() noexcept {
@@ -77,9 +89,9 @@ public:
     }
 
     /**
-     * @brief Returns the value exposed by `get`.
+     * @brief Look up the requested type without throwing for a missing entry.
      *
-     * @return Value produced by the operation.
+     * @return Pointer to the matching entry, or @c nullptr if lookup fails.
      */
     template <typename Capability>
     const Capability *get() const noexcept {
@@ -89,7 +101,7 @@ public:
     }
 
     /**
-     * @brief Performs the `erase` operation.
+     * @brief Remove an entry by its metadata key.
      */
     template <typename Capability>
     void erase() {
@@ -99,39 +111,39 @@ public:
     }
 
     /**
-     * @brief Resets state through `clear`.
+     * @brief Remove all entries from the mutable collection.
      */
     void clear();
 
     /**
-     * @brief Performs the `freeze` operation.
+     * @brief Prevent further changes to this collection.
      */
     void freeze() noexcept;
 
     /**
-     * @brief Performs the `frozen` operation.
+     * @brief Check whether the collection rejects further mutation.
      *
-     * @return Value produced by the operation.
+     * @return True once changes have been disabled.
      */
     bool frozen() const noexcept;
 
     /**
-     * @brief Performs the `size` operation.
+     * @brief Count the entries currently held by the collection.
      *
-     * @return Value produced by the operation.
+     * @return Number of entries.
      */
     std::size_t size() const noexcept;
 
     /**
-     * @brief Checks the condition represented by `empty`.
+     * @brief Test whether the collection or range has zero length.
      *
-     * @return Value produced by the operation.
+     * @return True if the size is zero.
      */
     bool empty() const noexcept;
 
 private:
     /**
-     * @brief Ensures the invariant required by `ensureMutable`.
+     * @brief Reject an attempt to modify a frozen definition.
      */
     void ensureMutable() const;
 
@@ -139,7 +151,9 @@ private:
     bool frozen_{};
 };
 
-/** Typed handler interface for a memory operation unknown to Qilarium core. */
+/**
+ * @brief Typed handler interface for a memory operation unknown to Qilarium core.
+ */
 template <typename Operation>
 class MemoryOperationHandler : public MemoryCapability {
 public:
@@ -152,13 +166,14 @@ public:
     ~MemoryOperationHandler() override = default;
 
     /**
-     * @brief Executes the behavior handled by `execute`.
+     * @brief Execute the requested memory operation in the supplied context.
      *
-     * @param context Value supplied for `context`.
-     * @param request Value supplied for `request`.
-     * @return Value produced by the operation.
+     * @param context Active context for the operation and its nested requests.
+     * @param request Arguments specific to the requested operation.
      */
     virtual Result execute(MemoryContext &context, const Request &request) const = 0;
 };
 
 } // namespace qilarium::assets::memory
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_BEHAVIOR_MEMORYCAPABILITIES_HPP

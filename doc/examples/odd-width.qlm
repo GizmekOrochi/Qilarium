@@ -1,0 +1,2 @@
+language.types.int.bits = 9;
+print(language.types.int.size, language.types.int.alignmentBits);

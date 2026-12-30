@@ -10,23 +10,32 @@
 namespace qilarium::reflection {
 namespace {
 
-/// @brief Allows non-owning string_view queries without temporary strings.
+/**
+ * @struct NameHash
+ * @brief Allows non-owning string_view queries without temporary strings.
+ */
 struct NameHash {
     using is_transparent = void;
 
-    /// @brief Uses the same hash for an owned name and a view.
+    /**
+     * @brief Uses the same hash for an owned name and a view.
+     */
     std::size_t operator()(std::string_view text) const noexcept {
         return std::hash<std::string_view>{}(text);
     }
 };
 
-/// @brief Maintains deterministic declaration order independently of hash buckets.
+/**
+ * @brief Maintains deterministic declaration order independently of hash buckets.
+ */
 template <class Value>
 struct OrderedIndex {
     std::vector<std::string> names{};
     std::unordered_map<std::string, Value, NameHash, std::equal_to<>> entries{};
 
-    /// @brief Adds a unique name and rolls back if storing the order fails.
+    /**
+     * @brief Adds a unique name and rolls back if storing the order fails.
+     */
     bool insert(std::string name, Value value) {
         auto [it, added]{entries.try_emplace(name, std::move(value))};
         if (!added) {
@@ -42,19 +51,29 @@ struct OrderedIndex {
     }
 };
 
-/// @brief Reports a lookup failure without creating a setting.
+/**
+ * @brief Reports a lookup failure without creating a setting.
+ */
 [[noreturn]] void unknown(std::string_view name) {
     throw std::out_of_range("Unknown property '" + std::string(name) + "'");
 }
 
 } // namespace
 
-/// @brief Per-object, copyable storage for named values.
+/**
+ * @struct Reflectable
+ * @brief Per-object, copyable storage for named values.
+ */
 struct Reflectable::Owned : OrderedIndex<std::any> {};
 
-/// @brief Immutable accessors for the dynamic type observed during declaration.
+/**
+ * @struct Reflectable
+ * @brief Immutable accessors for the dynamic type observed during declaration.
+ */
 struct Reflectable::Table : OrderedIndex<std::pair<Reader, Writer>> {
-    /// @brief Records the dynamic type, which can change during construction.
+    /**
+     * @brief Records the dynamic type, which can change during construction.
+     */
     explicit Table(const std::type_info &type) : owner{type} {}
 
     std::type_index owner;

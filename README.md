@@ -1,8 +1,13 @@
-<p>
-  <strong>Qilarium</strong>
-</p>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./doc/assets/qilarium-dark.svg">
+    <img src="./doc/assets/qilarium.svg" alt="Qilarium" width="224">
+  </picture>
+</h1>
 
 **A programming language you can change while it runs.**
+
+Open [the complete offline documentation](index.html) after extracting this archive.
 
 ---
 
@@ -30,3 +35,15 @@ cmake --build build --parallel
 On Windows with Visual Studio, build with `cmake --build build --config Release --parallel` and run `build/bin/Release/qilarium.exe`. Git Bash is required for CLI integration tests.
 
 Run the [test suite](tests/README.md) with `ctest --test-dir build -C Release --output-on-failure`.
+
+## Build the documentation
+
+Open [the English handbook](doc/site/index.html) directly in a modern browser.
+It includes the language reference, executable examples, revision diagrams,
+engine and asset guides, C++ integration and an offline public-header browser.
+
+Run `make doc` to assemble `doc/_build/html/index.html` with an up-to-date
+header index. The command also includes a generated API when Doxygen is
+installed. No Python, package installation, server or network is required.
+Use `make -j4 doc-test` to compile the C++ examples and replay the recorded
+programs and expected diagnostics. See [the documentation notes](doc/README.md).

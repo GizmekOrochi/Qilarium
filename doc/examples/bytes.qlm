@@ -1,0 +1,3 @@
+string s = "café";
+print(len(s), len("abc"));
+print(int('A'), char(66));

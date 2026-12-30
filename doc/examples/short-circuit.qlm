@@ -1,0 +1,4 @@
+int visits = 0;
+false && (++visits > 0);
+true || (1 / 0 == 0);
+print(visits);

@@ -1,5 +1,7 @@
-/// @file Types.cpp
-/// @brief Primitive layouts, nominal compound types and literal readers.
+/**
+ * @file Types.cpp
+ * @brief Primitive layouts, nominal compound types and literal readers.
+ */
 #include "Contributions.hpp"
 
 namespace qilarium::language::features {

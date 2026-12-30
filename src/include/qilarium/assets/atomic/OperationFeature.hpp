@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file OperationFeature.hpp
+ * @brief Describes the operand structure of an operation.
+ *
+ * Declares OperationArity, OperationInfo, OperationFeature, ConfigurableOperation.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONFEATURE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONFEATURE_HPP
 
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
@@ -11,6 +19,7 @@
 namespace qilarium::assets::atomic {
 
 /**
+ * @enum OperationArity
  * @brief Describes the operand structure of an operation.
  *
  * The arity determines how the operation is parsed and where its operand or
@@ -40,6 +49,7 @@ enum class OperationArity {
 };
 
 /**
+ * @struct OperationInfo
  * @brief Describes an operation feature available to an atomic controller.
  *
  * OperationInfo contains the metadata required to identify, register and
@@ -49,20 +59,11 @@ enum class OperationArity {
  * parsing, and which capabilities it provides or requires.
  */
 struct OperationInfo {
-    /**
-     * @brief Unique identifier of the operation.
-     */
-    std::string id{};
+    std::string id{}; /**< Unique identifier of the operation. */
 
-    /**
-     * @brief Operation version.
-     */
-    std::string version{"0.1.0"};
+    std::string version{"0.1.0"}; /**< Operation version. */
 
-    /**
-     * @brief Human-readable description of the operation.
-     */
-    std::string description{};
+    std::string description{}; /**< Human-readable description of the operation. */
 
     /**
      * @brief Operand structure of the operation.
@@ -114,6 +115,7 @@ struct OperationInfo {
 class AtomicController;
 
 /**
+ * @class OperationFeature
  * @brief Base interface for operation feature implementations.
  *
  * OperationFeature defines the common contract used by atomic operator modules.
@@ -155,47 +157,66 @@ public:
     virtual void install(AtomicController &controller) const = 0;
 
 protected:
-    /// @brief Describes the properties available through get() and set().
+    /**
+     * @brief Describes the properties available through get() and set().
+     */
     void reflect(Properties &property) const override;
 
-    /// @brief Fixed features keep their token binding read-only.
+    /**
+     * @brief Fixed features keep their token binding read-only.
+     */
     virtual void setPattern(const TokenPattern &) {
         throw std::logic_error("Read-only property 'pattern'");
     }
 
-    /// @brief Fixed features keep their grouping policy read-only.
+    /**
+     * @brief Fixed features keep their grouping policy read-only.
+     */
     virtual void setAssociativity(parser::Associativity) {
         throw std::logic_error("Read-only property 'associativity'");
     }
 
-    /// @brief Override only when precedence is a configurable part of this feature.
+    /**
+     * @brief Override only when precedence is a configurable part of this feature.
+     */
     virtual void setPrecedence(int) {
         throw std::logic_error("Read-only property 'precedence'");
     }
 };
 
 /**
+ * @class ConfigurableOperation
  * @brief Shared syntax for built-in operations whose parser bindings are configurable.
  *
  * The settings are consumed at installation. An installed parser owns its copy.
  */
 class ConfigurableOperation : public OperationFeature {
 protected:
-    /// @brief Initializes a pattern, binding power and grouping policy.
+    /**
+     * @brief Initializes a pattern, binding power and grouping policy.
+     */
     ConfigurableOperation(TokenPattern pattern, int precedence, parser::Associativity associativity);
     TokenPattern pattern_{};
     int precedence_{};
     parser::Associativity associativity_{};
 
 private:
-    /// @brief Accepts token text or a parser key. Infix rules do not consume suffixes.
+    /**
+     * @brief Accepts token text or a parser key. Infix rules do not consume suffixes.
+     */
     void setPattern(const TokenPattern &pattern) override;
 
-    /// @brief Rejects binding powers outside the parser's supported range.
+    /**
+     * @brief Rejects binding powers outside the parser's supported range.
+     */
     void setPrecedence(int precedence) override;
 
-    /// @brief Changes grouping for binary operators only.
+    /**
+     * @brief Changes grouping for binary operators only.
+     */
     void setAssociativity(parser::Associativity value) override;
 };
 
 } // namespace qilarium::assets::atomic
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONFEATURE_HPP

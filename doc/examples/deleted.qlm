@@ -1,0 +1,4 @@
+language.features.define("cfg", "limit", 3);
+language.features.remove("cfg");
+print(V1::features::cfg.limit);
+print(language.features.cfg.limit);

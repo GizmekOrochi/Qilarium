@@ -1,0 +1,6 @@
+int old = 7;
+language.types.int.size = 8;
+int fresh = 9;
+print(sizeof(old), sizeof(fresh));
+print(reflect(old).revision, reflect(fresh).revision);
+print(V0::types::int.bits, language.types.int.bits);

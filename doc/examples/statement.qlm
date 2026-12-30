@@ -1,0 +1,3 @@
+void emit(int x) { print("value", x); }
+language.grammar.add("show", "emit");
+show 20 + 22;

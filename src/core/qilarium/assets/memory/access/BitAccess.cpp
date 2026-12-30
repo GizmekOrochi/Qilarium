@@ -1,3 +1,10 @@
+/**
+ * @file BitAccess.cpp
+ * @brief Implementation of BitAccess in the access module.
+ *
+ * @see qilarium/assets/memory/access/BitAccess.hpp
+ */
+
 #include "qilarium/assets/memory/access/BitAccess.hpp"
 
 namespace qilarium::assets::memory {
@@ -5,53 +12,53 @@ namespace qilarium::assets::memory {
 /**
  * @brief Constructs a `BitStorageAccess` instance.
  *
- * @param bitSize Value supplied for `bitSize`.
+ * @param[in] bitSize Number of bits in the requested range.
  */
 BitStorageAccess::BitStorageAccess(std::size_t bitSize) : storage_{bitSize} {}
 
 /**
- * @brief Implements the `bitSize` operation.
+ * @brief Report the addressable capacity in bits.
  *
- * @return Value produced by the operation.
+ * @return Total bit count. The first addressed bit has offset zero.
  */
 std::size_t BitStorageAccess::bitSize() const noexcept {
     return storage_.bitSize();
 }
 
 /**
- * @brief Loads data through `loadBits`.
+ * @brief Read a contiguous range in bit coordinates.
  *
- * @param bitOffset Value supplied for `bitOffset`.
- * @param bitSize Value supplied for `bitSize`.
- * @return Value produced by the operation.
+ * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+ * @param[in] bitSize Number of bits in the requested range.
+ * @return A BitValue containing the requested bits.
  */
 types::BitValue BitStorageAccess::loadBits(std::size_t bitOffset, std::size_t bitSize) const {
     return storage_.loadBits(types::BitAddress{bitOffset}, bitSize);
 }
 
 /**
- * @brief Stores data through `storeBits`.
+ * @brief Write a contiguous range whose length is determined by the supplied value.
  *
- * @param bitOffset Value supplied for `bitOffset`.
- * @param value Value supplied for `value`.
+ * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+ * @param[in] value Bit sequence to write beginning at bitOffset.
  */
 void BitStorageAccess::storeBits(std::size_t bitOffset, const types::BitValue &value) {
     storage_.storeBits(types::BitAddress{bitOffset}, value);
 }
 
 /**
- * @brief Returns the value exposed by `storage`.
+ * @brief Access the storage owned by this backend.
  *
- * @return Value produced by the operation.
+ * @return Reference to the backing BitStorage, valid for the lifetime of this object.
  */
 const types::BitStorage &BitStorageAccess::storage() const noexcept {
     return storage_;
 }
 
 /**
- * @brief Returns the value exposed by `storage`.
+ * @brief Access the storage owned by this backend.
  *
- * @return Value produced by the operation.
+ * @return Reference to the backing BitStorage, valid for the lifetime of this object.
  */
 types::BitStorage &BitStorageAccess::storage() noexcept {
     return storage_;

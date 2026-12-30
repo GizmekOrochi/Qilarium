@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Parser.hpp
+ * @brief Operator associativity used by Pratt parsing rules.
+ *
+ * Declares Associativity, DomainName, Unit, InfixRule, PostfixRule, ParseDomain.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_PARSER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_PARSER_HPP
 
 #include "../syntax/Node.hpp"
 #include "../foundation/Ids.hpp"
@@ -27,19 +35,20 @@ class ParserContext;
 struct Grammar;
 
 /**
+ * @enum Associativity
  * @brief Operator associativity used by Pratt parsing rules.
  *
  * Associativity controls how operators with the same precedence are grouped
  * while parsing expressions.
  */
 enum class Associativity {
-    /** Groups operators from left to right, such as a - b - c. */
-    Left,
+    Left, /**< Groups operators from left to right, such as a - b - c. */
 
-    /** Groups operators from right to left, such as a = b = c. */
-    Right,
+    Right, /**< Groups operators from right to left, such as a = b = c. */
 
-    /** Prevents chaining operators with the same precedence. */
+    /**
+     * @brief Prevents chaining operators with the same precedence.
+     */
     None
 };
 
@@ -97,28 +106,25 @@ T semanticAs(SemanticValue value) {
 }
 
 struct InfixRule {
-    /** Binding strength of the operator. */
-    int precedence{};
+    int precedence{}; /**< Binding strength of the operator. */
 
-    /** Associativity used when parsing operators with equal precedence. */
-    Associativity associativity{Associativity::Left};
+    Associativity associativity{Associativity::Left}; /**< Associativity used when parsing operators with equal precedence. */
 
-    /** Function used to build the resulting AST node. */
-    ValueInfixFn fn{};
+    ValueInfixFn fn{}; /**< Function used to build the resulting AST node. */
 };
 
 /**
+ * @struct PostfixRule
  * @brief Defines a postfix operator rule.
  */
 struct PostfixRule {
-    /** Binding strength of the postfix operator. */
-    int precedence{};
+    int precedence{}; /**< Binding strength of the postfix operator. */
 
-    /** Function used to transform the expression on the left. */
-    ValuePostfixFn fn{};
+    ValuePostfixFn fn{}; /**< Function used to transform the expression on the left. */
 };
 
 /**
+ * @struct ParseDomain
  * @brief Collection of parsing rules belonging to a domain.
  *
  * A domain represents one parsing context, such as expressions, statements or
@@ -130,26 +136,21 @@ struct ParseDomain {
     bool generic{};
     std::unordered_set<std::string> epsilon{};
 
-    /** Direct parsing rules selected from the current token. */
-    std::unordered_map<std::string, ValueParseFn> rules{};
+    std::unordered_map<std::string, ValueParseFn> rules{}; /**< Direct parsing rules selected from the current token. */
 
-    /** Rules used to begin Pratt expressions. */
-    std::unordered_map<std::string, ValuePrefixFn> prefixes{};
+    std::unordered_map<std::string, ValuePrefixFn> prefixes{}; /**< Rules used to begin Pratt expressions. */
 
-    /** Transactional prefix candidates tried before the primary prefix rule. */
-    std::unordered_map<std::string, std::vector<ValuePrefixFn>> prefixFallbacks{};
+    std::unordered_map<std::string, std::vector<ValuePrefixFn>> prefixFallbacks{}; /**< Transactional prefix candidates tried before the primary prefix rule. */
 
-    /** Infix operators available in this domain. */
-    std::unordered_map<std::string, InfixRule> infixes{};
+    std::unordered_map<std::string, InfixRule> infixes{}; /**< Infix operators available in this domain. */
 
-    /** Postfix operators available in this domain. */
-    std::unordered_map<std::string, PostfixRule> postfixes{};
+    std::unordered_map<std::string, PostfixRule> postfixes{}; /**< Postfix operators available in this domain. */
 
-    /** Rules tried in order when no direct rule matches. */
-    std::vector<ValueParseFn> fallbacks{};
+    std::vector<ValueParseFn> fallbacks{}; /**< Rules tried in order when no direct rule matches. */
 };
 
 /**
+ * @class ParserRegistry
  * @brief Registry of parser rules and Pratt parser operators.
  *
  * ParserRegistry stores parsing behavior by domain. Language features can add
@@ -177,10 +178,14 @@ public:
         return grammar_.get();
     }
 
-    /** Whether a domain has a registered entry rule (not just a result type). */
+    /**
+     * @brief Whether a domain has a registered entry rule (not just a result type).
+     */
     bool hasEntry(const std::string &name) const;
 
-    /** Optional for typed rules. Required before using the erased value* adapters. */
+    /**
+     * @brief Optional for typed rules. Required before using the erased value* adapters.
+     */
     template <class T>
     void declareDomain(std::string domain) {
         declareDomain(std::move(domain), typeid(T));
@@ -207,7 +212,7 @@ public:
     }
 
     /**
-     * Register a rule in a domain returning T (AST by default).
+     * @brief Register a rule in a domain returning T (AST by default).
      * The first typed registration fixes the domain type. Direct rules take
      * priority over Pratt parsing. Only a direct epsilon rule may succeed
      * without consuming input, apart from the existing AST convention at EOF.
@@ -219,25 +224,33 @@ public:
         return installRule(domain.value, key, eraseRule<T>(std::move(fn)), epsilon, typeid(T));
     }
 
-    /** Try these callbacks in insertion order after direct and Pratt parsing. */
+    /**
+     * @brief Try these callbacks in insertion order after direct and Pratt parsing.
+     */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus fallback(DomainName domain, RuleFn<T> fn) {
         return installFallback(domain.value, eraseRule<T>(std::move(fn)), typeid(T));
     }
 
-    /** Parse the first operand of a Pratt expression. */
+    /**
+     * @brief Parse the first operand of a Pratt expression.
+     */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus prefix(DomainName domain, RuleKey key, RuleFn<T> fn) {
         return installPrefix(domain.value, key, eraseRule<T>(std::move(fn)), typeid(T));
     }
 
-    /** Try a speculative prefix before the primary prefix for this key. */
+    /**
+     * @brief Try a speculative prefix before the primary prefix for this key.
+     */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus prefixFallback(DomainName domain, RuleKey key, RuleFn<T> fn) {
         return installPrefixFallback(domain.value, key, eraseRule<T>(std::move(fn)), typeid(T));
     }
 
-    /** Combine two T operands. Higher precedence binds more tightly. */
+    /**
+     * @brief Combine two T operands. Higher precedence binds more tightly.
+     */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus infix(DomainName domain, RuleKey op, int precedence, BinaryFn<T> fn) {
         return infix<T>(std::move(domain), std::move(op), precedence, Associativity::Left, std::move(fn));
@@ -256,7 +269,9 @@ public:
         return installInfix(domain.value, op, precedence, associativity, std::move(erased), typeid(T));
     }
 
-    /** Apply an operator to its preceding T operand. */
+    /**
+     * @brief Apply an operator to its preceding T operand.
+     */
     template <DomainValue T = ast::NodePtr>
     registry::RegisterStatus postfix(DomainName domain, RuleKey op, int precedence, UnaryFn<T> fn) {
         ValuePostfixFn erased{};
@@ -379,6 +394,7 @@ private:
 };
 
 /**
+ * @class ParserContext
  * @brief Maintains parser state while consuming tokens.
  *
  * ParserContext owns the token sequence and tracks the current position. It
@@ -513,6 +529,7 @@ private:
 };
 
 /**
+ * @class Parser
  * @brief High-level parser entry point.
  *
  * Parser owns no parsing rules itself. It keeps a reference to a configured
@@ -578,3 +595,5 @@ private:
 };
 
 } // namespace qilarium::parser
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SYNTAX_PARSER_HPP

@@ -1,6 +1,9 @@
-/// @file PreparedLanguage.hpp
-/// @brief Owns installed rules for a pinned language revision.
-#pragma once
+/**
+ * @file PreparedLanguage.hpp
+ * @brief Owns installed rules for a pinned language revision.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_PREPAREDLANGUAGE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_PREPAREDLANGUAGE_HPP
 
 #include "BuildContext.hpp"
 #include "../versioning/LanguageVersion.hpp"
@@ -22,3 +25,5 @@ private:
 };
 
 } // namespace qilarium::language
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_PREPAREDLANGUAGE_HPP

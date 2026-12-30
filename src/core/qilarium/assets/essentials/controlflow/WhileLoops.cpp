@@ -1,3 +1,10 @@
+/**
+ * @file WhileLoops.cpp
+ * @brief Implementation of WhileLoops in the controlflow module.
+ *
+ * @see qilarium/assets/essentials/controlflow/WhileLoops.hpp
+ */
+
 #include "qilarium/assets/essentials/controlflow/WhileLoops.hpp"
 
 #include "qilarium/assets/essentials/EssentialTraits.hpp"

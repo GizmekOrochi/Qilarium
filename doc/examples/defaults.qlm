@@ -1,0 +1,6 @@
+int total;
+float price;
+bool done;
+string note;
+print(total, price, done, len(note));
+print(sizeof(int), sizeof(float), sizeof(bool), sizeof(char));

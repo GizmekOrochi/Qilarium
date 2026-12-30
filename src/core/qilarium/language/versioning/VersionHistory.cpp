@@ -1,5 +1,7 @@
-/// @file VersionHistory.cpp
-/// @brief Append-only history. Merge deltas are expressed relative to the first parent.
+/**
+ * @file VersionHistory.cpp
+ * @brief Append-only history. Merge deltas are expressed relative to the first parent.
+ */
 #include <qilarium/language/definition/LanguageBuilder.hpp>
 #include <qilarium/language/versioning/VersionHistory.hpp>
 #include <qilarium/language/versioning/DependencyGraph.hpp>
@@ -202,8 +204,10 @@ bool equalSetting(const std::any &a, const std::any &b) {
 
 } // namespace
 
-/// Repeated edits of the same standard definition share compiled rules only.
-/// They still get independent revision ids, provenance and interpretation records.
+/**
+ * @brief Repeated edits of the same standard definition share compiled rules only.
+ * They still get independent revision ids, provenance and interpretation records.
+ */
 VersionId
 VersionHistory::edit(VersionId parent, std::string key, std::string property, std::any value, Feature feature) {
     if (publishing_) {

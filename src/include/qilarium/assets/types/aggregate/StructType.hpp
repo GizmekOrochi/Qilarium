@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file StructType.hpp
+ * @brief Reference complex type: an ordered collection of named fields.
+ *
+ * Declares StructType, StructComposition, NaturalStructLayout, NamedMemberAccess, StructBuilder.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_AGGREGATE_STRUCTTYPE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_AGGREGATE_STRUCTTYPE_HPP
 
 #include "qilarium/assets/types/TypeController.hpp"
 #include "qilarium/assets/types/model/Capabilities.hpp"
@@ -8,17 +16,22 @@
 
 namespace qilarium::assets::types::aggregate {
 
-/** Reference complex type: an ordered collection of named fields. */
+/**
+ * @class StructType
+ * @brief Reference complex type: an ordered collection of named fields.
+ */
 class StructType final : public TypeDefinition {
 public:
     /**
      * @brief Constructs a `StructType` instance.
      *
-     * @param id Value supplied for `id`.
+     * @param id Identifier assigned to the structure under construction.
      */
     explicit StructType(TypeId id);
 
-    /// @brief Copies field storage even for rvalues, preserving a frozen source.
+    /**
+     * @brief Copies field storage even for rvalues, preserving a frozen source.
+     */
     StructType(const StructType &) = default;
 
     /**
@@ -29,16 +42,16 @@ public:
     void setFields(const std::vector<TypeComponent> &fields);
 
     /**
-     * @brief Returns the value exposed by `fields`.
-     *
-     * @return Value produced by the operation.
+     * @brief Inspect fields in their declaration order.
      */
     std::span<const TypeComponent> fields() const noexcept {
         return fields_;
     }
 
 protected:
-    /// @brief Field descriptions are returned by value, never as a mutable view.
+    /**
+     * @brief Field descriptions are returned by value, never as a mutable view.
+     */
     void reflect(Properties &property) const override {
         TypeDefinition::reflect(property);
         property.bind<StructType>(
@@ -51,85 +64,99 @@ private:
     friend class StructBuilder;
     friend class qilarium::assets::types::TypeController;
 
-    /// @brief Resolves aliases and checks declared field types before publication.
+    /**
+     * @brief Resolves aliases and checks declared field types before publication.
+     */
     void validateFields(const TypeController &types);
 
-    /// @brief Seals field metadata even if a draft is frozen outside a builder.
+    /**
+     * @brief Seals field metadata even if a draft is frozen outside a builder.
+     */
     void onFreeze() override;
     std::vector<TypeComponent> fields_{};
 };
 
-/** Exposes StructType fields through the generic composition interface. */
+/**
+ * @class StructComposition
+ * @brief Exposes StructType fields through the generic composition interface.
+ */
 class StructComposition final : public CompositionCapability {
 public:
     /**
-     * @brief Returns the value exposed by `components`.
+     * @brief Inspect the ordered components of the aggregate type.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
      */
     std::span<const TypeComponent> components(const TypeDefinition &type) const override;
 };
 
-/** Conventional ordered aggregate layout with alignment and tail padding. */
+/**
+ * @class NaturalStructLayout
+ * @brief Conventional ordered aggregate layout with alignment and tail padding.
+ */
 class NaturalStructLayout final : public LayoutCapability {
 public:
     /**
-     * @brief Computes the result of `compute`.
+     * @brief Compute bit size, alignment and component positions for the given type.
      *
-     * @param context Value supplied for `context`.
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param context Active context for the operation and its nested requests.
+     * @param type Type definition or identifier used to select the representation.
+     * @return Layout expressed in bits, including the required alignment.
      */
     TypeLayout compute(const LayoutContext &context, const TypeDefinition &type) const override;
 };
 
-/** Named field lookup implemented through CompositionCapability. */
+/**
+ * @class NamedMemberAccess
+ * @brief Named field lookup implemented through CompositionCapability.
+ */
 class NamedMemberAccess final : public MemberCapability {
 public:
     /**
-     * @brief Finds the value requested by `findMember`.
+     * @brief Look up a member by its declared name.
      *
-     * @param type Value supplied for `type`.
-     * @param name Value supplied for `name`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
+     * @param name Name used to identify the entry.
      */
     std::optional<TypeMember> findMember(const TypeDefinition &type, std::string_view name) const override;
 };
 
-/** Convenience builder for the reference StructType implementation. */
+/**
+ * @class StructBuilder
+ * @brief Convenience builder for the reference StructType implementation.
+ */
 class StructBuilder final {
 public:
     /**
      * @brief Constructs a `StructBuilder` instance.
      *
-     * @param types Value supplied for `types`.
-     * @param id Value supplied for `id`.
+     * @param types Registry providing type definitions and aliases.
+     * @param id Identifier assigned to the structure under construction.
      */
     StructBuilder(TypeController &types, TypeId id);
 
     /**
      * @brief Constructs a `StructBuilder` instance.
      *
-     * @param types Value supplied for `types`.
-     * @param name Value supplied for `name`.
+     * @param types Registry providing type definitions and aliases.
+     * @param name Name used to identify the entry.
      */
     StructBuilder(TypeController &types, std::string name) : StructBuilder{types, TypeId{std::move(name)}} {}
 
     /**
-     * @brief Performs the `field` operation.
+     * @brief Append a named field with the supplied type.
      *
-     * @param name Value supplied for `name`.
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param name Name used to identify the entry.
+     * @param type Type definition or identifier used to select the representation.
+     * @return This builder, ready for another field or commit().
      */
     StructBuilder &field(std::string name, TypeId type);
 
     /**
-     * @brief Performs the `extension` operation.
+     * @brief Attach a typed extension to the structure under construction.
      *
-     * @param args Value supplied for `args`.
-     * @return Value produced by the operation.
+     * @param args Constructor arguments forwarded to the stored implementation.
+     * @return This builder with the new structure extension.
      */
     template <typename Extension, typename... Args>
     StructBuilder &extension(Args &&...args) {
@@ -138,11 +165,11 @@ public:
     }
 
     /**
-     * @brief Performs the `fieldExtension` operation.
+     * @brief Attach metadata to an existing named field.
      *
-     * @param fieldName Value supplied for `fieldName`.
-     * @param args Value supplied for `args`.
-     * @return Value produced by the operation.
+     * @param fieldName Name of an existing field in this structure.
+     * @param args Constructor arguments forwarded to the stored implementation.
+     * @return This builder with the updated field metadata.
      */
     template <typename Extension, typename... Args>
     StructBuilder &fieldExtension(std::string_view fieldName, Args &&...args) {
@@ -156,10 +183,10 @@ public:
     }
 
     /**
-     * @brief Performs the `capability` operation.
+     * @brief Install a capability implementation on the pending structure.
      *
-     * @param args Value supplied for `args`.
-     * @return Value produced by the operation.
+     * @param args Constructor arguments forwarded to the stored implementation.
+     * @return This builder with the new capability.
      */
     template <typename Capability, typename Implementation = Capability, typename... Args>
     StructBuilder &capability(Args &&...args) {
@@ -168,23 +195,23 @@ public:
     }
 
     /**
-     * @brief Returns the value exposed by `definition`.
-     *
-     * @return Value produced by the operation.
+     * @brief Inspect the structure currently held by the builder.
      */
     const StructType &definition() const noexcept {
         return type_;
     }
 
-    /// @brief Provides editable draft access before commit.
+    /**
+     * @brief Provides editable draft access before commit.
+     */
     StructType &definition() noexcept {
         return type_;
     }
 
     /**
-     * @brief Performs the `commit` operation.
+     * @brief Register the completed structure with the type controller.
      *
-     * @return Value produced by the operation.
+     * @return Registry status for the completed structure.
      */
     registry::RegisterStatus commit();
 
@@ -194,25 +221,27 @@ private:
 };
 
 /**
- * @brief Creates a value through `defineStruct`.
+ * @brief Begin a structure definition in the selected type registry.
  *
- * @param types Value supplied for `types`.
- * @param id Value supplied for `id`.
- * @return Value produced by the operation.
+ * @param types Registry providing type definitions and aliases.
+ * @param id Identifier assigned to the structure under construction.
+ * @return A builder associated with this registry and type ID.
  */
 inline StructBuilder defineStruct(TypeController &types, TypeId id) {
     return StructBuilder{types, std::move(id)};
 }
 
 /**
- * @brief Creates a value through `defineStruct`.
+ * @brief Begin a structure definition in the selected type registry.
  *
- * @param types Value supplied for `types`.
- * @param name Value supplied for `name`.
- * @return Value produced by the operation.
+ * @param types Registry providing type definitions and aliases.
+ * @param name Name used to identify the entry.
+ * @return A builder associated with this registry and type ID.
  */
 inline StructBuilder defineStruct(TypeController &types, std::string name) {
     return StructBuilder{types, std::move(name)};
 }
 
 } // namespace qilarium::assets::types::aggregate
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_AGGREGATE_STRUCTTYPE_HPP

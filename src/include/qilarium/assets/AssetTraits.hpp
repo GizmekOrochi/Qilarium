@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file AssetTraits.hpp
+ * @brief Semantic traits shared by asset modules.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ASSETTRAITS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ASSETTRAITS_HPP
 
 /**
  * @brief Semantic traits shared by asset modules.
@@ -9,10 +15,16 @@
  */
 namespace qilarium::assets::traits {
 
-/** Marks AST nodes that can be evaluated as expressions. */
+/**
+ * @brief Marks AST nodes that can be evaluated as expressions.
+ */
 inline constexpr const char *Expression{"expr"};
 
-/** Marks AST nodes that directly represent literal values. */
+/**
+ * @brief Marks AST nodes that directly represent literal values.
+ */
 inline constexpr const char *Literal{"literal"};
 
 } // namespace qilarium::assets::traits
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ASSETTRAITS_HPP

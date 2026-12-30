@@ -1,3 +1,10 @@
+/**
+ * @file IntegerLiteralAtomic.cpp
+ * @brief Implementation of IntegerLiteralAtomic in the literals module.
+ *
+ * @see qilarium/assets/atomic/literals/IntegerLiteralAtomic.hpp
+ */
+
 #include "qilarium/assets/atomic/literals/IntegerLiteralAtomic.hpp"
 #include "qilarium/assets/atomic/AtomicIds.hpp"
 #include "qilarium/assets/AssetTraits.hpp"

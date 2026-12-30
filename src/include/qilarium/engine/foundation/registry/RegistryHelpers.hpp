@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file RegistryHelpers.hpp
+ * @brief Inserts or updates a registry entry according to a duplicate policy.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRYHELPERS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRYHELPERS_HPP
 
 #include "Registry.hpp"
 
@@ -54,3 +60,5 @@ registerEntry(Map &map, std::string key, Value value, DuplicatePolicy duplicateP
 }
 
 } // namespace qilarium::registry
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REGISTRY_REGISTRYHELPERS_HPP

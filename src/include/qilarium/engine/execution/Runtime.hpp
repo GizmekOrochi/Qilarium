@@ -1,10 +1,11 @@
 /**
  * @file Runtime.hpp
- * @brief Interface publique du runtime et lancement d’une exécution isolée.
+ * @brief Public runtime entry points for isolated execution.
  *
- * Ce fichier expose les composants du runtime par le chemin d’inclusion historique.
+ * This header also exposes the runtime components through their original include path.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIME_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIME_HPP
 
 #include "ControlSignal.hpp"
 #include "Environment.hpp"
@@ -16,45 +17,48 @@
 namespace qilarium::runtime {
 
 /**
- * @brief Lance un arbre avec un contexte neuf à chaque appel.
+ * @class Runtime
+ * @brief Execute a tree in a fresh context on each call.
  *
- * Les configurations du registre subsistent entre appels. Les portées, les
- * liaisons et les signaux appartiennent à chaque exécution. Pour les partager
- * entre plusieurs nœuds, utiliser un même RuntimeContext.
+ * Registry configuration persists between calls. Scopes, bindings and
+ * signals belong to the individual run. Reuse a RuntimeContext to share
+ * execution state between several nodes.
  */
 class Runtime {
 public:
     /**
-     * @brief Associe un registre emprunté aux futures exécutions.
-     * @param registry Registre qui doit rester vivant pendant l’utilisation du runtime.
+     * @brief Associate a borrowed registry with future runs.
+     * @param registry Registry that must outlive the runtime.
      */
     explicit Runtime(const RuntimeRegistry &registry) noexcept : registry_{registry} {}
 
     /**
-     * @brief Interdit une référence pendante vers un registre temporaire.
-     * @param registry Registre temporaire interdit.
+     * @brief Prevent a dangling reference to a temporary registry.
+     * @param registry Temporary registry rejected by this overload.
      */
     Runtime(const RuntimeRegistry &&registry) = delete;
 
     /**
-     * @brief Évalue une expression racine dans un contexte isolé.
-     * @param root Nœud racine de l’expression.
-     * @return Valeur indépendante du contexte local détruit à la sortie.
-     * @throws std::runtime_error Si le gestionnaire manque ou laisse un signal non traité.
-     * @note Les exceptions du gestionnaire sont propagées à l’appelant.
+     * @brief Evaluate a root expression in an isolated context.
+     * @param root Root expression node.
+     * @return A value independent of the local context destroyed on exit.
+     * @throws std::runtime_error If no handler exists or a signal remains unhandled.
+     * @note Exceptions from the handler propagate to the caller.
      */
     Value eval(const ast::Node &root) const;
 
     /**
-     * @brief Exécute une instruction racine dans un contexte isolé.
-     * @param root Nœud racine de l’instruction.
-     * @throws std::runtime_error Si le gestionnaire manque ou laisse un signal non traité.
-     * @note Les exceptions du gestionnaire sont propagées à l’appelant.
+     * @brief Execute a root statement in an isolated context.
+     * @param root Root statement node.
+     * @throws std::runtime_error If no handler exists or a signal remains unhandled.
+     * @note Exceptions from the handler propagate to the caller.
      */
     void exec(const ast::Node &root) const;
 
 private:
-    const RuntimeRegistry &registry_; ///< Configuration empruntée, sans état d’exécution partagé.
+    const RuntimeRegistry &registry_; /**< Borrowed configuration with no shared execution state. */
 };
 
 } // namespace qilarium::runtime
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIME_HPP

@@ -1,5 +1,7 @@
-/// @file Contributions.hpp
-/// @brief Shared descriptor factories and the engine's typed expression domain.
+/**
+ * @file Contributions.hpp
+ * @brief Shared descriptor factories and the engine's typed expression domain.
+ */
 #pragma once
 
 #include <qilarium/language/Features.hpp>
@@ -15,7 +17,10 @@ using Engine = controllers::EngineController;
 using Cursor = parser::ParserContext;
 using Token = token::Token;
 
-/// The engine copies these properties with the descriptor, including on historical forks.
+/**
+ * @class Config
+ * @brief The engine copies these properties with the descriptor, including on historical forks.
+ */
 class Config final : public Descriptor {
 public:
     Config(std::string id, Options options) : Descriptor{std::move(id)} {
@@ -38,7 +43,10 @@ T option(const Descriptor &descriptor, std::string_view name) {
 Feature keyword(std::string id, std::string spelling, Dependencies deps = {"scope"}, std::string action = {});
 void infix(Engine &engine, const std::string &op, int priority, bool right = false);
 
-/// Primitives produce immutable syntax. Side effects happen only when the evaluator visits a node.
+/**
+ * @enum Form
+ * @brief Primitives produce immutable syntax. Side effects happen only when the evaluator visits a node.
+ */
 enum class Form { Name, Literal, Prefix, Postfix, Binary, Select, Member, Call, Index, List, Cast };
 struct Expression;
 using Expr = std::shared_ptr<const Expression>;

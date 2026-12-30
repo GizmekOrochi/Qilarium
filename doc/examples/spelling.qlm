@@ -1,0 +1,3 @@
+print(language.features.if.keyword);
+language.features.if.keyword = "when";
+when (true) { print("selected"); }

@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Metadata.hpp
+ * @brief Generic named metadata attached to language objects.
+ *
+ * Declares MetadataStore.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_METADATA_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_METADATA_HPP
 
 #include <any>
 #include <cstddef>
@@ -11,6 +19,7 @@
 namespace qilarium::metadata {
 
 /**
+ * @class MetadataStore
  * @brief Generic named metadata attached to language objects.
  *
  * MetadataStore deliberately carries no language semantics. Extensions can
@@ -20,11 +29,11 @@ namespace qilarium::metadata {
 class MetadataStore final {
 public:
     /**
-     * @brief Sets the value handled by `set`.
+     * @brief Store a named value and return a reference to its stored representation.
      *
-     * @param key Value supplied for `key`.
-     * @param value Value supplied for `value`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
+     * @param value Value to store or convert.
+     * @return Reference to the entry after storing the new value.
      */
     template <typename T>
     T &set(std::string key, T value) {
@@ -38,11 +47,11 @@ public:
     }
 
     /**
-     * @brief Performs the `emplace` operation.
+     * @brief Construct a typed entry directly in the collection.
      *
-     * @param key Value supplied for `key`.
-     * @param args Value supplied for `args`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
+     * @param args Constructor arguments forwarded to the stored implementation.
+     * @return Reference to the object constructed in the collection.
      */
     template <typename T, typename... Args>
     T &emplace(std::string key, Args &&...args) {
@@ -50,20 +59,20 @@ public:
     }
 
     /**
-     * @brief Checks the condition represented by `has`.
+     * @brief Test for a registered entry without retrieving it.
      *
-     * @param key Value supplied for `key`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
+     * @return True if the requested entry is present.
      */
     bool has(const std::string &key) const noexcept {
         return values_.find(key) != values_.end();
     }
 
     /**
-     * @brief Returns the value exposed by `get`.
+     * @brief Look up the requested type without throwing for a missing entry.
      *
-     * @param key Value supplied for `key`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
+     * @return Pointer to the matching entry, or @c nullptr if lookup fails.
      */
     template <typename T>
     T *get(const std::string &key) noexcept {
@@ -75,10 +84,10 @@ public:
     }
 
     /**
-     * @brief Returns the value exposed by `get`.
+     * @brief Look up the requested type without throwing for a missing entry.
      *
-     * @param key Value supplied for `key`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
+     * @return Pointer to the matching entry, or @c nullptr if lookup fails.
      */
     template <typename T>
     const T *get(const std::string &key) const noexcept {
@@ -90,10 +99,9 @@ public:
     }
 
     /**
-     * @brief Returns the value required by `require`.
+     * @brief Retrieve the required entry and report a missing or incompatible entry.
      *
-     * @param key Value supplied for `key`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
      */
     template <typename T>
     T &require(const std::string &key) {
@@ -105,10 +113,9 @@ public:
     }
 
     /**
-     * @brief Returns the value required by `require`.
+     * @brief Retrieve the required entry and report a missing or incompatible entry.
      *
-     * @param key Value supplied for `key`.
-     * @return Value produced by the operation.
+     * @param key Name identifying the entry in the local table.
      */
     template <typename T>
     const T &require(const std::string &key) const {
@@ -120,9 +127,9 @@ public:
     }
 
     /**
-     * @brief Performs the `erase` operation.
+     * @brief Remove an entry by its metadata key.
      *
-     * @param key Value supplied for `key`.
+     * @param key Name identifying the entry in the local table.
      */
     void erase(const std::string &key) {
         ensureMutable();
@@ -130,7 +137,7 @@ public:
     }
 
     /**
-     * @brief Resets state through `clear`.
+     * @brief Remove all entries from the mutable collection.
      */
     void clear() {
         ensureMutable();
@@ -138,9 +145,9 @@ public:
     }
 
     /**
-     * @brief Performs the `keys` operation.
+     * @brief List names currently stored in the metadata table.
      *
-     * @return Value produced by the operation.
+     * @return The current set of entry names.
      */
     std::vector<std::string> keys() const {
         std::vector<std::string> result{};
@@ -153,34 +160,34 @@ public:
     }
 
     /**
-     * @brief Performs the `size` operation.
+     * @brief Count the entries currently held by the collection.
      *
-     * @return Value produced by the operation.
+     * @return Number of entries.
      */
     std::size_t size() const noexcept {
         return values_.size();
     }
 
     /**
-     * @brief Checks the condition represented by `empty`.
+     * @brief Test whether the collection or range has zero length.
      *
-     * @return Value produced by the operation.
+     * @return True if the size is zero.
      */
     bool empty() const noexcept {
         return values_.empty();
     }
 
     /**
-     * @brief Performs the `freeze` operation.
+     * @brief Prevent further changes to this collection.
      */
     void freeze() noexcept {
         frozen_ = true;
     }
 
     /**
-     * @brief Performs the `frozen` operation.
+     * @brief Check whether the collection rejects further mutation.
      *
-     * @return Value produced by the operation.
+     * @return True once changes have been disabled.
      */
     bool frozen() const noexcept {
         return frozen_;
@@ -188,7 +195,7 @@ public:
 
 private:
     /**
-     * @brief Ensures the invariant required by `ensureMutable`.
+     * @brief Reject an attempt to modify a frozen definition.
      */
     void ensureMutable() const {
         if (frozen_) {
@@ -201,3 +208,5 @@ private:
 };
 
 } // namespace qilarium::metadata
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_METADATA_HPP

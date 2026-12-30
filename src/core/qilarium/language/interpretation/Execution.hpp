@@ -1,5 +1,7 @@
-/// @file Execution.hpp
-/// @brief Private boundary between installed syntax, program storage and execution.
+/**
+ * @file Execution.hpp
+ * @brief Private boundary between installed syntax, program storage and execution.
+ */
 #pragma once
 
 #include "../features/Contributions.hpp"
@@ -17,7 +19,10 @@ using Type = TypeRevision;
 struct Cell;
 using Location = std::shared_ptr<Cell>;
 
-/// Handles are values. Only a live language handle advances the interpreter's head.
+/**
+ * @struct Handle
+ * @brief Handles are values. Only a live language handle advances the interpreter's head.
+ */
 struct Handle {
     std::string kind{};
     VersionId version{};
@@ -26,14 +31,17 @@ struct Handle {
     std::weak_ptr<Cell> branch{};
 };
 
-/// An lvalue carries a weak path back to its storage. Stored copies drop this path.
+/**
+ * @struct Datum
+ * @brief An lvalue carries a weak path back to its storage. Stored copies drop this path.
+ */
 struct Datum {
     Type type{0, "void", "void"};
     Raw raw{};
     std::vector<std::pair<std::string, Location>> fields{};
     std::weak_ptr<Cell> target{}, place{};
     Handle meta{};
-    std::size_t width{}; ///< Signed storage width, including for host writes.
+    std::size_t width{}; /**< Signed storage width, including for host writes. */
     bool truth() const;
     Raw exportValue() const;
     Datum copy() const;
@@ -65,7 +73,10 @@ struct ScopeData {
     std::map<std::string, std::map<VersionId, Function>, std::less<>> functions{};
 };
 
-/// Program storage never belongs to a rule snapshot.
+/**
+ * @struct Store
+ * @brief Program storage never belongs to a rule snapshot.
+ */
 struct Store {
     std::deque<ScopeData> scopes{1};
     std::vector<std::size_t> frames{0};
@@ -80,7 +91,10 @@ struct Store {
     std::optional<Function> lookup(Text name, VersionId id, const VersionHistory &history) const;
 };
 
-/// Separate lifetime for a function's locals. The global scope stays visible.
+/**
+ * @struct Scope
+ * @brief Separate lifetime for a function's locals. The global scope stays visible.
+ */
 struct Scope {
     Store &data;
     bool frame{};
@@ -89,7 +103,9 @@ struct Scope {
     Scope(const Scope &) = delete;
 };
 
-/// A short-lived restoration guard, also used on exceptional exits.
+/**
+ * @brief A short-lived restoration guard, also used on exceptional exits.
+ */
 template <class T>
 struct Guard {
     T &value;
@@ -114,7 +130,10 @@ struct Break {};
 
 struct Continue {};
 
-/// Live interpreter state. Prepared revisions are shared, environments are not.
+/**
+ * @struct Machine
+ * @brief Live interpreter state. Prepared revisions are shared, environments are not.
+ */
 struct Machine {
     std::shared_ptr<VersionHistory> history{};
     ProgramState program{};
@@ -132,7 +151,10 @@ struct Machine {
     std::unique_ptr<runtime::RuntimeContext> customRuntime{};
 };
 
-/// One execution facade per pinned unit. Children choose their own rules at entry.
+/**
+ * @class Execution
+ * @brief One execution facade per pinned unit. Children choose their own rules at entry.
+ */
 class Execution {
     Machine &machine;
     ProgramState &program;

@@ -1,3 +1,10 @@
+/**
+ * @file Parser.cpp
+ * @brief Implementation of Parser in the syntax module.
+ *
+ * @see qilarium/engine/syntax/Parser.hpp
+ */
+
 #include "qilarium/engine/syntax/Parser.hpp"
 
 #include <stdexcept>

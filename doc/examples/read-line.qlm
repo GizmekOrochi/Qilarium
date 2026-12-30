@@ -1,0 +1,5 @@
+auto enabled = input();
+auto disabled = input();
+auto value = input();
+print(enabled, disabled, value);
+print(reflect(enabled).type, reflect(value).type);

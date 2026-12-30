@@ -1,5 +1,7 @@
-/// @file Expressions.cpp
-/// @brief Evaluate with explicit sequencing, short-circuiting and checked lvalues.
+/**
+ * @file Expressions.cpp
+ * @brief Evaluate with explicit sequencing, short-circuiting and checked lvalues.
+ */
 #include "Execution.hpp"
 
 #include <charconv>

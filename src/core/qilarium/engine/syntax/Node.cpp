@@ -1,3 +1,10 @@
+/**
+ * @file Node.cpp
+ * @brief Implementation of Node in the syntax module.
+ *
+ * @see qilarium/engine/syntax/Node.hpp
+ */
+
 #include "qilarium/engine/syntax/Node.hpp"
 
 #include <algorithm>

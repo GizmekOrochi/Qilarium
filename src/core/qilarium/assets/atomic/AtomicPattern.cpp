@@ -1,3 +1,10 @@
+/**
+ * @file AtomicPattern.cpp
+ * @brief Implementation of AtomicPattern in the atomic module.
+ *
+ * @see qilarium/assets/atomic/AtomicPattern.hpp
+ */
+
 #include "qilarium/assets/atomic/AtomicPattern.hpp"
 
 #include <utility>

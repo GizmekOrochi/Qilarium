@@ -1,0 +1,4 @@
+int old = 12;
+language.types.int.size = 8;
+V0::int copy = old;
+print(copy, reflect(copy).revision);

@@ -1,0 +1,5 @@
+struct Point { int x; int y; };
+Point p = {3, 4};
+Point q = {7};
+print(p.x, p.y, q.x, q.y);
+print(language.types.Point.fields);

@@ -1,3 +1,10 @@
+/**
+ * @file StructType.cpp
+ * @brief Implementation of StructType in the aggregate module.
+ *
+ * @see qilarium/assets/types/aggregate/StructType.hpp
+ */
+
 #include "qilarium/assets/types/aggregate/StructType.hpp"
 
 #include <algorithm>

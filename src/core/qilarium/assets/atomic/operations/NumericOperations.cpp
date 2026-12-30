@@ -1,3 +1,10 @@
+/**
+ * @file NumericOperations.cpp
+ * @brief Implementation of NumericOperations in the operations module.
+ *
+ * @see qilarium/assets/atomic/operations/NumericOperations.hpp
+ */
+
 #include "qilarium/assets/atomic/operations/NumericOperations.hpp"
 
 #include "qilarium/assets/atomic/AtomicController.hpp"

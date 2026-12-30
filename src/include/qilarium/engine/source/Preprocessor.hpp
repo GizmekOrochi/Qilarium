@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Preprocessor.hpp
+ * @brief Parsed source directive passed to extension handlers.
+ *
+ * Declares Directive, DirectiveMode.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSOR_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSOR_HPP
 
 #include "Source.hpp"
 
@@ -6,30 +14,33 @@
 
 namespace qilarium::source {
 
-/** @brief Parsed source directive passed to extension handlers. */
+/**
+ * @struct Directive
+ * @brief Parsed source directive passed to extension handlers.
+ */
 struct Directive {
-    /** Directive name without the configured prefix. */
-    std::string name{};
+    std::string name{}; /**< Directive name without the configured prefix. */
 
-    /** Trimmed directive arguments. For pragma handlers, the pragma name is removed. */
-    std::string arguments{};
+    std::string arguments{}; /**< Trimmed directive arguments. For pragma handlers, the pragma name is removed. */
 
-    /** Span covering the directive from its prefix through its physical content. */
-    diagnostics::SourceSpan span{};
+    diagnostics::SourceSpan span{}; /**< Span covering the directive from its prefix through its physical content. */
 
-    /** Span covering the dispatched argument region. */
-    diagnostics::SourceSpan argumentsSpan{};
+    diagnostics::SourceSpan argumentsSpan{}; /**< Span covering the dispatched argument region. */
 };
 
 /**
+ * @enum DirectiveMode
  * @brief Controls whether a directive runs while its conditional branch is inactive.
  */
 enum class DirectiveMode {
-    /** Run only while the current conditional branch is active. */
-    ActiveOnly,
+    ActiveOnly, /**< Run only while the current conditional branch is active. */
 
-    /** Run regardless of the current conditional state. */
+    /**
+     * @brief Run regardless of the current conditional state.
+     */
     Always
 };
 
 } // namespace qilarium::source
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_SOURCE_PREPROCESSOR_HPP

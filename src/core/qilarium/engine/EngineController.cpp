@@ -1,3 +1,12 @@
+/**
+ * @file EngineController.cpp
+ * @brief Implementation of EngineController in the engine module.
+ *
+ * Declares InstallerScope.
+ *
+ * @see qilarium/engine/EngineController.hpp
+ */
+
 #include "qilarium/engine/EngineController.hpp"
 
 #include <algorithm>
@@ -8,7 +17,9 @@
 namespace qilarium::controllers {
 namespace {
 
-/// @brief Shares validation between the native and reflected version setters.
+/**
+ * @brief Shares validation between the native and reflected version setters.
+ */
 void validateVersion(std::string_view value) {
     if (value.empty()) {
         throw std::runtime_error("EngineFeature::version: version cannot be empty");

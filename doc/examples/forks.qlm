@@ -1,0 +1,7 @@
+Language left = language.current().fork();
+Language right = language.current().fork();
+left.types.int.size = 8;
+right.types.int.size = 16;
+print(sizeof(int), left.types.int.size, right.types.int.size);
+language.activate(left);
+print(sizeof(int), language.version);

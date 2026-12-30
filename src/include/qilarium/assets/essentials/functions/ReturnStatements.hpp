@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file ReturnStatements.hpp
+ * @brief Installs function return statements.
+ *
+ * Declares ReturnStatementsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_RETURNSTATEMENTS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_RETURNSTATEMENTS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::functions {
 
 /**
+ * @class ReturnStatementsFeature
  * @brief Installs function return statements.
  *
  * ReturnStatementsFeature registers the return keyword, return-statement AST
@@ -55,3 +64,5 @@ EssentialPack returnStatements();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::functions
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_RETURNSTATEMENTS_HPP

@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file EssentialsController.hpp
+ * @brief Configures syntax shared by Essentials features.
+ *
+ * Declares CoreSyntaxOptions, VariableSyntaxOptions, ControlFlowSyntaxOptions, FunctionSyntaxOptions, EssentialsControllerOptions, EssentialsController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALSCONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALSCONTROLLER_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 #include "qilarium/assets/essentials/functions/FunctionRegistry.hpp"
@@ -12,6 +20,7 @@
 namespace qilarium::assets::essentials {
 
 /**
+ * @struct CoreSyntaxOptions
  * @brief Configures syntax shared by Essentials features.
  *
  * CoreSyntaxOptions defines the parser domains, common AST node kinds, shared
@@ -19,76 +28,63 @@ namespace qilarium::assets::essentials {
  * statement-level features.
  */
 struct CoreSyntaxOptions {
-    /** Parse domain used for complete programs. */
-    std::string programDomain{"program"};
+    std::string programDomain{"program"}; /**< Parse domain used for complete programs. */
 
-    /** Parse domain used for statements. */
-    std::string statementDomain{"stmt"};
+    std::string statementDomain{"stmt"}; /**< Parse domain used for statements. */
 
-    /** Parse domain used for expressions. */
-    std::string expressionDomain{"expr"};
+    std::string expressionDomain{"expr"}; /**< Parse domain used for expressions. */
 
-    /** AST node kind used for the program root. */
-    std::string programNodeKind{"Program"};
+    std::string programNodeKind{"Program"}; /**< AST node kind used for the program root. */
 
-    /** AST node kind used for lexical blocks. */
-    std::string blockNodeKind{"BlockStmt"};
+    std::string blockNodeKind{"BlockStmt"}; /**< AST node kind used for lexical blocks. */
 
-    /** AST node kind used for expression statements. */
-    std::string expressionStatementNodeKind{"ExpressionStatement"};
+    std::string expressionStatementNodeKind{"ExpressionStatement"}; /**< AST node kind used for expression statements. */
 
-    /** Field name containing ordered program or block statements. */
-    std::string statementsField{"statements"};
+    std::string statementsField{"statements"}; /**< Field name containing ordered program or block statements. */
 
-    /** Field name containing an expression child. */
-    std::string expressionField{"expression"};
+    std::string expressionField{"expression"}; /**< Field name containing an expression child. */
 
-    /** Statement terminator token. */
-    std::string semicolonToken{";"};
+    std::string semicolonToken{";"}; /**< Statement terminator token. */
 
-    /** List separator token. */
-    std::string commaToken{","};
+    std::string commaToken{","}; /**< List separator token. */
 
-    /** Opening block token. */
-    std::string leftBraceToken{"{"};
+    std::string leftBraceToken{"{"}; /**< Opening block token. */
 
-    /** Closing block token. */
-    std::string rightBraceToken{"}"};
+    std::string rightBraceToken{"}"}; /**< Closing block token. */
 
-    /** Opening parenthesis token. */
+    /**
+     * @brief Opening parenthesis token.
+     */
     std::string leftParenToken{"("};
 
-    /** Closing parenthesis token. */
+    /**
+     * @brief Closing parenthesis token.
+     */
     std::string rightParenToken{")"};
 };
 
 /**
+ * @struct VariableSyntaxOptions
  * @brief Configures variable declaration, lookup and assignment syntax.
  */
 struct VariableSyntaxOptions {
-    /** AST node kind used for variable declarations. */
-    std::string declarationNodeKind{"VariableDeclaration"};
+    std::string declarationNodeKind{"VariableDeclaration"}; /**< AST node kind used for variable declarations. */
 
-    /** AST node kind used for variable lookup expressions. */
-    std::string expressionNodeKind{"VariableExpression"};
+    std::string expressionNodeKind{"VariableExpression"}; /**< AST node kind used for variable lookup expressions. */
 
-    /** AST node kind used for assignment statements. */
-    std::string assignmentNodeKind{"AssignmentStatement"};
+    std::string assignmentNodeKind{"AssignmentStatement"}; /**< AST node kind used for assignment statements. */
 
-    /** Keyword introducing a variable declaration. */
-    std::string letKeyword{"let"};
+    std::string letKeyword{"let"}; /**< Keyword introducing a variable declaration. */
 
-    /** Token used for assignment. */
-    std::string assignToken{"="};
+    std::string assignToken{"="}; /**< Token used for assignment. */
 
-    /** Field name storing variable identifiers. */
-    std::string nameField{"name"};
+    std::string nameField{"name"}; /**< Field name storing variable identifiers. */
 
-    /** Field name storing declaration or assignment values. */
-    std::string valueField{"value"};
+    std::string valueField{"value"}; /**< Field name storing declaration or assignment values. */
 };
 
 /**
+ * @struct ControlFlowSyntaxOptions
  * @brief Configures conditional and loop syntax.
  *
  * maxLoopIterations is used by while and for runtime handlers as a safety
@@ -96,91 +92,67 @@ struct VariableSyntaxOptions {
  * it.
  */
 struct ControlFlowSyntaxOptions {
-    /** AST node kind used for if statements. */
-    std::string ifNodeKind{"IfStatement"};
+    std::string ifNodeKind{"IfStatement"}; /**< AST node kind used for if statements. */
 
-    /** AST node kind used for while loops. */
-    std::string whileNodeKind{"WhileStatement"};
+    std::string whileNodeKind{"WhileStatement"}; /**< AST node kind used for while loops. */
 
-    /** AST node kind used for for loops. */
-    std::string forNodeKind{"ForStatement"};
+    std::string forNodeKind{"ForStatement"}; /**< AST node kind used for for loops. */
 
-    /** Keyword introducing an if statement. */
-    std::string ifKeyword{"if"};
+    std::string ifKeyword{"if"}; /**< Keyword introducing an if statement. */
 
-    /** Keyword introducing an else branch. */
-    std::string elseKeyword{"else"};
+    std::string elseKeyword{"else"}; /**< Keyword introducing an else branch. */
 
-    /** Keyword introducing a while loop. */
-    std::string whileKeyword{"while"};
+    std::string whileKeyword{"while"}; /**< Keyword introducing a while loop. */
 
-    /** Keyword introducing a for loop. */
-    std::string forKeyword{"for"};
+    std::string forKeyword{"for"}; /**< Keyword introducing a for loop. */
 
-    /** Field name storing a conditional expression. */
-    std::string conditionField{"condition"};
+    std::string conditionField{"condition"}; /**< Field name storing a conditional expression. */
 
-    /** Field name storing the then branch. */
-    std::string thenField{"thenBranch"};
+    std::string thenField{"thenBranch"}; /**< Field name storing the then branch. */
 
-    /** Field name storing the optional else branch. */
-    std::string elseField{"elseBranch"};
+    std::string elseField{"elseBranch"}; /**< Field name storing the optional else branch. */
 
-    /** Field name storing a loop body. */
-    std::string bodyField{"body"};
+    std::string bodyField{"body"}; /**< Field name storing a loop body. */
 
-    /** Field name storing an optional for-loop initializer. */
-    std::string initializerField{"initializer"};
+    std::string initializerField{"initializer"}; /**< Field name storing an optional for-loop initializer. */
 
-    /** Field name storing an optional for-loop step statement. */
-    std::string stepField{"step"};
+    std::string stepField{"step"}; /**< Field name storing an optional for-loop step statement. */
 
-    /** Maximum loop iterations before a runtime error is raised. */
-    int maxLoopIterations{100000};
+    int maxLoopIterations{100000}; /**< Maximum loop iterations before a runtime error is raised. */
 };
 
 /**
+ * @struct FunctionSyntaxOptions
  * @brief Configures function declaration, call and return syntax.
  */
 struct FunctionSyntaxOptions {
-    /** AST node kind used for function declarations. */
-    std::string declarationNodeKind{"FunctionDeclaration"};
+    std::string declarationNodeKind{"FunctionDeclaration"}; /**< AST node kind used for function declarations. */
 
-    /** AST node kind used for function calls. */
-    std::string callNodeKind{"FunctionCall"};
+    std::string callNodeKind{"FunctionCall"}; /**< AST node kind used for function calls. */
 
-    /** AST node kind used for function parameters. */
-    std::string parameterNodeKind{"FunctionParameter"};
+    std::string parameterNodeKind{"FunctionParameter"}; /**< AST node kind used for function parameters. */
 
-    /** AST node kind used for return statements. */
-    std::string returnNodeKind{"ReturnStatement"};
+    std::string returnNodeKind{"ReturnStatement"}; /**< AST node kind used for return statements. */
 
-    /** Keyword introducing a function declaration. */
-    std::string functionKeyword{"func"};
+    std::string functionKeyword{"func"}; /**< Keyword introducing a function declaration. */
 
-    /** Keyword introducing a return statement. */
-    std::string returnKeyword{"return"};
+    std::string returnKeyword{"return"}; /**< Keyword introducing a return statement. */
 
-    /** Function name treated as the default program entry point. */
-    std::string mainFunctionName{"main"};
+    std::string mainFunctionName{"main"}; /**< Function name treated as the default program entry point. */
 
-    /** Field name storing function or parameter names. */
-    std::string nameField{"name"};
+    std::string nameField{"name"}; /**< Field name storing function or parameter names. */
 
-    /** Field name storing a function body. */
-    std::string bodyField{"body"};
+    std::string bodyField{"body"}; /**< Field name storing a function body. */
 
-    /** Field name storing function parameter nodes. */
-    std::string parametersField{"parameters"};
+    std::string parametersField{"parameters"}; /**< Field name storing function parameter nodes. */
 
-    /** Field name storing function call arguments. */
-    std::string argumentsField{"arguments"};
+    std::string argumentsField{"arguments"}; /**< Field name storing function call arguments. */
 
-    /** Field name storing return values. */
-    std::string valueField{"value"};
+    std::string valueField{"value"}; /**< Field name storing return values. */
 };
 
 /**
+ * @struct EssentialsControllerOptions
  * @brief Complete configuration for EssentialsController.
  *
  * Groups the shared core syntax and the configuration of variables, control
@@ -195,11 +167,11 @@ struct EssentialsControllerOptions {
     ControlFlowSyntaxOptions controlFlow{};
     FunctionSyntaxOptions functions{};
 
-    /** Enables semantic child-trait restrictions in generated schemas. */
-    bool enforceChildTraits{};
+    bool enforceChildTraits{}; /**< Enables semantic child-trait restrictions in generated schemas. */
 };
 
 /**
+ * @class EssentialsController
  * @brief Installs statement-level language building blocks into an engine.
  *
  * EssentialsController is the integration point for the reusable Essentials
@@ -537,3 +509,5 @@ EssentialPack standard();
 } // namespace essentials
 
 } // namespace qilarium::assets::essentials
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_ESSENTIALSCONTROLLER_HPP

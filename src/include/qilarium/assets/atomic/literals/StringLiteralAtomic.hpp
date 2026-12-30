@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file StringLiteralAtomic.hpp
+ * @brief Registers support for string literal expressions.
+ *
+ * Declares StringLiteralAtomic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_STRINGLITERALATOMIC_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_STRINGLITERALATOMIC_HPP
 
 #include "qilarium/assets/atomic/LiteralFeature.hpp"
 
@@ -7,6 +15,7 @@
 namespace qilarium::assets::atomic::literals {
 
 /**
+ * @class StringLiteralAtomic
  * @brief Registers support for string literal expressions.
  *
  * StringLiteralAtomic installs the AST schema, parser rule and runtime handler
@@ -60,7 +69,9 @@ public:
     void install(AtomicController &controller) const override;
 
 private:
-    /// @brief Changes the node produced on the next installation.
+    /**
+     * @brief Changes the node produced on the next installation.
+     */
     void setNodeKind(const std::string &name) override {
         if (name.empty()) {
             throw std::invalid_argument("Empty node kind");
@@ -72,3 +83,5 @@ private:
 };
 
 } // namespace qilarium::assets::atomic::literals
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_STRINGLITERALATOMIC_HPP

@@ -1,0 +1,5 @@
+int rows = 3, columns = 4;
+const int cells = rows * columns;
+auto copy = cells;
+copy += 1;
+print(cells, copy, reflect(copy).type);

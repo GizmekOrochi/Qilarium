@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file LayoutController.hpp
+ * @brief Reusable layout-resolution session with recursion tracking and caching.
+ *
+ * Declares LayoutResolutionSession, LayoutController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_LAYOUTCONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_LAYOUTCONTROLLER_HPP
 
 #include "qilarium/assets/types/TypeController.hpp"
 #include "qilarium/assets/types/model/Capabilities.hpp"
@@ -9,6 +17,7 @@
 namespace qilarium::assets::types {
 
 /**
+ * @class LayoutResolutionSession
  * @brief Reusable layout-resolution session with recursion tracking and caching.
  *
  * A session keeps one cache for an entire higher-level operation. Custom
@@ -20,13 +29,15 @@ public:
     /**
      * @brief Constructs a `LayoutResolutionSession` instance.
      *
-     * @param types Value supplied for `types`.
+     * @param types Registry providing type definitions and aliases.
      */
     explicit LayoutResolutionSession(const TypeController &types) : types_{&types} {}
 
     LayoutResolutionSession(const TypeController &&) = delete; // Borrow only lvalues.
 
-    /** @brief Returns the type registry used by this session. */
+    /**
+     * @brief Returns the type registry used by this session.
+     */
     const TypeController &types() const noexcept override {
         return *types_;
     }
@@ -44,34 +55,38 @@ private:
     mutable std::unordered_map<TypeId, TypeLayout, TypeIdHash> cache_{};
 };
 
-/** Resolves type layouts without embedding ABI policy in TypeController. */
+/**
+ * @class LayoutController
+ * @brief Resolves type layouts without embedding ABI policy in TypeController.
+ */
 class LayoutController final {
 public:
     /**
      * @brief Constructs a `LayoutController` instance.
      *
-     * @param types Value supplied for `types`.
+     * @param types Registry providing type definitions and aliases.
      */
     explicit LayoutController(const TypeController &types) : types_{&types} {}
 
     LayoutController(const TypeController &&) = delete; // Borrow only lvalues.
 
-    /** @brief Creates a reusable resolution session for one higher-level operation. */
+    /**
+     * @brief Creates a reusable resolution session for one higher-level operation.
+     */
     LayoutResolutionSession session() const;
 
     /**
-     * @brief Computes the result of `compute`.
+     * @brief Compute bit size, alignment and component positions for the given type.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
+     * @return Layout expressed in bits, including the required alignment.
      */
     TypeLayout compute(const TypeId &type) const;
 
     /**
-     * @brief Checks the condition represented by `hasLayout`.
+     * @brief Check for a primitive layout or a registered layout capability.
      *
-     * @param type Value supplied for `type`.
-     * @return Value produced by the operation.
+     * @param type Type definition or identifier used to select the representation.
      */
     bool hasLayout(const TypeId &type) const;
 
@@ -80,3 +95,5 @@ private:
 };
 
 } // namespace qilarium::assets::types
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_LAYOUTCONTROLLER_HPP

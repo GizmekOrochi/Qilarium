@@ -1,0 +1,4 @@
+print(int(3.9), (int) -2.6);
+print(float(7) / 2, int(true), bool(4));
+print(char(65), int('A'));
+print("id=" + string(12));

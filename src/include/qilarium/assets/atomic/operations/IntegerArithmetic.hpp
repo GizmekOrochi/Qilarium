@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file IntegerArithmetic.hpp
+ * @brief Adds two integers and rejects results outside the runtime int range.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_INTEGERARITHMETIC_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_INTEGERARITHMETIC_HPP
 
 #include <limits>
 #include <stdexcept>
@@ -23,7 +29,9 @@ inline int checkedAdd(int left, int right) {
     return left + right;
 }
 
-/** @brief Subtracts two integers with checked overflow semantics. */
+/**
+ * @brief Subtracts two integers with checked overflow semantics.
+ */
 inline int checkedSubtract(int left, int right) {
     constexpr int min{std::numeric_limits<int>::min()};
     constexpr int max{std::numeric_limits<int>::max()};
@@ -35,7 +43,9 @@ inline int checkedSubtract(int left, int right) {
     return left - right;
 }
 
-/** @brief Multiplies two integers with checked overflow semantics. */
+/**
+ * @brief Multiplies two integers with checked overflow semantics.
+ */
 inline int checkedMultiply(int left, int right) {
     constexpr int min{std::numeric_limits<int>::min()};
     constexpr int max{std::numeric_limits<int>::max()};
@@ -94,7 +104,9 @@ inline int checkedModulo(int left, int right) {
     return left % right;
 }
 
-/** @brief Negates an integer and rejects negation of INT_MIN. */
+/**
+ * @brief Negates an integer and rejects negation of INT_MIN.
+ */
 inline int checkedNegate(int value) {
     constexpr int min{std::numeric_limits<int>::min()};
 
@@ -106,3 +118,5 @@ inline int checkedNegate(int value) {
 }
 
 } // namespace qilarium::assets::atomic::operations::detail
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_INTEGERARITHMETIC_HPP

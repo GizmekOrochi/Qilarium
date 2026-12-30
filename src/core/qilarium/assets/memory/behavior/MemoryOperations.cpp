@@ -1,3 +1,10 @@
+/**
+ * @file MemoryOperations.cpp
+ * @brief Implementation of MemoryOperations in the behavior module.
+ *
+ * @see qilarium/assets/memory/behavior/MemoryOperations.hpp
+ */
+
 #include "qilarium/assets/memory/behavior/MemoryOperations.hpp"
 
 #include "qilarium/assets/memory/MemoryContext.hpp"

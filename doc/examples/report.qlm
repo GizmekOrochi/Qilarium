@@ -1,0 +1,10 @@
+bool high(int value, int limit) {
+    return value > limit;
+}
+void report(int value) {
+    if (high(value, 20)) print("High", value);
+}
+int readings[] = {17, 26, 19, 31};
+for (int i = 0; i < readings.length; ++i) {
+    report(readings[i]);
+}

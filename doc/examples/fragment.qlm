@@ -1,0 +1,3 @@
+int x = 10;
+int result = interpret("x += 7; return x * 2;");
+print(result, x);

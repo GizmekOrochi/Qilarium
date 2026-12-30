@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file AtomicPattern.hpp
+ * @brief Describes how a token pattern is matched by the parser.
+ *
+ * Declares TokenPatternMode, TokenPattern.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_ATOMICPATTERN_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_ATOMICPATTERN_HPP
 
 #include <string>
 
 namespace qilarium::assets::atomic {
 
 /**
+ * @enum TokenPatternMode
  * @brief Describes how a token pattern is matched by the parser.
  *
  * The selected mode determines which TokenPattern fields are used during
@@ -42,6 +51,7 @@ enum class TokenPatternMode {
 };
 
 /**
+ * @struct TokenPattern
  * @brief Describes how a token or operator is recognized during parsing.
  *
  * TokenPattern is a small description object used by atomic literal and
@@ -51,30 +61,15 @@ enum class TokenPatternMode {
  * an exact suffix, or a regular expression applied to the suffix.
  */
 struct TokenPattern {
-    /**
-     * @brief Matching strategy used by this pattern.
-     */
-    TokenPatternMode mode{TokenPatternMode::Text};
+    TokenPatternMode mode{TokenPatternMode::Text}; /**< Matching strategy used by this pattern. */
 
-    /**
-     * @brief Literal token text used for Text matching.
-     */
-    std::string token{};
+    std::string token{}; /**< Literal token text used for Text matching. */
 
-    /**
-     * @brief Symbolic token key used for TokenKey and suffix-based matching.
-     */
-    std::string tokenKey{};
+    std::string tokenKey{}; /**< Symbolic token key used for TokenKey and suffix-based matching. */
 
-    /**
-     * @brief Required token suffix when using Suffix matching.
-     */
-    std::string suffix{};
+    std::string suffix{}; /**< Required token suffix when using Suffix matching. */
 
-    /**
-     * @brief Regular expression used to validate suffixes in SuffixRegex mode.
-     */
-    std::string suffixPattern{};
+    std::string suffixPattern{}; /**< Regular expression used to validate suffixes in SuffixRegex mode. */
 
     /**
      * @brief Indicates whether the token should also be registered as a keyword.
@@ -142,3 +137,5 @@ struct TokenPattern {
 };
 
 } // namespace qilarium::assets::atomic
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_ATOMICPATTERN_HPP

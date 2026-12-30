@@ -1,3 +1,10 @@
+/**
+ * @file LayoutController.cpp
+ * @brief Implementation of LayoutController in the types module.
+ *
+ * @see qilarium/assets/types/LayoutController.hpp
+ */
+
 #include "qilarium/assets/types/LayoutController.hpp"
 
 #include <stdexcept>

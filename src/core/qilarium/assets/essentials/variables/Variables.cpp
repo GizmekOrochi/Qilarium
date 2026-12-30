@@ -1,3 +1,10 @@
+/**
+ * @file Variables.cpp
+ * @brief Implementation of Variables in the variables module.
+ *
+ * @see qilarium/assets/essentials/variables/Variables.hpp
+ */
+
 #include "qilarium/assets/essentials/variables/Variables.hpp"
 
 #include "qilarium/assets/essentials/variables/ExpressionStatements.hpp"

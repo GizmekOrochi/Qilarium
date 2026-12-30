@@ -1,0 +1,6 @@
+struct Point { int x; int y; };
+Point old = {1, 2};
+language.types.int.size = 8;
+Point fresh = {3, 4};
+print(sizeof(old), sizeof(fresh));
+print(reflect(old.x).revision, reflect(fresh.x).revision);

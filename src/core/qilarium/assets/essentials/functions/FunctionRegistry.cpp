@@ -1,3 +1,10 @@
+/**
+ * @file FunctionRegistry.cpp
+ * @brief Implementation of FunctionRegistry in the functions module.
+ *
+ * @see qilarium/assets/essentials/functions/FunctionRegistry.hpp
+ */
+
 #include "qilarium/assets/essentials/functions/FunctionRegistry.hpp"
 
 #include <stdexcept>

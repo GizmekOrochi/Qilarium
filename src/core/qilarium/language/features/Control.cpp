@@ -1,5 +1,7 @@
-/// @file Control.cpp
-/// @brief Configurable statement spellings and common scope syntax.
+/**
+ * @file Control.cpp
+ * @brief Configurable statement spellings and common scope syntax.
+ */
 #include "Contributions.hpp"
 
 #include <cctype>

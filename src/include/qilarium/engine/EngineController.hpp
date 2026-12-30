@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file EngineController.hpp
+ * @brief Describes an installable extension for an engine controller.
+ *
+ * Declares EngineFeature, PreprocessMode, EngineControllerOptions, EngineController.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_ENGINECONTROLLER_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_ENGINECONTROLLER_HPP
 
 #include "qilarium/engine/foundation/Reflectable.hpp"
 
@@ -31,6 +39,7 @@ namespace qilarium::controllers {
 class EngineController;
 
 /**
+ * @class EngineFeature
  * @brief Describes an installable extension for an engine controller.
  *
  * EngineFeature groups the configuration needed to add one language feature to
@@ -49,7 +58,9 @@ public:
      */
     using Installer = std::function<void(EngineController &)>;
 
-    /// @brief Installer which can read the definition being installed, including its properties.
+    /**
+     * @brief Installer which can read the definition being installed, including its properties.
+     */
     using ConfiguredInstaller = std::function<void(EngineController &, const EngineFeature &)>;
 
     /**
@@ -224,7 +235,9 @@ public:
         return dependencies_;
     }
 
-    /** Process-local revision handle. Copies share it until their definitions diverge. */
+    /**
+     * @brief Process-local revision handle. Copies share it until their definitions diverge.
+     */
     std::shared_ptr<const int> identity() const;
     bool sameDefinition(const EngineFeature &other) const;
 
@@ -240,18 +253,24 @@ protected:
      */
     void property(std::string name, std::any initial);
 
-    /// @brief An edit separates the descriptor from its previous revision.
+    /**
+     * @brief An edit separates the descriptor from its previous revision.
+     */
     void changingProperty() final {
         touch();
     }
 
-    /// @brief Describes the built-in metadata shared by all feature descriptors.
+    /**
+     * @brief Describes the built-in metadata shared by all feature descriptors.
+     */
     void reflect(Properties &fields) const final;
 
 private:
     friend class EngineController;
 
-    /// @brief Common registration path for both installer signatures.
+    /**
+     * @brief Common registration path for both installer signatures.
+     */
     EngineFeature &addInstaller(ConfiguredInstaller installer);
 
     void touch() {
@@ -275,6 +294,7 @@ private:
 };
 
 /**
+ * @enum PreprocessMode
  * @brief Construction options for EngineController.
  *
  * The duplicate policy is forwarded to the internal registries while
@@ -283,17 +303,16 @@ private:
 enum class PreprocessMode { Disabled, LegacyDirectives };
 
 struct EngineControllerOptions final {
-    /** Duplicate handling policy shared by engine registries. */
-    registry::DuplicatePolicy duplicatePolicy{registry::DuplicatePolicy::Error};
+    registry::DuplicatePolicy duplicatePolicy{registry::DuplicatePolicy::Error}; /**< Duplicate handling policy shared by engine registries. */
 
-    /** Default parser domain used by parse() and parseTokens(). */
-    std::string startDomain{};
+    std::string startDomain{}; /**< Default parser domain used by parse() and parseTokens(). */
     lexer::LexerDefaults lexerDefaults{lexer::LexerDefaults::Legacy};
     lexer::SelectionPolicy selectionPolicy{lexer::SelectionPolicy::LegacyOrder};
     PreprocessMode preprocessMode{PreprocessMode::LegacyDirectives};
 };
 
 /**
+ * @class EngineController
  * @brief Coordinates the configurable language engine.
  *
  * EngineController is the high-level façade used to construct and operate a
@@ -351,7 +370,8 @@ public:
      */
     registry::RegisterStatus symbol(std::string symbol);
 
-    /** Explicit idempotent declarations for tokens shared between extensions.
+    /**
+     * @brief Explicit idempotent declarations for tokens shared between extensions.
      * Unlike keyword()/symbol(), these methods intentionally reuse already
      * registered tokens, regardless of the duplicate registration policy.
      * They return Ignored if a matching token already exists.
@@ -398,7 +418,7 @@ public:
     registry::RegisterStatus node(ast::NodeSchema schema);
 
     /**
-     * Forward registration to the same typed API as parser(). Each domain has
+     * @brief Forward registration to the same typed API as parser(). Each domain has
      * one result type T. Omit T for AST nodes. Keys are spellings or TokenKinds.
      * See parser::ParserRegistry for precedence and fallback semantics.
      */
@@ -408,7 +428,9 @@ public:
         return parser_.rule<T>(std::move(domain), std::move(key), std::move(fn), epsilon);
     }
 
-    /** Compatibility alias for existing AST extensions. */
+    /**
+     * @brief Compatibility alias for existing AST extensions.
+     */
     registry::RegisterStatus parseRule(parser::DomainName domain, std::string key, parser::ParseFn fn) {
         return rule(std::move(domain), std::move(key), std::move(fn));
     }
@@ -907,20 +929,29 @@ public:
      */
     const runtime::RuntimeRegistry &runtime() const;
 
-    /** @brief Returns the mutable source resolver controller. */
+    /**
+     * @brief Returns the mutable source resolver controller.
+     */
     source::SourceController &sources();
 
-    /** @brief Returns the source resolver controller. */
+    /**
+     * @brief Returns the source resolver controller.
+     */
     const source::SourceController &sources() const;
 
-    /** @brief Returns the mutable source preprocessor controller. */
+    /**
+     * @brief Returns the mutable source preprocessor controller.
+     */
     source::PreprocessorController &preprocessor();
 
-    /** @brief Returns the source preprocessor controller. */
+    /**
+     * @brief Returns the source preprocessor controller.
+     */
     const source::PreprocessorController &preprocessor() const;
 
 private:
     /**
+     * @struct InstalledFeature
      * @brief Stored metadata for an installed feature.
      *
      * Only information needed for capability and conflict checks is retained.
@@ -970,3 +1001,5 @@ private:
 };
 
 } // namespace qilarium::controllers
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_ENGINECONTROLLER_HPP

@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Functions.hpp
+ * @brief Installs function declarations and function-call expressions.
+ *
+ * Declares FunctionsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 #include "qilarium/assets/essentials/functions/FunctionRegistry.hpp"
@@ -6,6 +14,7 @@
 namespace qilarium::assets::essentials::functions {
 
 /**
+ * @class FunctionsFeature
  * @brief Installs function declarations and function-call expressions.
  *
  * FunctionsFeature registers the syntax, AST schemas and runtime behavior
@@ -67,3 +76,5 @@ EssentialPack functions();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::functions
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONS_HPP

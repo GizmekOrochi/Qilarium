@@ -1,6 +1,6 @@
 /**
  * @file RuntimeContext.cpp
- * @brief Durée de vie des portées et des liaisons vers l’AST.
+ * @brief Scope and AST binding lifetimes.
  */
 #include "qilarium/engine/execution/RuntimeContext.hpp"
 
@@ -9,7 +9,9 @@
 
 namespace qilarium::runtime {
 
-/// @details Une évaluation sans variables ne construit aucune table de portée.
+/**
+ * @details An evaluation without variables allocates no scope table.
+ */
 Environment &RuntimeContext::activeScope() const {
     if (scopes_ && !scopes_->empty()) {
         return scopes_->back();
@@ -20,7 +22,9 @@ Environment &RuntimeContext::activeScope() const {
     return *root_;
 }
 
-/// @details L’insertion en fin de deque préserve les adresses utilisées par les liens parents.
+/**
+ * @details Appending to the deque preserves addresses used by parent links.
+ */
 void RuntimeContext::pushScope() {
     Environment &parent{env()};
     if (!scopes_) {
@@ -29,7 +33,9 @@ void RuntimeContext::pushScope() {
     scopes_->emplace_back(&parent);
 }
 
-/// @details La racine est stockée séparément et ne peut donc jamais être dépilée.
+/**
+ * @details The separately stored root cannot be popped.
+ */
 void RuntimeContext::popScope() {
     if (!scopes_ || scopes_->empty()) {
         throw std::runtime_error("RuntimeContext::popScope: cannot pop root scope");
@@ -37,7 +43,9 @@ void RuntimeContext::popScope() {
     scopes_->pop_back();
 }
 
-/// @details Les deux validations précèdent la mutation pour protéger la liaison existante.
+/**
+ * @details Both checks precede mutation to protect the existing binding.
+ */
 void RuntimeContext::bindNode(std::string name, ast::NodePtr node) {
     if (name.empty()) {
         throw std::runtime_error("RuntimeContext::bindNode: name cannot be empty");
@@ -48,7 +56,9 @@ void RuntimeContext::bindNode(std::string name, ast::NodePtr node) {
     nodeBindings_.insert_or_assign(std::move(name), std::move(node));
 }
 
-/// @details Une recherche infructueuse ne crée aucune entrée.
+/**
+ * @details Unsuccessful lookup creates no entry.
+ */
 ast::NodePtr RuntimeContext::boundNode(const std::string &name) const {
     const auto it{nodeBindings_.find(name)};
     return it == nodeBindings_.end() ? nullptr : it->second;

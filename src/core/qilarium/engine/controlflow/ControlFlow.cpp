@@ -1,3 +1,10 @@
+/**
+ * @file ControlFlow.cpp
+ * @brief Implementation of ControlFlow in the controlflow module.
+ *
+ * @see qilarium/engine/controlflow/ControlFlow.hpp
+ */
+
 #include "qilarium/engine/controlflow/ControlFlow.hpp"
 
 #include <stdexcept>

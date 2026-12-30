@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file Variables.hpp
+ * @brief Installs variable declarations, assignments and lookups.
+ *
+ * Declares VariablesFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_VARIABLES_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_VARIABLES_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::variables {
 
 /**
+ * @class VariablesFeature
  * @brief Installs variable declarations, assignments and lookups.
  *
  * VariablesFeature registers the syntax, AST schemas and runtime behavior
@@ -13,7 +22,6 @@ namespace qilarium::assets::essentials::variables {
  * Variable declarations create bindings in the current environment.
  * Assignments update the nearest existing binding when possible and otherwise
  * define a new binding in the current scope.
- *
  */
 class VariablesFeature final : public EssentialFeature {
 public:
@@ -74,3 +82,5 @@ EssentialPack variables();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::variables
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_VARIABLES_VARIABLES_HPP

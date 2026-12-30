@@ -1,6 +1,9 @@
-/// @file Features.hpp
-/// @brief Public feature factories, also available individually.
-#pragma once
+/**
+ * @file Features.hpp
+ * @brief Public feature factories, also available individually.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_FEATURES_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_FEATURES_HPP
 
 #include "features/controlflow/BreakFeature.hpp"
 #include "features/controlflow/ContinueFeature.hpp"
@@ -58,3 +61,5 @@
 #include "features/variables/ConstantFeature.hpp"
 #include "features/variables/ScopeFeature.hpp"
 #include "features/variables/VariableFeature.hpp"
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_FEATURES_HPP

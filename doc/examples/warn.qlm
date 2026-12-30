@@ -1,0 +1,6 @@
+void report(int value) {
+    if (value > 20) print("High", value);
+}
+language.grammar.add("warn", "report");
+warn 13 + 13;
+warn 19;

@@ -1,0 +1,9 @@
+Language left = fork();
+Language right = fork();
+right.types.int.size = 8;
+left.types.int.size = 6;
+Language joined = merge(left, right);
+print(joined.types.int.size, merge(right, left).types.int.size);
+print(sizeof(int));
+language.activate(joined);
+print(sizeof(int));

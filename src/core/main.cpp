@@ -1,5 +1,7 @@
-/// @file main.cpp
-/// @brief Qilarium's command line. All UI, option handling and process status live here.
+/**
+ * @file main.cpp
+ * @brief Qilarium's command line. All UI, option handling and process status live here.
+ */
 #include <Qilarium.hpp>
 #include <qilarium/language/interpretation/Inspection.hpp>
 #include <algorithm>
@@ -27,7 +29,9 @@ struct Command {
     View name{}, alias{}, operand{}, description{};
 };
 
-/// One table drives help, aliases and arity validation.
+/**
+ * @brief One table drives help, aliases and arity validation.
+ */
 constexpr Command commands[]{
     {Mode::Run, "run", "--language", "FILE", "Execute Qilarium (also the default for a file)"},
     {Mode::Eval, "eval", "--eval", "CODE", "Evaluate inline code and display its result (-e)"},
@@ -121,7 +125,9 @@ Source readSource(const std::string &path) {
     return {"<stdin>", "<stdin>", std::string(std::istreambuf_iterator<char>(std::cin), {})};
 }
 
-/// Only file execution gets an import resolver. Resolve symlinks before the root check.
+/**
+ * @brief Only file execution gets an import resolver. Resolve symlinks before the root check.
+ */
 LanguageDefinition withImports(const Source &entry) {
     if (entry.id.starts_with('<')) {
         return standardLanguage();
@@ -216,7 +222,9 @@ int analyze(Mode mode, const Source &source) {
     return 0;
 }
 
-/// Revisions and executed units are separate graphs. Keep both off the program's stdout.
+/**
+ * @brief Revisions and executed units are separate graphs. Keep both off the program's stdout.
+ */
 void history(std::ostream &out, const VersionHistory &versions) {
     out << "Language history\nV0  standard\n";
     for (VersionId i{1}; i < versions.size(); ++i) {
@@ -285,7 +293,9 @@ void diagnose(const std::exception &error) {
     }
 }
 
-/// A failed evaluation discards its pending text and leaves the session alive.
+/**
+ * @brief A failed evaluation discards its pending text and leaves the session alive.
+ */
 int repl() {
     Language language{standardLanguage()};
     auto vm{language.interpreter()};

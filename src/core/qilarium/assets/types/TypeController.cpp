@@ -1,3 +1,10 @@
+/**
+ * @file TypeController.cpp
+ * @brief Implementation of TypeController in the types module.
+ *
+ * @see qilarium/assets/types/TypeController.hpp
+ */
+
 #include "qilarium/assets/types/TypeController.hpp"
 #include "qilarium/assets/types/aggregate/StructType.hpp"
 

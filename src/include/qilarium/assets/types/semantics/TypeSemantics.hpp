@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file TypeSemantics.hpp
+ * @brief Resolves the type produced by a literal AST node.
+ *
+ * Declares OperationSignature, ConversionStep, OperationResolution, SemanticConversionRequest, SemanticOperationResolution, OperationCandidateDiagnostic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_SEMANTICS_TYPESEMANTICS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_SEMANTICS_TYPESEMANTICS_HPP
 
 #include "qilarium/assets/types/model/Type.hpp"
 #include "qilarium/engine/syntax/Node.hpp"
@@ -23,40 +31,36 @@ class TypeController;
 using LiteralTypeResolver = std::function<std::optional<TypeId>(const ast::Node &)>;
 
 /**
+ * @struct OperationSignature
  * @brief Describes one registered operation overload.
  *
  * The signature contains the ordered operand types, the resulting type, and
  * optional typed metadata associated with the overload.
  */
 struct OperationSignature {
-    /** @brief Ordered operand types accepted by the overload. */
-    std::vector<TypeId> operands{};
+    std::vector<TypeId> operands{}; /**< Ordered operand types accepted by the overload. */
 
-    /** @brief Type produced by the operation. */
-    TypeId result{};
+    TypeId result{}; /**< Type produced by the operation. */
 
-    /** @brief Language-defined metadata attached to the overload. */
-    ExtensionSet extensions{};
+    ExtensionSet extensions{}; /**< Language-defined metadata attached to the overload. */
 };
 
 /**
+ * @struct ConversionStep
  * @brief Materialized implicit conversion applied to one operation operand.
  */
 struct ConversionStep {
-    /** @brief Zero-based index of the converted operand. */
-    std::size_t operandIndex{};
+    std::size_t operandIndex{}; /**< Zero-based index of the converted operand. */
 
-    /** @brief Canonical source type of the operand. */
-    TypeId source{};
+    TypeId source{}; /**< Canonical source type of the operand. */
 
-    /** @brief Canonical target type required by the selected overload. */
-    TypeId target{};
+    TypeId target{}; /**< Canonical target type required by the selected overload. */
 
-    /** @brief Registered conversion descriptor used for the step. */
-    TypeConversion conversion{};
+    TypeConversion conversion{}; /**< Registered conversion descriptor used for the step. */
 };
 
 /**
+ * @struct OperationResolution
  * @brief Successful result of operation type resolution.
  *
  * A resolution describes the resulting type, any conversions that must be
@@ -64,17 +68,13 @@ struct ConversionStep {
  * optional metadata supplied by the signature or a semantic rule.
  */
 struct OperationResolution {
-    /** @brief Type produced after applying the selected semantic resolution. */
-    TypeId result{};
+    TypeId result{}; /**< Type produced after applying the selected semantic resolution. */
 
-    /** @brief Ordered set of operand conversions required by the resolution. */
-    std::vector<ConversionStep> conversions{};
+    std::vector<ConversionStep> conversions{}; /**< Ordered set of operand conversions required by the resolution. */
 
-    /** @brief Selected registered signature, or nullptr for a custom rule. */
-    std::shared_ptr<const OperationSignature> signature{};
+    std::shared_ptr<const OperationSignature> signature{}; /**< Selected registered signature, or nullptr for a custom rule. */
 
-    /** @brief Metadata associated with the resolved operation. */
-    ExtensionSet extensions{};
+    ExtensionSet extensions{}; /**< Metadata associated with the resolved operation. */
 
     /**
      * @brief Reports whether the resolution requires no operand conversion.
@@ -86,94 +86,84 @@ struct OperationResolution {
 };
 
 /**
+ * @struct SemanticConversionRequest
  * @brief Declarative conversion request returned by a custom semantic rule.
  *
  * The rule only states which operand should become which type. TypeController
  * validates the request and materializes the registered conversion.
  */
 struct SemanticConversionRequest {
-    /** @brief Zero-based index of the operand to convert. */
-    std::size_t operandIndex{};
+    std::size_t operandIndex{}; /**< Zero-based index of the operand to convert. */
 
-    /** @brief Requested canonical target type. */
-    TypeId target{};
+    TypeId target{}; /**< Requested canonical target type. */
 };
 
 /**
+ * @struct SemanticOperationResolution
  * @brief Declarative operation result produced by a custom semantic rule.
  *
  * Custom rules describe intent only. TypeController validates all referenced
  * types and conversions before producing an OperationResolution.
  */
 struct SemanticOperationResolution {
-    /** @brief Type produced by the semantic rule. */
-    TypeId result{};
+    TypeId result{}; /**< Type produced by the semantic rule. */
 
-    /** @brief Operand conversion requests required by the rule. */
-    std::vector<SemanticConversionRequest> conversions{};
+    std::vector<SemanticConversionRequest> conversions{}; /**< Operand conversion requests required by the rule. */
 
-    /** @brief Optional language-defined metadata attached to the result. */
-    ExtensionSet extensions{};
+    ExtensionSet extensions{}; /**< Optional language-defined metadata attached to the result. */
 };
 
 /**
+ * @struct OperationCandidateDiagnostic
  * @brief Candidate retained for overload-resolution diagnostics.
  */
 struct OperationCandidateDiagnostic {
-    /** @brief Operand types expected by the candidate. */
-    std::vector<TypeId> operands{};
+    std::vector<TypeId> operands{}; /**< Operand types expected by the candidate. */
 
-    /** @brief Result type produced by the candidate. */
-    TypeId result{};
+    TypeId result{}; /**< Result type produced by the candidate. */
 
-    /** @brief Total implicit-conversion cost of the candidate. */
-    std::size_t conversionCost{};
+    std::size_t conversionCost{}; /**< Total implicit-conversion cost of the candidate. */
 };
 
 /**
+ * @struct OperationResolutionDiagnostic
  * @brief Human-readable diagnostic information for operation resolution.
  */
 struct OperationResolutionDiagnostic {
-    /** @brief Diagnostic summary. */
-    std::string message{};
+    std::string message{}; /**< Diagnostic summary. */
 
-    /** @brief Relevant overload candidates, when available. */
-    std::vector<OperationCandidateDiagnostic> candidates{};
+    std::vector<OperationCandidateDiagnostic> candidates{}; /**< Relevant overload candidates, when available. */
 };
 
 /**
+ * @enum OperationResolutionStatus
  * @brief Status returned by detailed operation resolution.
  */
 enum class OperationResolutionStatus {
-    /** A valid operation resolution was found. */
-    Resolved,
-    /** No registered overload or semantic rule matched. */
-    NoMatch,
-    /** Multiple equally valid candidates prevented a unique resolution. */
-    Ambiguous,
-    /** At least one operand refers to an unknown type. */
-    UnknownOperand,
-    /** The supplied operand count does not match the operation arity. */
-    InvalidArity,
-    /** A registered semantic element produced an invalid configuration. */
+    Resolved, /**< A valid operation resolution was found. */
+    NoMatch, /**< No registered overload or semantic rule matched. */
+    Ambiguous, /**< Multiple equally valid candidates prevented a unique resolution. */
+    UnknownOperand, /**< At least one operand refers to an unknown type. */
+    InvalidArity, /**< The supplied operand count does not match the operation arity. */
+    /**
+     * @brief A registered semantic element produced an invalid configuration.
+     */
     InvalidConfiguration
 };
 
 /**
+ * @struct OperationResolutionResult
  * @brief Detailed result of operation type resolution.
  *
  * Use ok() for the common success check. On failure, diagnostic contains the
  * explanation and may contain competing overload candidates.
  */
 struct OperationResolutionResult {
-    /** @brief Resolution status. */
-    OperationResolutionStatus status{OperationResolutionStatus::NoMatch};
+    OperationResolutionStatus status{OperationResolutionStatus::NoMatch}; /**< Resolution status. */
 
-    /** @brief Successful resolution when status is Resolved. */
-    std::optional<OperationResolution> resolution{};
+    std::optional<OperationResolution> resolution{}; /**< Successful resolution when status is Resolved. */
 
-    /** @brief Diagnostic information for success or failure analysis. */
-    OperationResolutionDiagnostic diagnostic{};
+    OperationResolutionDiagnostic diagnostic{}; /**< Diagnostic information for success or failure analysis. */
 
     /**
      * @brief Builds a successful detailed result.
@@ -241,6 +231,7 @@ struct OperationResolutionResult {
 };
 
 /**
+ * @class OperationSemanticRule
  * @brief Fallback semantic rule for operation typing.
  *
  * Concrete registered overloads are resolved before custom rules. A rule
@@ -248,7 +239,9 @@ struct OperationResolutionResult {
  */
 class OperationSemanticRule {
 public:
-    /** @brief Virtual destructor for custom semantic rules. */
+    /**
+     * @brief Virtual destructor for custom semantic rules.
+     */
     virtual ~OperationSemanticRule() = default;
 
     /**
@@ -270,3 +263,5 @@ public:
 };
 
 } // namespace qilarium::assets::types
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_TYPES_SEMANTICS_TYPESEMANTICS_HPP

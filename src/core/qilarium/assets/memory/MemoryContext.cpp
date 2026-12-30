@@ -1,3 +1,10 @@
+/**
+ * @file MemoryContext.cpp
+ * @brief Implementation of MemoryContext in the memory module.
+ *
+ * @see qilarium/assets/memory/MemoryContext.hpp
+ */
+
 #include "qilarium/assets/memory/MemoryContext.hpp"
 
 #include "qilarium/assets/memory/MemoryController.hpp"

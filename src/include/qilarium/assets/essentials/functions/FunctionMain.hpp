@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file FunctionMain.hpp
+ * @brief Configures the program entry-point function.
+ *
+ * Declares FunctionMainFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONMAIN_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONMAIN_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::functions {
 
 /**
+ * @class FunctionMainFeature
  * @brief Configures the program entry-point function.
  *
  * FunctionMainFeature connects the configured function syntax options to the
@@ -44,3 +53,5 @@ public:
 EssentialPack functionMain();
 
 } // namespace qilarium::assets::essentials::functions
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONMAIN_HPP

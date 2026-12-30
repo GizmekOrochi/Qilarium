@@ -2,7 +2,8 @@
  * @file Reflectable.hpp
  * @brief Indexed, ordered reflection over named settings and C++ members.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REFLECTABLE_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REFLECTABLE_HPP
 
 #include <any>
 #include <atomic>
@@ -20,6 +21,7 @@
 namespace qilarium::reflection {
 
 /**
+ * @class Reflectable
  * @brief Lists, reads and writes explicitly declared properties.
  *
  * The index caches bindings, never values or addresses into an instance.
@@ -33,13 +35,19 @@ class Reflectable {
     using Writer = std::function<void(Reflectable &, std::any &)>;
 
 public:
-    /// @brief Destroys the descriptor and its private settings.
+    /**
+     * @brief Destroys the descriptor and its private settings.
+     */
     virtual ~Reflectable();
 
-    /// @brief Lists declared names followed by owned names in insertion order.
+    /**
+     * @brief Lists declared names followed by owned names in insertion order.
+     */
     [[nodiscard]] std::vector<std::string> get() const;
 
-    /// @brief Returns a copy of the value. Unknown names throw std::out_of_range.
+    /**
+     * @brief Returns a copy of the value. Unknown names throw std::out_of_range.
+     */
     [[nodiscard]] std::any get(std::string_view name) const;
 
     /**
@@ -52,19 +60,29 @@ public:
     void set(std::string_view name, std::any value);
 
 protected:
-    /// @brief Creates a descriptor without allocating a table.
+    /**
+     * @brief Creates a descriptor without allocating a table.
+     */
     Reflectable();
 
-    /// @brief Copies owned values. Bindings are rebuilt for the destination.
+    /**
+     * @brief Copies owned values. Bindings are rebuilt for the destination.
+     */
     Reflectable(const Reflectable &other);
 
-    /// @brief Transfers the owned settings and drops cached bindings.
+    /**
+     * @brief Transfers the owned settings and drops cached bindings.
+     */
     Reflectable(Reflectable &&other) noexcept;
 
-    /// @brief Copies the settings with a strong exception guarantee.
+    /**
+     * @brief Copies the settings with a strong exception guarantee.
+     */
     Reflectable &operator=(const Reflectable &other);
 
-    /// @brief Replaces this object's settings by moving them from another draft.
+    /**
+     * @brief Replaces this object's settings by moving them from another draft.
+     */
     Reflectable &operator=(Reflectable &&other) noexcept;
 
     /**
@@ -74,6 +92,7 @@ protected:
     void property(std::string name, std::any initial);
 
     /**
+     * @class Properties
      * @brief Builds the declaration index without evaluating getters.
      *
      * Use a pointer to a member or bind() for constant-time indexed access.
@@ -85,7 +104,9 @@ protected:
         Properties(const Properties &) = delete;
         Properties &operator=(const Properties &) = delete;
 
-        /// @brief Exposes a field of the current instance. Const fields are read-only.
+        /**
+         * @brief Exposes a field of the current instance. Const fields are read-only.
+         */
         template <class Owner, class T>
         void operator()(std::string_view name, T Owner::*member) {
             if (!table_) {
@@ -134,19 +155,25 @@ protected:
                 std::move(write));
         }
 
-        /// @brief Reads an expression, including a temporary, in the current visit.
+        /**
+         * @brief Reads an expression, including a temporary, in the current visit.
+         */
         template <class T>
         void readOnly(std::string_view name, const T &value) {
             computed(name, [&]() -> const T & { return value; });
         }
 
-        /// @brief Exposes an expression and a validating setter for existing visitors.
+        /**
+         * @brief Exposes an expression and a validating setter for existing visitors.
+         */
         template <class Owner, class T, class Setter>
         void access(std::string_view name, const T &value, Setter setter) {
             computed<Owner>(name, [&]() -> const T & { return value; }, std::move(setter));
         }
 
-        /// @brief Evaluates a local callback only while its captures are alive.
+        /**
+         * @brief Evaluates a local callback only while its captures are alive.
+         */
         template <class Owner = Reflectable, class Getter, class Setter = std::nullptr_t>
         void computed(std::string_view name, Getter getter, Setter setter = nullptr) {
             if (table_) {
@@ -170,20 +197,30 @@ protected:
     private:
         friend class Reflectable;
 
-        /// @brief Creates a declaration pass.
+        /**
+         * @brief Creates a declaration pass.
+         */
         explicit Properties(Table &table) : table_{&table} {}
 
-        /// @brief Replays one uncached expression with a borrowed argument or result.
+        /**
+         * @brief Replays one uncached expression with a borrowed argument or result.
+         */
         Properties(std::string_view key, std::any &value, Reflectable *target)
             : key_{key}, target_{target}, value_{&value} {}
 
-        /// @brief Rejects invalid keys before publishing an index.
+        /**
+         * @brief Rejects invalid keys before publishing an index.
+         */
         void add(std::string_view name, Reader read, Writer write);
 
-        /// @brief Reports a read-only property.
+        /**
+         * @brief Reports a read-only property.
+         */
         [[noreturn]] static void deny(std::string_view name);
 
-        /// @brief Validates the exact stored C++ type before invoking a setter.
+        /**
+         * @brief Validates the exact stored C++ type before invoking a setter.
+         */
         template <class T>
         static const T &input(const std::any &value) {
             if (const auto *next{std::any_cast<T>(&value)}) {
@@ -205,23 +242,35 @@ protected:
      */
     virtual void reflect(Properties &) const {}
 
-    /// @brief Applies the owner's write policy before any mutation.
+    /**
+     * @brief Applies the owner's write policy before any mutation.
+     */
     virtual void checkWritable() const {}
 
-    /// @brief Receives one notification after a successful registration or write.
+    /**
+     * @brief Receives one notification after a successful registration or write.
+     */
     virtual void changingProperty() {}
 
-    /// @brief Exchanges private settings without sharing the two owners' caches.
+    /**
+     * @brief Exchanges private settings without sharing the two owners' caches.
+     */
     void swapProperties(Reflectable &other) noexcept;
 
-    /// @brief Checks whether the stable declarations already use a given name.
+    /**
+     * @brief Checks whether the stable declarations already use a given name.
+     */
     [[nodiscard]] bool declares(std::string_view name) const;
 
 private:
-    /// @brief Builds a fully validated index on first use and publishes it atomically.
+    /**
+     * @brief Builds a fully validated index on first use and publishes it atomically.
+     */
     [[nodiscard]] std::shared_ptr<const Table> table() const;
 
-    /// @brief Invokes a legacy expression without caching any local captures.
+    /**
+     * @brief Invokes a legacy expression without caching any local captures.
+     */
     void evaluate(std::string_view name, std::any &value, Reflectable *target) const;
 
     std::unique_ptr<Owned> owned_{};
@@ -232,3 +281,5 @@ private:
 };
 
 } // namespace qilarium::reflection
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_REFLECTABLE_HPP

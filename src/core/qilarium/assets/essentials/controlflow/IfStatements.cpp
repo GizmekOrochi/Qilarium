@@ -1,3 +1,10 @@
+/**
+ * @file IfStatements.cpp
+ * @brief Implementation of IfStatements in the controlflow module.
+ *
+ * @see qilarium/assets/essentials/controlflow/IfStatements.hpp
+ */
+
 #include "qilarium/assets/essentials/controlflow/IfStatements.hpp"
 
 #include "qilarium/assets/essentials/EssentialTraits.hpp"

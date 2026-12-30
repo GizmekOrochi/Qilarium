@@ -1,5 +1,7 @@
-/// @file Interpreter.cpp
-/// @brief Pin grammar per unit and retain the actual interpretation tree.
+/**
+ * @file Interpreter.cpp
+ * @brief Pin grammar per unit and retain the actual interpretation tree.
+ */
 #include "Execution.hpp"
 
 #include <algorithm>
@@ -104,7 +106,9 @@ namespace qilarium::language {
 
 class Interpreter::State : public detail::Machine {
 public:
-    /// Custom engine programs can reuse runtime bindings between calls.
+    /**
+     * @brief Custom engine programs can reuse runtime bindings between calls.
+     */
     runtime::RuntimeContext &context(std::shared_ptr<const PreparedLanguage> rules) {
         if (rules != customRules) {
             customRuntime = std::make_unique<runtime::RuntimeContext>(rules->rules().engine().runtime());

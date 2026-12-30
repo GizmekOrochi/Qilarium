@@ -1,8 +1,9 @@
 /**
  * @file RuntimeRegistry.hpp
- * @brief Enregistrement et sélection des gestionnaires de nœuds de l’AST.
+ * @brief Register handlers and dispatch AST nodes by kind.
  */
-#pragma once
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIMEREGISTRY_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIMEREGISTRY_HPP
 
 #include "../foundation/Ids.hpp"
 #include "../foundation/registry/Registry.hpp"
@@ -15,176 +16,177 @@
 namespace qilarium::runtime {
 
 /**
- * @brief Configuration réutilisable des comportements d’exécution d’un langage.
+ * @class RuntimeRegistry
+ * @brief Reusable configuration of runtime behavior for a language.
  *
- * Les catégories d’expressions, d’instructions et de déclarations occupent
- * des tables indépendantes. Les opérateurs partagent une catégorie d’expression
- * configurable et sont ensuite sélectionnés par le champ textuel @c op.
- * Les exceptions des gestionnaires remontent à l’appelant sans interception.
+ * Expression, statement and declaration kinds have separate tables.
+ * Operators share a configurable expression kind and dispatch through
+ * the textual @c op field.
+ * Exceptions from handlers propagate to the caller.
  */
 class RuntimeRegistry {
 public:
-    /// @brief Catégorie utilisée si le langage ne fournit pas son propre nom.
-    static constexpr const char *DefaultBinaryNodeKind{"binary"};
+    static constexpr const char *DefaultBinaryNodeKind{"binary"}; /**< Default kind when the language supplies no custom spelling. */
 
     /**
-     * @brief Initialise les quatre tables sans installer de comportement.
-     * @param duplicatePolicy Traitement des doublons, y compris pour le relais binaire.
+     * @brief Initialize all four tables with no handlers installed.
+     * @param duplicatePolicy Duplicate policy, including registration of the binary dispatcher.
      */
     explicit RuntimeRegistry(registry::DuplicatePolicy duplicatePolicy = registry::DuplicatePolicy::Error)
         : duplicatePolicy_{duplicatePolicy} {}
 
     /**
-     * @brief Choisit la catégorie réservée au relais des opérations binaires.
-     * @param kind Catégorie non vide lue par ast::Node::kind().
-     * @throws std::runtime_error Si le nom est vide ou si le relais est déjà installé.
+     * @brief Select the expression kind reserved for binary dispatch.
+     * @param kind Nonempty kind returned by ast::Node::kind().
+     * @throws std::runtime_error If the name is empty or the dispatcher is already installed.
      */
     void setBinaryNodeKind(std::string kind);
 
     /**
-     * @brief Consulte la catégorie des expressions binaires.
-     * @return Référence empruntée au registre.
+     * @brief Read the binary expression kind.
+     * @return Reference borrowed from the registry.
      */
     const std::string &binaryNodeKind() const noexcept {
         return binaryNodeKind_;
     }
 
     /**
-     * @brief Associe une catégorie d’expression à son évaluateur.
-     * @param kind Catégorie du nœud.
-     * @param handler Fonction produisant une valeur.
-     * @return Statut d’insertion, de remplacement ou d’ignorance du doublon.
-     * @throws std::runtime_error Pour une clé ou une fonction vide, ou un doublon interdit.
+     * @brief Associate an expression kind with its evaluator.
+     * @param kind Node kind.
+     * @param handler Callback that produces a value.
+     * @return Status indicating insertion, replacement or an ignored duplicate.
+     * @throws std::runtime_error If the key or callback is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus expression(std::string kind, ExprHandler handler);
 
     /**
-     * @brief Enregistre une expression avec un identifiant typé.
-     * @param kind Identifiant de catégorie.
-     * @param handler Évaluateur à transférer.
-     * @return Statut de l’enregistrement par nom.
-     * @throws std::runtime_error Pour un identifiant ou un gestionnaire vide, ou un doublon interdit.
+     * @brief Register an expression using a typed identifier.
+     * @param kind Kind identifier.
+     * @param handler Evaluator to transfer.
+     * @return Result of registering the handler by name.
+     * @throws std::runtime_error If the ID or handler is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus expression(const ids::NodeKind &kind, ExprHandler handler) {
         return expression(kind.value, std::move(handler));
     }
 
     /**
-     * @brief Associe une catégorie d’instruction à une action.
-     * @param kind Catégorie du nœud.
-     * @param handler Action à exécuter dans le contexte actif.
-     * @return Statut de l’enregistrement dans la table des instructions.
-     * @throws std::runtime_error Pour une clé ou une fonction vide, ou un doublon interdit.
+     * @brief Associate a statement kind with an action.
+     * @param kind Node kind.
+     * @param handler Action to run in the active context.
+     * @return Registration status in the statement table.
+     * @throws std::runtime_error If the key or callback is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus statement(std::string kind, StmtHandler handler);
 
     /**
-     * @brief Enregistre une instruction avec un identifiant typé.
-     * @param kind Identifiant de catégorie.
-     * @param handler Action à transférer.
-     * @return Statut de l’enregistrement par nom.
-     * @throws std::runtime_error Pour un identifiant ou un gestionnaire vide, ou un doublon interdit.
+     * @brief Register a statement using a typed identifier.
+     * @param kind Kind identifier.
+     * @param handler Action to transfer.
+     * @return Result of registering the handler by name.
+     * @throws std::runtime_error If the ID or handler is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus statement(const ids::NodeKind &kind, StmtHandler handler) {
         return statement(kind.value, std::move(handler));
     }
 
     /**
-     * @brief Enregistre le traitement d’une déclaration indépendamment des instructions.
-     * @param kind Catégorie du nœud déclaré.
-     * @param handler Fonction recevant le pointeur partagé de la déclaration.
-     * @return Statut de l’enregistrement dans la table des déclarations.
-     * @throws std::runtime_error Pour une clé ou une fonction vide, ou un doublon interdit.
+     * @brief Register declaration handling independently of statements.
+     * @param kind Kind of the declared node.
+     * @param handler Callback accepting shared ownership of the declaration.
+     * @return Registration status in the declaration table.
+     * @throws std::runtime_error If the key or callback is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus declaration(std::string kind, DeclHandler handler);
 
     /**
-     * @brief Enregistre une déclaration avec un identifiant typé.
-     * @param kind Identifiant de catégorie.
-     * @param handler Gestionnaire de déclaration à transférer.
-     * @return Statut de l’enregistrement par nom.
-     * @throws std::runtime_error Pour un identifiant ou un gestionnaire vide, ou un doublon interdit.
+     * @brief Register a declaration using a typed identifier.
+     * @param kind Kind identifier.
+     * @param handler Declaration handler to transfer.
+     * @return Result of registering the handler by name.
+     * @throws std::runtime_error If the ID or handler is empty or the policy rejects a duplicate.
      */
     registry::RegisterStatus declaration(const ids::NodeKind &kind, DeclHandler handler) {
         return declaration(kind.value, std::move(handler));
     }
 
     /**
-     * @brief Installe le relais binaire au premier appel valide et enregistre l’opérateur.
-     * @param op Identifiant sémantique du champ @c op.
-     * @param handler Action responsable de l’évaluation des opérandes.
-     * @return Statut de l’opérateur dans sa propre table.
-     * @throws std::runtime_error Pour un opérateur ou une fonction vide, ou un conflit interdit.
+     * @brief Install the dispatcher on the first valid call and register the operation.
+     * @param op Semantic ID stored in the @c op field.
+     * @param handler Action responsible for evaluating the operands.
+     * @return Registration status in the operator table.
+     * @throws std::runtime_error If the operation or callback is empty or a conflict is disallowed.
      */
     registry::RegisterStatus binaryOperator(std::string op, BinaryHandler handler);
 
     /**
-     * @brief Enregistre un opérateur avec un identifiant typé.
-     * @param op Identifiant de l’opération.
-     * @param handler Évaluateur binaire à transférer.
-     * @return Statut de l’enregistrement par nom.
-     * @throws std::runtime_error Pour un identifiant ou un gestionnaire vide, ou un conflit interdit.
+     * @brief Register an operation using a typed identifier.
+     * @param op Operation identifier.
+     * @param handler Binary evaluator to transfer.
+     * @return Result of registering the handler by name.
+     * @throws std::runtime_error If the ID or handler is empty or a conflict is disallowed.
      */
     registry::RegisterStatus binaryOperator(const ids::Operation &op, BinaryHandler handler) {
         return binaryOperator(op.value, std::move(handler));
     }
 
     /**
-     * @brief Sélectionne directement un opérateur d’après le champ @c op.
-     * @param node Expression portant un identifiant d’opération textuel.
-     * @param[in,out] context État partagé avec les évaluations imbriquées.
-     * @return Valeur produite par l’opérateur.
-     * @throws std::runtime_error Si le champ manque, est mal typé ou désigne un opérateur inconnu.
+     * @brief Select an operator directly from the @c op field.
+     * @param node Expression containing a textual operation identifier.
+     * @param[in,out] context State shared with nested evaluations.
+     * @throws std::runtime_error If the field is missing, has the wrong type or names an unknown operator.
      */
     Value evalBinary(const ast::Node &node, RuntimeContext &context) const;
 
     /**
-     * @brief Recherche et invoque l’évaluateur de la catégorie du nœud.
-     * @param node Expression empruntée pendant l’appel.
-     * @param[in,out] context État de cette exécution.
-     * @return Résultat de l’évaluateur.
-     * @throws std::runtime_error Si la catégorie ne possède aucun évaluateur.
+     * @brief Find and invoke the evaluator for the given node kind.
+     * @param node Expression borrowed for this call.
+     * @param[in,out] context State of this run.
+     * @return Evaluator result.
+     * @throws std::runtime_error If no evaluator exists for the node kind.
      */
     Value eval(const ast::Node &node, RuntimeContext &context) const;
 
     /**
-     * @brief Exécute l’instruction de la catégorie indiquée par le nœud.
-     * @param node Instruction empruntée pendant l’appel.
-     * @param[in,out] context État de cette exécution.
-     * @throws std::runtime_error Si aucun gestionnaire d’instruction ne correspond.
+     * @brief Execute a statement according to its node kind.
+     * @param node Statement borrowed for this call.
+     * @param[in,out] context State of this run.
+     * @throws std::runtime_error If there is no matching statement handler.
      */
     void exec(const ast::Node &node, RuntimeContext &context) const;
 
     /**
-     * @brief Exige le traitement de la déclaration.
-     * @param node Pointeur partagé vers la déclaration.
-     * @param[in,out] context État recevant les éventuelles liaisons.
-     * @throws std::runtime_error Si le nœud est nul ou sa catégorie inconnue.
+     * @brief Require a matching declaration handler.
+     * @param node Shared pointer to the declaration.
+     * @param[in,out] context State receiving any new bindings.
+     * @throws std::runtime_error If the node is null or its kind is unknown.
      */
     void declare(const ast::NodePtr &node, RuntimeContext &context) const;
 
     /**
-     * @brief Traite une déclaration reconnue et propage les exceptions de son gestionnaire.
-     * @param node Pointeur partagé éventuellement nul.
-     * @param[in,out] context État recevant les éventuelles liaisons.
-     * @return Vrai après un appel réussi, faux pour un nœud nul ou sans gestionnaire.
+     * @brief Handle a recognized declaration and propagate handler exceptions.
+     * @param node Possibly null shared pointer.
+     * @param[in,out] context State receiving any new bindings.
+     * @return True on a successful call, false for a null or unrecognized node.
      */
     bool tryDeclare(const ast::NodePtr &node, RuntimeContext &context) const;
 
 private:
     /**
-     * @brief Installe une seule fois le relais vers le registre du contexte actif.
-     * @throws std::runtime_error Si la politique interdit une catégorie déjà enregistrée.
+     * @brief Install the dispatcher for the current context's registry once.
+     * @throws std::runtime_error If the policy prohibits a previously registered kind.
      */
     void ensureBinaryDispatcher();
 
-    std::unordered_map<std::string, ExprHandler> expressions_{};       ///< Évaluateurs par catégorie.
-    std::unordered_map<std::string, StmtHandler> statements_{};        ///< Instructions par catégorie.
-    std::unordered_map<std::string, DeclHandler> declarations_{};      ///< Déclarations par catégorie.
-    std::unordered_map<std::string, BinaryHandler> binaryOperators_{}; ///< Opérateurs par identifiant.
-    std::string binaryNodeKind_{DefaultBinaryNodeKind};                ///< Catégorie du relais commun.
-    bool binaryDispatcherInstalled_{};                                 ///< Verrou du nom après installation du relais.
-    registry::DuplicatePolicy duplicatePolicy_{};                      ///< Stratégie commune aux quatre tables.
+    std::unordered_map<std::string, ExprHandler> expressions_{};       /**< Evaluators by node kind. */
+    std::unordered_map<std::string, StmtHandler> statements_{};        /**< Statements by node kind. */
+    std::unordered_map<std::string, DeclHandler> declarations_{};      /**< Declarations by node kind. */
+    std::unordered_map<std::string, BinaryHandler> binaryOperators_{}; /**< Operators by identifier. */
+    std::string binaryNodeKind_{DefaultBinaryNodeKind};                /**< Kind shared by the binary dispatcher. */
+    bool binaryDispatcherInstalled_{};                                 /**< Locks the kind after dispatcher installation. */
+    registry::DuplicatePolicy duplicatePolicy_{};                      /**< Policy shared by all four tables. */
 };
 
 } // namespace qilarium::runtime
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_EXECUTION_RUNTIMEREGISTRY_HPP

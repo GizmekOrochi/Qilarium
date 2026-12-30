@@ -1,0 +1,4 @@
+print(len(language.get()));
+print(language.types.get());
+print(lang.type("int").get());
+print(language.get("int").size);

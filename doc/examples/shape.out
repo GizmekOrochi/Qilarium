@@ -1,0 +1,7 @@
+Program
+  Expression
+    Binary "+"
+      Literal "int 2"
+      Binary "*"
+        Literal "int 3"
+        Literal "int 4"

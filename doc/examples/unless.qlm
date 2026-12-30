@@ -1,0 +1,4 @@
+language.grammar.add("unless");
+language.grammar.alias("when", "if");
+unless (false) { print("allowed"); }
+when (true) { print("selected"); }

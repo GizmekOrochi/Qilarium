@@ -1,0 +1,6 @@
+int *p = null;
+{
+    int local = 42;
+    p = &local;
+}
+print(*p);

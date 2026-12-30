@@ -1,5 +1,7 @@
-/// @file ProgramState.cpp
-/// @brief Ownership of aggregate values, checked references and lexical environments.
+/**
+ * @file ProgramState.cpp
+ * @brief Ownership of aggregate values, checked references and lexical environments.
+ */
 #include "Execution.hpp"
 
 namespace qilarium::language::detail {

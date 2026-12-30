@@ -1,3 +1,12 @@
+/**
+ * @file PreprocessorController.cpp
+ * @brief Implementation of PreprocessorController in the source module.
+ *
+ * Declares BlockCommentState, LineScanResult, SplitWordResult.
+ *
+ * @see qilarium/engine/source/PreprocessorController.hpp
+ */
+
 #include "qilarium/engine/source/PreprocessorController.hpp"
 
 #include "qilarium/engine/foundation/registry/RegistryHelpers.hpp"

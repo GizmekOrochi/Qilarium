@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file Version.hpp
+ * @brief Public interface for Version in qilarium.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_VERSION_HPP
+#define QILARIUM_PUBLIC_QILARIUM_VERSION_HPP
 
 #include <string_view>
 
@@ -15,3 +21,5 @@ inline constexpr unsigned VersionPatch{QILARIUM_VERSION_PATCH};
 inline constexpr std::string_view Version{QILARIUM_VERSION_STRING};
 
 } // namespace qilarium
+
+#endif // QILARIUM_PUBLIC_QILARIUM_VERSION_HPP

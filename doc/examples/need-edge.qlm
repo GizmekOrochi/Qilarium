@@ -1,0 +1,3 @@
+int old = 2;
+language.types.int.size = 8;
+print(int(old));

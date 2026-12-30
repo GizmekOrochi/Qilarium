@@ -1,0 +1,9 @@
+int x = 6
+x * 7
+language.grammar.add("repeat");
+:version
+repeat 2 times { print(x); }
+:history
+:reset
+:version
+:quit

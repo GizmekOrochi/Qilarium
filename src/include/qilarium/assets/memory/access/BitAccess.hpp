@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file BitAccess.hpp
+ * @brief Raw bit-access backend for an address space.
+ *
+ * Declares BitAccess, BitStorageAccess.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_ACCESS_BITACCESS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_ACCESS_BITACCESS_HPP
 
 #include "qilarium/assets/types/model/Storage.hpp"
 
@@ -6,7 +14,10 @@
 
 namespace qilarium::assets::memory {
 
-/** Raw bit-access backend for an address space. */
+/**
+ * @class BitAccess
+ * @brief Raw bit-access backend for an address space.
+ */
 class BitAccess {
 public:
     /**
@@ -15,75 +26,78 @@ public:
     virtual ~BitAccess() = default;
 
     /**
-     * @brief Performs the `bitSize` operation.
+     * @brief Report the addressable capacity in bits.
      *
-     * @return Value produced by the operation.
+     * @return Total bit count. The first addressed bit has offset zero.
      */
     virtual std::size_t bitSize() const noexcept = 0;
 
     /**
-     * @brief Loads data through `loadBits`.
+     * @brief Read a contiguous range in bit coordinates.
      *
-     * @param bitOffset Value supplied for `bitOffset`.
-     * @param bitSize Value supplied for `bitSize`.
-     * @return Value produced by the operation.
+     * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+     * @param[in] bitSize Number of bits in the requested range.
+     * @return A BitValue containing the requested bits.
      */
     virtual types::BitValue loadBits(std::size_t bitOffset, std::size_t bitSize) const = 0;
 
     /**
-     * @brief Stores data through `storeBits`.
+     * @brief Write a contiguous range whose length is determined by the supplied value.
      *
-     * @param bitOffset Value supplied for `bitOffset`.
-     * @param value Value supplied for `value`.
+     * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+     * @param[in] value Bit sequence to write beginning at bitOffset.
      */
     virtual void storeBits(std::size_t bitOffset, const types::BitValue &value) = 0;
 };
 
-/** Standard in-memory BitAccess implementation backed by types::BitStorage. */
+/**
+ * @class BitStorageAccess
+ * @brief Standard in-memory BitAccess implementation backed by types::BitStorage.
+ */
 class BitStorageAccess final : public BitAccess {
 public:
     /**
      * @brief Constructs a `BitStorageAccess` instance.
      *
-     * @param bitSize Value supplied for `bitSize`.
+     * @param[in] bitSize Number of bits in the requested range.
      */
     explicit BitStorageAccess(std::size_t bitSize);
 
     /**
-     * @brief Performs the `bitSize` operation.
+     * @brief Report the addressable capacity in bits.
      *
-     * @return Value produced by the operation.
+     * @return Total bit count. The first addressed bit has offset zero.
      */
     std::size_t bitSize() const noexcept override;
 
     /**
-     * @brief Loads data through `loadBits`.
+     * @brief Read a contiguous range in bit coordinates.
      *
-     * @param bitOffset Value supplied for `bitOffset`.
-     * @param bitSize Value supplied for `bitSize`.
-     * @return Value produced by the operation.
+     * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+     * @param[in] bitSize Number of bits in the requested range.
+     * @return A BitValue containing the requested bits.
      */
     types::BitValue loadBits(std::size_t bitOffset, std::size_t bitSize) const override;
 
     /**
-     * @brief Stores data through `storeBits`.
+     * @brief Write a contiguous range whose length is determined by the supplied value.
      *
-     * @param bitOffset Value supplied for `bitOffset`.
-     * @param value Value supplied for `value`.
+     * @param[in] bitOffset Offset of the first addressed bit, measured from the beginning of this backend.
+     * @param[in] value Bit sequence to write beginning at bitOffset.
      */
     void storeBits(std::size_t bitOffset, const types::BitValue &value) override;
 
     /**
-     * @brief Returns the value exposed by `storage`.
+     * @brief Access the storage owned by this backend.
      *
-     * @return Value produced by the operation.
+     * @return Reference to the backing BitStorage, valid for the lifetime of this object.
      */
     const types::BitStorage &storage() const noexcept;
 
     /**
-     * @brief Returns the value exposed by `storage`.
+     * @brief Access the storage owned by this backend.
      *
-     * @return Value produced by the operation.
+     * @return Reference to the backing BitStorage, valid for the lifetime of this object.
      */
     types::BitStorage &storage() noexcept;
 
@@ -92,3 +106,5 @@ private:
 };
 
 } // namespace qilarium::assets::memory
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_ACCESS_BITACCESS_HPP

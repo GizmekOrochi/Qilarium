@@ -1,0 +1,2 @@
+double amount = 2.5;
+print(reflect(amount).type, sizeof(amount));

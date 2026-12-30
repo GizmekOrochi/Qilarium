@@ -1,0 +1,5 @@
+int main() {
+    print("main");
+    return 7;
+}
+print("top level");

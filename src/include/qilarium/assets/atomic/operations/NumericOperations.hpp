@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file NumericOperations.hpp
+ * @brief Base class for binary numeric operations.
+ *
+ * Declares NumericBinaryOperationAtomic, AddOperationAtomic, SubtractOperationAtomic, MultiplyOperationAtomic, DivideOperationAtomic, ModuloOperationAtomic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_NUMERICOPERATIONS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_NUMERICOPERATIONS_HPP
 
 #include "qilarium/assets/atomic/OperationFeature.hpp"
 
@@ -8,6 +16,7 @@
 namespace qilarium::assets::atomic::operations {
 
 /**
+ * @class NumericBinaryOperationAtomic
  * @brief Base class for binary numeric operations.
  *
  * NumericBinaryOperationAtomic contains the common parser and runtime
@@ -53,8 +62,8 @@ public:
      * An infix parser rule then creates a carrier node containing the operation
      * id and both operands. Runtime evaluation evaluates the two child nodes
      * before forwarding their values to an evaluator copied into the runtime
- * callback. The callback therefore remains valid after this feature object has
- * been destroyed.
+     * callback. The callback therefore remains valid after this feature object has
+     * been destroyed.
      *
      * @param controller Controller receiving the operation registration.
      */
@@ -80,6 +89,7 @@ private:
 };
 
 /**
+ * @class AddOperationAtomic
  * @brief Numeric addition operation.
  *
  * Computes the sum of two numeric operands.
@@ -101,14 +111,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeEvaluator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the evaluator for this numeric operation.
      */
     Evaluator makeEvaluator() const override;
 };
 
 /**
+ * @class SubtractOperationAtomic
  * @brief Numeric subtraction operation.
  *
  * Computes the difference between two numeric operands.
@@ -130,14 +139,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeEvaluator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the evaluator for this numeric operation.
      */
     Evaluator makeEvaluator() const override;
 };
 
 /**
+ * @class MultiplyOperationAtomic
  * @brief Numeric multiplication operation.
  *
  * Computes the product of two numeric operands.
@@ -159,14 +167,13 @@ public:
 
 private:
     /**
-     * @brief Creates a value through `makeEvaluator`.
-     *
-     * @return Value produced by the operation.
+     * @brief Create the evaluator for this numeric operation.
      */
     Evaluator makeEvaluator() const override;
 };
 
 /**
+ * @class DivideOperationAtomic
  * @brief Numeric division operation.
  *
  * Computes the quotient of two numeric operands.
@@ -204,6 +211,7 @@ private:
 };
 
 /**
+ * @class ModuloOperationAtomic
  * @brief Numeric modulo operation.
  *
  * Computes the remainder of a division operation.
@@ -240,3 +248,5 @@ private:
 };
 
 } // namespace qilarium::assets::atomic::operations
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_OPERATIONS_NUMERICOPERATIONS_HPP

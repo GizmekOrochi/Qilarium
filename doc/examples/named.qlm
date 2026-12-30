@@ -1,0 +1,6 @@
+int score = 7;
+string key = "score";
+print(reflect.get(key), reflect.type(key));
+reflect.set(key, 9);
+set(score, "value", 11);
+print(get(score, "value"));

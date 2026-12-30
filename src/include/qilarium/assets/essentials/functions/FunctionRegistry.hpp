@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file FunctionRegistry.hpp
+ * @brief Stores native functions and the configured program entry point.
+ *
+ * Declares FunctionRegistry.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONREGISTRY_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONREGISTRY_HPP
 
 #include "qilarium/engine/execution/Runtime.hpp"
 
@@ -10,6 +18,7 @@
 namespace qilarium::assets::essentials::functions {
 
 /**
+ * @class FunctionRegistry
  * @brief Stores native functions and the configured program entry point.
  *
  * FunctionRegistry is shared by the function-related Essentials features.
@@ -87,3 +96,5 @@ private:
 };
 
 } // namespace qilarium::assets::essentials::functions
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_FUNCTIONS_FUNCTIONREGISTRY_HPP

@@ -1,0 +1,8 @@
+Program
+  Expression
+    Call
+      Member ".add"
+        Member ".grammar"
+          Name "language"
+      Literal "string repeat"
+  Deferred "repeat 2 times { print(7); }"

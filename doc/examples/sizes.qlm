@@ -1,0 +1,4 @@
+int values[3] = {4, 5, 6};
+string label = "AB";
+print(len(values), sizeof(values), sizeof(int));
+print(len(label), label.length);

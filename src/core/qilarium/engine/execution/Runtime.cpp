@@ -1,6 +1,6 @@
 /**
  * @file Runtime.cpp
- * @brief Gestion de la frontière entre le programme hôte et l’arbre exécuté.
+ * @brief Boundary between the host program and the executing tree.
  */
 #include "qilarium/engine/execution/Runtime.hpp"
 
@@ -11,10 +11,10 @@ namespace qilarium::runtime {
 namespace {
 
 /**
- * @brief Vérifie que le dernier gestionnaire a traité tout transfert sortant.
- * @param context État final de l’exécution.
- * @param entry Nom du point d’entrée pour le diagnostic.
- * @throws std::runtime_error Si un signal subsiste à la racine.
+ * @brief Check that the last handler consumed any outgoing control transfer.
+ * @param context Final execution state.
+ * @param entry Entry point name for the diagnostic.
+ * @throws std::runtime_error If a signal remains pending at the root.
  */
 void checkCompletion(const RuntimeContext &context, const char *entry) {
     if (context.hasSignal()) [[unlikely]] {
@@ -25,7 +25,9 @@ void checkCompletion(const RuntimeContext &context, const char *entry) {
 
 } // namespace
 
-/// @details La valeur n’est remise à l’hôte qu’après vérification du signal final.
+/**
+ * @details The host receives the value only after the final signal check.
+ */
 Value Runtime::eval(const ast::Node &root) const {
     RuntimeContext context{registry_};
     Value result{context.eval(root)};
@@ -33,7 +35,9 @@ Value Runtime::eval(const ast::Node &root) const {
     return result;
 }
 
-/// @details La destruction automatique du contexte libère aussi les portées en cas d’exception.
+/**
+ * @details Automatic context destruction also releases scopes on exceptions.
+ */
 void Runtime::exec(const ast::Node &root) const {
     RuntimeContext context{registry_};
     context.exec(root);

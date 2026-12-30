@@ -1,6 +1,9 @@
-/// @file VersionHistory.hpp
-/// @brief Retains historical definitions and creates independent child revisions.
-#pragma once
+/**
+ * @file VersionHistory.hpp
+ * @brief Retains historical definitions and creates independent child revisions.
+ */
+#ifndef QILARIUM_PUBLIC_QILARIUM_LANGUAGE_VERSIONING_VERSIONHISTORY_HPP
+#define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_VERSIONING_VERSIONHISTORY_HPP
 
 #include "LanguageVersion.hpp"
 
@@ -11,37 +14,75 @@
 
 namespace qilarium::language {
 
-/// Retains historical definitions and creates independent child revisions.
+/**
+ * @class VersionHistory
+ * @brief Retains historical definitions and creates independent child revisions.
+ */
 class VersionHistory {
 public:
-    /// Validate V0 immediately and own all later deltas.
+    /**
+     * @brief Validate V0 immediately and own all later deltas.
+     */
     explicit VersionHistory(LanguageDefinition root);
 
-    /// Return the permanent root identifier.
+    /**
+     * @brief Return the permanent root identifier.
+     */
     VersionId root() const noexcept;
 
-    /// Publish a validated child. Failure consumes no identifier.
+    /**
+     * @brief Publish a validated child. Failure consumes no identifier.
+     *
+     * @param[in] parent Published base revision.
+     * @param[in] delta Feature additions, replacements and removals to validate.
+     * @return Identifier of the newly published child.
+     */
     VersionId fork(VersionId parent, LanguageDelta delta);
 
-    /// Merge both parents by last edit per key, including removals.
+    /**
+     * @brief Merge both parents by last edit per key, including removals.
+     *
+     * @param[in] left First parent.
+     * @param[in] right Second parent.
+     * @return Published merge revision retaining change origins.
+     */
     VersionId merge(VersionId left, VersionId right);
 
-    /// Return a stable record for an existing revision.
+    /**
+     * @brief Return a stable record for an existing revision.
+     *
+     * @param[in] id Published revision identifier.
+     * @return Borrowed record owned by this history.
+     * @throws std::out_of_range If id is unknown.
+     */
     const LanguageVersion &get(VersionId id) const;
 
-    /// Reconstruct the complete definition by applying deltas.
+    /**
+     * @brief Reconstruct the complete definition by applying deltas.
+     */
     LanguageDefinition resolve(VersionId id) const;
 
-    /// Find one descriptor by walking the first-parent chain.
+    /**
+     * @brief Find one descriptor by walking the first-parent chain.
+     */
     Feature resolve(VersionId id, std::string_view feature) const;
 
-    /// Return a validated, immutable set of rules, rebuilt lazily after eviction.
+    /**
+     * @brief Return a validated, immutable set of rules, rebuilt lazily after eviction.
+     *
+     * @param[in] id Revision whose rules are required.
+     * @return Shared ownership of immutable rules. Holding this handle keeps the prepared context alive.
+     */
     std::shared_ptr<const PreparedLanguage> prepare(VersionId id) const;
 
-    /// Find the most recent direct or transitive change to a type.
+    /**
+     * @brief Find the most recent direct or transitive change to a type.
+     */
     TypeRevision revision(VersionId id, std::string_view feature) const;
 
-    /// Number of published versions, including the root. IDs are contiguous.
+    /**
+     * @brief Number of published versions, including the root. IDs are contiguous.
+     */
     std::size_t size() const noexcept {
         return versions_.size();
     }
@@ -72,3 +113,5 @@ private:
 };
 
 } // namespace qilarium::language
+
+#endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_VERSIONING_VERSIONHISTORY_HPP

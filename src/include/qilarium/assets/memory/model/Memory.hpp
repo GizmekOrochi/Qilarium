@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Memory.hpp
+ * @brief Error categories produced by the low-level memory model.
+ *
+ * Declares MemoryErrorCode, MemoryError, AddressSpaceId, RegionId, AllocationId, LifetimeId.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MODEL_MEMORY_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MODEL_MEMORY_HPP
 
 #include "qilarium/assets/memory/behavior/MemoryCapabilities.hpp"
 #include "qilarium/assets/types/model/Type.hpp"
@@ -12,7 +20,10 @@
 
 namespace qilarium::assets::memory {
 
-/** Error categories produced by the low-level memory model. */
+/**
+ * @enum MemoryErrorCode
+ * @brief Error categories produced by the low-level memory model.
+ */
 enum class MemoryErrorCode {
     InvalidArgument,
     UnknownAddressSpace,
@@ -30,21 +41,22 @@ enum class MemoryErrorCode {
     UnsupportedOperation
 };
 
-/** Exception carrying a stable machine-readable memory error category. */
+/**
+ * @class MemoryError
+ * @brief Exception carrying a stable machine-readable memory error category.
+ */
 class MemoryError : public std::runtime_error {
 public:
     /**
      * @brief Constructs a `MemoryError` instance.
      *
-     * @param code Value supplied for `code`.
-     * @param message Value supplied for `message`.
+     * @param code Machine-readable memory failure category.
+     * @param message Human-readable explanation of the memory failure.
      */
     MemoryError(MemoryErrorCode code, std::string message);
 
     /**
-     * @brief Performs the `code` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Report the machine-readable category of this memory error.
      */
     MemoryErrorCode code() const noexcept;
 
@@ -56,16 +68,12 @@ struct AddressSpaceId {
     std::size_t value{};
 
     /**
-     * @brief Performs the `valid` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Check that the identifier is distinct from its invalid sentinel.
      */
     bool valid() const noexcept;
 
     /**
      * @brief Implements the `operator bool` operation.
-     *
-     * @return Value produced by the operation.
      */
     explicit operator bool() const noexcept;
     friend bool operator==(const AddressSpaceId &, const AddressSpaceId &) = default;
@@ -75,16 +83,12 @@ struct RegionId {
     std::size_t value{};
 
     /**
-     * @brief Performs the `valid` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Check that the identifier is distinct from its invalid sentinel.
      */
     bool valid() const noexcept;
 
     /**
      * @brief Implements the `operator bool` operation.
-     *
-     * @return Value produced by the operation.
      */
     explicit operator bool() const noexcept;
     friend bool operator==(const RegionId &, const RegionId &) = default;
@@ -94,16 +98,12 @@ struct AllocationId {
     std::size_t value{};
 
     /**
-     * @brief Performs the `valid` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Check that the identifier is distinct from its invalid sentinel.
      */
     bool valid() const noexcept;
 
     /**
      * @brief Implements the `operator bool` operation.
-     *
-     * @return Value produced by the operation.
      */
     explicit operator bool() const noexcept;
     friend bool operator==(const AllocationId &, const AllocationId &) = default;
@@ -113,16 +113,12 @@ struct LifetimeId {
     std::size_t value{};
 
     /**
-     * @brief Performs the `valid` operation.
-     *
-     * @return Value produced by the operation.
+     * @brief Check that the identifier is distinct from its invalid sentinel.
      */
     bool valid() const noexcept;
 
     /**
      * @brief Implements the `operator bool` operation.
-     *
-     * @return Value produced by the operation.
      */
     explicit operator bool() const noexcept;
     friend bool operator==(const LifetimeId &, const LifetimeId &) = default;
@@ -132,8 +128,8 @@ struct AddressSpaceIdHash {
     /**
      * @brief Invokes the callable object.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @return Hash of the supplied key.
      */
     std::size_t operator()(AddressSpaceId id) const noexcept;
 };
@@ -142,8 +138,8 @@ struct RegionIdHash {
     /**
      * @brief Invokes the callable object.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @return Hash of the supplied key.
      */
     std::size_t operator()(RegionId id) const noexcept;
 };
@@ -152,8 +148,8 @@ struct AllocationIdHash {
     /**
      * @brief Invokes the callable object.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @return Hash of the supplied key.
      */
     std::size_t operator()(AllocationId id) const noexcept;
 };
@@ -162,72 +158,75 @@ struct LifetimeIdHash {
     /**
      * @brief Invokes the callable object.
      *
-     * @param id Value supplied for `id`.
-     * @return Value produced by the operation.
+     * @param id Identifier of the record to look up.
+     * @return Hash of the supplied key.
      */
     std::size_t operator()(LifetimeId id) const noexcept;
 };
 
-/** Bit-precise address within one Qilarium address space. */
+/**
+ * @struct Address
+ * @brief Bit-precise address within one Qilarium address space.
+ */
 struct Address {
     AddressSpaceId space{};
     std::size_t bitOffset{};
 
     /**
-     * @brief Performs the `advanced` operation.
+     * @brief Advance this address by the given number of bits.
      *
-     * @param bits Value supplied for `bits`.
-     * @return Value produced by the operation.
+     * @param bits Number of bit positions.
      */
     Address advanced(std::size_t bits) const;
     friend bool operator==(const Address &, const Address &) = default;
 };
 
-/** Continuous bit range constrained to one address space. */
+/**
+ * @struct AddressRange
+ * @brief Continuous bit range constrained to one address space.
+ */
 struct AddressRange {
     Address begin{};
     std::size_t bitSize{};
 
     /**
-     * @brief Checks the condition represented by `empty`.
+     * @brief Test whether the collection or range has zero length.
      *
-     * @return Value produced by the operation.
+     * @return True if the size is zero.
      */
     bool empty() const noexcept;
 
     /**
-     * @brief Completes the operation represented by `endBitOffset`.
-     *
-     * @return Value produced by the operation.
+     * @brief Compute the exclusive end of the bit range.
      */
     std::size_t endBitOffset() const;
 
     /**
-     * @brief Checks the condition represented by `contains`.
+     * @brief Check whether the address or range lies entirely inside this range.
      *
-     * @param address Value supplied for `address`.
-     * @return Value produced by the operation.
+     * @param address Starting address, expressed in bits.
      */
     bool contains(Address address) const;
 
     /**
-     * @brief Checks the condition represented by `contains`.
+     * @brief Check whether the address or range lies entirely inside this range.
      *
-     * @param other Value supplied for `other`.
-     * @return Value produced by the operation.
+     * @param other Second range used in the containment or overlap test.
      */
     bool contains(const AddressRange &other) const;
 
     /**
-     * @brief Checks the condition represented by `overlaps`.
+     * @brief Test two ranges for a shared interval in the same address space.
      *
-     * @param other Value supplied for `other`.
-     * @return Value produced by the operation.
+     * @param other Second range used in the containment or overlap test.
      */
     bool overlaps(const AddressRange &other) const;
 };
 
-/** Immutable description of one addressable memory space. */
+/**
+ * @struct AddressSpaceDefinition
+ * @brief Immutable description of one addressable memory space.
+ */
 struct AddressSpaceDefinition {
     AddressSpaceId id{};
     std::string name{};
@@ -236,7 +235,10 @@ struct AddressSpaceDefinition {
     MemoryCapabilitySet capabilities{};
 };
 
-/** Named view over a bit range. Regions do not own storage or impose hierarchy. */
+/**
+ * @struct MemoryRegion
+ * @brief Named view over a bit range. Regions do not own storage or impose hierarchy.
+ */
 struct MemoryRegion {
     RegionId id{};
     std::string name{};
@@ -247,7 +249,10 @@ struct MemoryRegion {
 
 enum class AllocationState { Active, Released };
 
-/** Reserved raw bit range. Allocations intentionally carry no TypeId. */
+/**
+ * @struct Allocation
+ * @brief Reserved raw bit range. Allocations intentionally carry no TypeId.
+ */
 struct Allocation {
     AllocationId id{};
     RegionId region{};
@@ -259,9 +264,7 @@ struct Allocation {
     MemoryCapabilitySet capabilities{};
 
     /**
-     * @brief Checks the condition represented by `active`.
-     *
-     * @return Value produced by the operation.
+     * @brief Test whether this reservation is still in effect.
      */
     bool active() const noexcept;
 };
@@ -278,7 +281,11 @@ struct MemoryReference {
     std::optional<AllocationId> provenance{};
 };
 
-/** Target scope used by generic memory-operation dispatch. */
+/**
+ * @brief Target scope used by generic memory-operation dispatch.
+ */
 using MemoryTarget = std::variant<AddressSpaceId, RegionId, AllocationId>;
 
 } // namespace qilarium::assets::memory
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_MEMORY_MODEL_MEMORY_HPP

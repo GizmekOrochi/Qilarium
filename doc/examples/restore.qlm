@@ -1,0 +1,7 @@
+int x = 1;
+language.operators.replace("=", false);
+V0::operators::assign(x, 42);
+print(x);
+V0::operators::assign(language.features.assignment.enabled, true);
+x = 9;
+print(x);

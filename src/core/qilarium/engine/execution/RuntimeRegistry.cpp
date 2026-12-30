@@ -1,6 +1,6 @@
 /**
  * @file RuntimeRegistry.cpp
- * @brief Installation et appel des expressions, instructions et déclarations.
+ * @brief Install and invoke expression, statement and declaration handlers.
  */
 #include "qilarium/engine/execution/RuntimeRegistry.hpp"
 #include "qilarium/engine/foundation/registry/RegistryHelpers.hpp"
@@ -13,15 +13,15 @@ namespace qilarium::runtime {
 namespace {
 
 /**
- * @brief Vérifie la contribution puis applique la politique commune des registres du moteur.
- * @tparam Table Table associative d’une seule famille de gestionnaires.
- * @param[in,out] table Destination de l’enregistrement.
- * @param kind Catégorie du nœud.
- * @param handler Gestionnaire transféré si la politique le permet.
- * @param policy Politique des doublons du registre.
- * @param owner Nom de la fonction publique pour le diagnostic.
- * @return Statut d’enregistrement de cette contribution.
- * @throws std::runtime_error Si la contribution est invalide ou le doublon interdit.
+ * @brief Validate the contribution and apply the shared engine registry policy.
+ * @tparam Table Associative container for a single handler family.
+ * @param[in,out] table Destination registry.
+ * @param kind Node kind.
+ * @param handler Handler to transfer when permitted by the policy.
+ * @param policy Registry duplicate policy.
+ * @param owner Public function name used in diagnostics.
+ * @return Registration status of this contribution.
+ * @throws std::runtime_error If the contribution is invalid or a duplicate is prohibited.
  */
 template <class Table>
 registry::RegisterStatus install(
@@ -41,25 +41,33 @@ registry::RegisterStatus install(
 
 } // namespace
 
-/// @details Les expressions et le relais binaire se partagent cet espace de noms.
+/**
+ * @details Expressions and the binary dispatcher share this namespace.
+ */
 registry::RegisterStatus RuntimeRegistry::expression(std::string kind, ExprHandler handler) {
     static const std::string owner{"RuntimeRegistry::expression"};
     return install(expressions_, std::move(kind), std::move(handler), duplicatePolicy_, owner);
 }
 
-/// @details Une instruction peut porter le même nom qu’une expression.
+/**
+ * @details A statement and an expression may share a name.
+ */
 registry::RegisterStatus RuntimeRegistry::statement(std::string kind, StmtHandler handler) {
     static const std::string owner{"RuntimeRegistry::statement"};
     return install(statements_, std::move(kind), std::move(handler), duplicatePolicy_, owner);
 }
 
-/// @details Les déclarations sont traitées uniquement sur demande du langage.
+/**
+ * @details Declarations run only at the request of the language.
+ */
 registry::RegisterStatus RuntimeRegistry::declaration(std::string kind, DeclHandler handler) {
     static const std::string owner{"RuntimeRegistry::declaration"};
     return install(declarations_, std::move(kind), std::move(handler), duplicatePolicy_, owner);
 }
 
-/// @details Le registre invoque directement la fonction stockée, sans copier sa fermeture.
+/**
+ * @details The registry calls the stored function directly without copying its closure.
+ */
 Value RuntimeRegistry::eval(const ast::Node &node, RuntimeContext &context) const {
     const auto &kind{node.kind()};
     const auto it{expressions_.find(kind)};
@@ -69,7 +77,9 @@ Value RuntimeRegistry::eval(const ast::Node &node, RuntimeContext &context) cons
     return it->second(node, context);
 }
 
-/// @details La décision de poursuivre après un signal appartient au gestionnaire appelant.
+/**
+ * @details The calling handler decides whether to continue after a signal.
+ */
 void RuntimeRegistry::exec(const ast::Node &node, RuntimeContext &context) const {
     const auto &kind{node.kind()};
     const auto it{statements_.find(kind)};
@@ -79,7 +89,9 @@ void RuntimeRegistry::exec(const ast::Node &node, RuntimeContext &context) const
     it->second(node, context);
 }
 
-/// @details Seuls les deux cas d’absence sont transformés en erreurs par cette variante stricte.
+/**
+ * @details This strict variant reports both absence cases as errors.
+ */
 void RuntimeRegistry::declare(const ast::NodePtr &node, RuntimeContext &context) const {
     if (tryDeclare(node, context)) {
         return;
@@ -90,7 +102,9 @@ void RuntimeRegistry::declare(const ast::NodePtr &node, RuntimeContext &context)
     throw std::runtime_error("RuntimeRegistry::declare: no runtime declaration handler for '" + node->kind() + "'");
 }
 
-/// @details Une liaison éventuelle est créée par le gestionnaire qui reçoit le nœud partagé.
+/**
+ * @details The handler receiving the shared node can create its binding.
+ */
 bool RuntimeRegistry::tryDeclare(const ast::NodePtr &node, RuntimeContext &context) const {
     if (!node) {
         return false;

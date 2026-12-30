@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file ScopedBlocks.hpp
+ * @brief Installs lexically scoped statement blocks.
+ *
+ * Declares ScopedBlocksFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_SCOPES_SCOPEDBLOCKS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_SCOPES_SCOPEDBLOCKS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::scopes {
 
 /**
+ * @class ScopedBlocksFeature
  * @brief Installs lexically scoped statement blocks.
  *
  * ScopedBlocksFeature registers brace-delimited blocks as statement nodes and
@@ -63,3 +72,5 @@ EssentialPack scopedBlocks();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::scopes
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_SCOPES_SCOPEDBLOCKS_HPP

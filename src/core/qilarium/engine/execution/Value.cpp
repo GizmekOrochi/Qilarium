@@ -1,6 +1,6 @@
 /**
  * @file Value.cpp
- * @brief Formatage des valeurs dans une chaîne unique, y compris pour les objets imbriqués.
+ * @brief Format nested values in a shared string buffer.
  */
 #include "qilarium/engine/execution/Value.hpp"
 
@@ -10,22 +10,28 @@
 
 namespace qilarium::runtime {
 
-/// @details Le type actif est celui du stockage fourni, sans conversion des collections.
+/**
+ * @details The supplied storage selects the active type without converting collections.
+ */
 Value::~Value() = default;
 
 Value::Value(Data data) noexcept : data_{std::move(data)} {}
 
-/// @details Chaque appel possède son propre tampon. Aucun état de formatage n’est partagé.
+/**
+ * @details Each call owns its own buffer and formatting state.
+ */
 std::string Value::toString() const {
     std::string output{};
     appendTo(output);
     return output;
 }
 
-/// @details Les descendants alimentent le même texte pour éviter de recopier chaque sous-arbre.
+/**
+ * @details Child values append to the same buffer to avoid copying each subtree.
+ */
 void Value::appendTo(std::string &output) const {
     if (const auto *number{std::get_if<int>(&data_)}) {
-        // digits10 exclut le chiffre de tête éventuel et le signe de INT_MIN.
+        // digits10 excludes the possible leading digit and sign of INT_MIN.
         char digits[std::numeric_limits<int>::digits10 + 2]{};
         const auto end{std::to_chars(digits, digits + sizeof digits, *number).ptr};
         output.append(digits, end);

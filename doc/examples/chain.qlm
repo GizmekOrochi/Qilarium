@@ -1,0 +1,6 @@
+int old = 2;
+language.types.int.size = 8;
+language.conversion("V0::int", "int");
+language.types.int.size = 6;
+language.conversion("V1::int", "int");
+print(old + 1);

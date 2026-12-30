@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file ControlFlow.hpp
+ * @brief Controls whether statement() also installs the trigger in the lexer.
+ *
+ * Declares TriggerRegistration, StatementSpec, LoopGuard.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_CONTROLFLOW_CONTROLFLOW_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_CONTROLFLOW_CONTROLFLOW_HPP
 
 #include "../EngineController.hpp"
 
@@ -8,19 +16,23 @@
 
 namespace qilarium::controlflow {
 
-/** @brief Controls whether statement() also installs the trigger in the lexer. */
+/**
+ * @enum TriggerRegistration
+ * @brief Controls whether statement() also installs the trigger in the lexer.
+ */
 enum class TriggerRegistration {
-    /** The trigger is already tokenized by another registration. */
-    Existing,
+    Existing, /**< The trigger is already tokenized by another registration. */
 
-    /** Register the trigger as a lexer keyword. */
-    Keyword,
+    Keyword, /**< Register the trigger as a lexer keyword. */
 
-    /** Register the trigger as a lexer symbol. */
+    /**
+     * @brief Register the trigger as a lexer symbol.
+     */
     Symbol
 };
 
 /**
+ * @struct StatementSpec
  * @brief Hooks composing one language-defined control-flow statement.
  *
  * The specification is converted to a regular EngineFeature installer, so
@@ -28,23 +40,17 @@ enum class TriggerRegistration {
  * every other Qilarium language feature.
  */
 struct StatementSpec {
-    /** Parser domain receiving the statement rule. */
-    ids::ParseDomain domain{ids::ParseDomain{""}};
+    ids::ParseDomain domain{ids::ParseDomain{""}}; /**< Parser domain receiving the statement rule. */
 
-    /** Parser-rule key and optional lexer trigger text. */
-    std::string trigger{};
+    std::string trigger{}; /**< Parser-rule key and optional lexer trigger text. */
 
-    /** Whether the trigger is existing, a keyword, or a symbol. */
-    TriggerRegistration triggerRegistration{TriggerRegistration::Existing};
+    TriggerRegistration triggerRegistration{TriggerRegistration::Existing}; /**< Whether the trigger is existing, a keyword, or a symbol. */
 
-    /** AST schema registered for the statement node. */
-    ast::NodeSchema schema{};
+    ast::NodeSchema schema{}; /**< AST schema registered for the statement node. */
 
-    /** Parser callback constructing the statement node. */
-    parser::ParseFn parse{};
+    parser::ParseFn parse{}; /**< Parser callback constructing the statement node. */
 
-    /** Optional runtime statement handler. */
-    std::optional<runtime::StmtHandler> runtime{};
+    std::optional<runtime::StmtHandler> runtime{}; /**< Optional runtime statement handler. */
 };
 
 /**
@@ -62,6 +68,7 @@ struct StatementSpec {
 controllers::EngineFeature::Installer statement(StatementSpec spec);
 
 /**
+ * @class LoopGuard
  * @brief Reusable iteration guard for language-defined loops.
  *
  * A maximum of zero means unlimited execution. Call step() immediately before
@@ -72,7 +79,7 @@ public:
     /**
      * @brief Constructs a `LoopGuard` instance.
      *
-     * @param maximumIterations Value supplied for `maximumIterations`.
+     * @param maximumIterations Upper bound on completed loop visits.
      */
     explicit LoopGuard(std::size_t maximumIterations = 0);
 
@@ -82,10 +89,14 @@ public:
      */
     void step();
 
-    /** @brief Returns the number of accepted body executions. */
+    /**
+     * @brief Returns the number of accepted body executions.
+     */
     std::size_t iterations() const noexcept;
 
-    /** @brief Returns the configured maximum, where zero means unlimited. */
+    /**
+     * @brief Returns the configured maximum, where zero means unlimited.
+     */
     std::size_t maximumIterations() const noexcept;
 
 private:
@@ -94,3 +105,5 @@ private:
 };
 
 } // namespace qilarium::controlflow
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_CONTROLFLOW_CONTROLFLOW_HPP

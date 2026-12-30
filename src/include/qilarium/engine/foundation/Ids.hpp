@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file Ids.hpp
+ * @brief Strong wrapper for an AST node kind identifier.
+ *
+ * Declares TokenKind, NodeKind, FieldName, ParseDomain, Operation, ControlSignalKind.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_IDS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_IDS_HPP
 
 #include <string>
 #include <utility>
@@ -14,14 +22,14 @@ struct TokenKind {
 };
 
 /**
+ * @struct NodeKind
  * @brief Strong wrapper for an AST node kind identifier.
  *
  * Using a dedicated type makes APIs clearer and prevents node kind names from
  * being accidentally confused with other string-based identifiers.
  */
 struct NodeKind {
-    /** Stored identifier value. */
-    std::string value{};
+    std::string value{}; /**< Stored identifier value. */
 
     /**
      * @brief Creates a node kind identifier.
@@ -32,14 +40,14 @@ struct NodeKind {
 };
 
 /**
+ * @struct FieldName
  * @brief Strong wrapper for an AST field name.
  *
  * FieldName distinguishes AST field identifiers from regular strings and from
  * other identifier types used by the engine.
  */
 struct FieldName {
-    /** Stored identifier value. */
-    std::string value{};
+    std::string value{}; /**< Stored identifier value. */
 
     /**
      * @brief Creates a field name identifier.
@@ -50,14 +58,14 @@ struct FieldName {
 };
 
 /**
+ * @struct ParseDomain
  * @brief Strong wrapper for a parser domain identifier.
  *
  * Parse domains group parser rules by purpose, for example expressions,
  * statements or types.
  */
 struct ParseDomain {
-    /** Stored identifier value. */
-    std::string value{};
+    std::string value{}; /**< Stored identifier value. */
 
     /**
      * @brief Creates a parse domain identifier.
@@ -68,14 +76,14 @@ struct ParseDomain {
 };
 
 /**
+ * @struct Operation
  * @brief Strong wrapper for an operation or instruction identifier.
  *
  * Operation is used to name generic IR operations without exposing plain
  * strings throughout the public API.
  */
 struct Operation {
-    /** Stored identifier value. */
-    std::string value{};
+    std::string value{}; /**< Stored identifier value. */
 
     /**
      * @brief Creates an operation identifier.
@@ -86,14 +94,14 @@ struct Operation {
 };
 
 /**
+ * @struct ControlSignalKind
  * @brief Strong wrapper for a runtime control-signal identifier.
  *
  * ControlSignalKind keeps language-defined non-local control-flow names
  * distinct from unrelated string identifiers used by the engine.
  */
 struct ControlSignalKind {
-    /** Stored identifier value. */
-    std::string value{};
+    std::string value{}; /**< Stored identifier value. */
 
     /**
      * @brief Creates a control-signal identifier.
@@ -104,3 +112,5 @@ struct ControlSignalKind {
 };
 
 } // namespace qilarium::ids
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ENGINE_FOUNDATION_IDS_HPP

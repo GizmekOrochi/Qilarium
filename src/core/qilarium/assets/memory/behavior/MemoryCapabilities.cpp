@@ -1,3 +1,10 @@
+/**
+ * @file MemoryCapabilities.cpp
+ * @brief Implementation of MemoryCapabilities in the behavior module.
+ *
+ * @see qilarium/assets/memory/behavior/MemoryCapabilities.hpp
+ */
+
 #include "qilarium/assets/memory/behavior/MemoryCapabilities.hpp"
 
 namespace qilarium::assets::memory {

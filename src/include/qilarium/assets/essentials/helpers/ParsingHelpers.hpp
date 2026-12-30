@@ -1,4 +1,10 @@
-#pragma once
+/**
+ * @file ParsingHelpers.hpp
+ * @brief Consumes the current identifier token and returns its text.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_HELPERS_PARSINGHELPERS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_HELPERS_PARSINGHELPERS_HPP
 
 #include "qilarium/engine/syntax/Parser.hpp"
 
@@ -68,3 +74,5 @@ ast::NodeList parseExpressionList(
     const std::string &comma);
 
 } // namespace qilarium::assets::essentials::helpers
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_HELPERS_PARSINGHELPERS_HPP

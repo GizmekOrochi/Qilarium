@@ -1,4 +1,12 @@
-#pragma once
+/**
+ * @file BooleanLiteralAtomic.hpp
+ * @brief Token texts used to represent boolean literals.
+ *
+ * Declares BooleanLiteralTokens, BooleanLiteralAtomic.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_BOOLEANLITERALATOMIC_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_BOOLEANLITERALATOMIC_HPP
 
 #include "qilarium/assets/atomic/LiteralFeature.hpp"
 
@@ -7,6 +15,7 @@
 namespace qilarium::assets::atomic::literals {
 
 /**
+ * @struct BooleanLiteralTokens
  * @brief Token texts used to represent boolean literals.
  *
  * Defines the keyword strings recognized as the boolean
@@ -18,6 +27,7 @@ struct BooleanLiteralTokens {
 };
 
 /**
+ * @class BooleanLiteralAtomic
  * @brief Registers support for boolean literal expressions.
  *
  * This feature installs parsing, AST node creation, and runtime
@@ -60,16 +70,24 @@ public:
     void install(AtomicController &controller) const override;
 
 private:
-    /// @brief Exposes both keywords as a single value to support atomic swaps.
+    /**
+     * @brief Exposes both keywords as a single value to support atomic swaps.
+     */
     void reflect(Properties &properties) const override;
 
-    /// @brief Updates the true keyword through the generic pattern interface.
+    /**
+     * @brief Updates the true keyword through the generic pattern interface.
+     */
     void setPattern(const TokenPattern &pattern) override;
 
-    /// @brief Rejects empty or colliding boolean keywords.
+    /**
+     * @brief Rejects empty or colliding boolean keywords.
+     */
     void setTokens(BooleanLiteralTokens tokens);
 
-    /// @brief Changes the node produced on the next installation.
+    /**
+     * @brief Changes the node produced on the next installation.
+     */
     void setNodeKind(const std::string &name) override {
         if (name.empty()) {
             throw std::invalid_argument("Empty node kind");
@@ -82,3 +100,5 @@ private:
 };
 
 } // namespace qilarium::assets::atomic::literals
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ATOMIC_LITERALS_BOOLEANLITERALATOMIC_HPP

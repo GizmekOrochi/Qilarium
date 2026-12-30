@@ -1,3 +1,10 @@
+/**
+ * @file ComparisonOperations.cpp
+ * @brief Implementation of ComparisonOperations in the operations module.
+ *
+ * @see qilarium/assets/atomic/operations/ComparisonOperations.hpp
+ */
+
 #include "qilarium/assets/atomic/operations/ComparisonOperations.hpp"
 
 #include "qilarium/assets/atomic/AtomicController.hpp"

@@ -1,3 +1,10 @@
+/**
+ * @file EssentialsController.cpp
+ * @brief Implementation of EssentialsController in the essentials module.
+ *
+ * @see qilarium/assets/essentials/EssentialsController.hpp
+ */
+
 #include "qilarium/assets/essentials/EssentialsController.hpp"
 
 #include "qilarium/assets/essentials/controlflow/ForLoops.hpp"

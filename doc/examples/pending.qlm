@@ -1,0 +1,2 @@
+language.grammar.add("repeat");
+repeat 2 times { print(7); }

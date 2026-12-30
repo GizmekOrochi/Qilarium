@@ -1,3 +1,10 @@
+/**
+ * @file AllocationStrategy.cpp
+ * @brief Implementation of AllocationStrategy in the allocation module.
+ *
+ * @see qilarium/assets/memory/allocation/AllocationStrategy.hpp
+ */
+
 #include "qilarium/assets/memory/allocation/AllocationStrategy.hpp"
 
 #include <algorithm>

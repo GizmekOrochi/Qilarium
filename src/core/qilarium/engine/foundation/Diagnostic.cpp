@@ -1,3 +1,10 @@
+/**
+ * @file Diagnostic.cpp
+ * @brief Implementation of Diagnostic in the foundation module.
+ *
+ * @see qilarium/engine/foundation/Diagnostic.hpp
+ */
+
 #include "qilarium/engine/foundation/Diagnostic.hpp"
 
 #include <sstream>

@@ -1,0 +1,5 @@
+void addOne(int *p) { *p += 1; }
+int value = 41;
+int *ptr = &value;
+addOne(ptr);
+print(value, ptr != null);

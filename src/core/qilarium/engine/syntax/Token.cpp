@@ -1,3 +1,10 @@
+/**
+ * @file Token.cpp
+ * @brief Implementation of Token in the syntax module.
+ *
+ * @see qilarium/engine/syntax/Token.hpp
+ */
+
 #include "qilarium/engine/syntax/Token.hpp"
 
 namespace qilarium::token {

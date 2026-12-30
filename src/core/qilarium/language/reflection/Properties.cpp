@@ -1,5 +1,7 @@
-/// @file Properties.cpp
-/// @brief Bridge program cells and copy-on-write language descriptors.
+/**
+ * @file Properties.cpp
+ * @brief Bridge program cells and copy-on-write language descriptors.
+ */
 #include "../interpretation/Execution.hpp"
 
 #include <limits>

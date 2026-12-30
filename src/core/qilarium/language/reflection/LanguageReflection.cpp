@@ -1,5 +1,7 @@
-/// @file LanguageReflection.cpp
-/// @brief Copy-on-write access to reflected EngineFeature properties.
+/**
+ * @file LanguageReflection.cpp
+ * @brief Copy-on-write access to reflected EngineFeature properties.
+ */
 #include <qilarium/language/reflection/LanguageReflection.hpp>
 #include <limits>
 

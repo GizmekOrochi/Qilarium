@@ -1,0 +1,8 @@
+void install() { language.grammar.add("repeat"); }
+int count = 0;
+void runBatch() {
+    install();
+    repeat 5 times { count++; }
+}
+runBatch();
+print(count, language.version);

@@ -1,10 +1,19 @@
-#pragma once
+/**
+ * @file ForLoops.hpp
+ * @brief Installs C-style for loops.
+ *
+ * Declares ForLoopsFeature.
+ */
+
+#ifndef QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_FORLOOPS_HPP
+#define QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_FORLOOPS_HPP
 
 #include "qilarium/assets/essentials/EssentialFeature.hpp"
 
 namespace qilarium::assets::essentials::controlflow {
 
 /**
+ * @class ForLoopsFeature
  * @brief Installs C-style for loops.
  *
  * ForLoopsFeature registers the syntax, AST schema and runtime behavior needed
@@ -69,3 +78,5 @@ EssentialPack forLoops();
 EssentialPack standard();
 
 } // namespace qilarium::assets::essentials::controlflow
+
+#endif // QILARIUM_PUBLIC_QILARIUM_ASSETS_ESSENTIALS_CONTROLFLOW_FORLOOPS_HPP
