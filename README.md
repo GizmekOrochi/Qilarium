@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-**A programming language you can change while it runs.**
+**A language you can rewrite while it runs.**
 
 Open [the complete offline documentation](index.html) after extracting this archive.
 
