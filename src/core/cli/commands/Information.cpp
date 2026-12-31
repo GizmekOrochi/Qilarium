@@ -1,8 +1,8 @@
 /** @file Information.cpp
  *  @brief Render help and version without initializing the language.
  */
-#include "Builtins.hpp"
-#include "../routing/CommandRegistry.hpp"
+#include <cli/commands/Builtins.hpp>
+#include <cli/routing/CommandRegistry.hpp>
 
 #include <qilarium/Version.hpp>
 #include <iomanip>

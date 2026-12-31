@@ -1,8 +1,8 @@
 /** @file TracePrinter.cpp
  *  @brief Render version history and executed units separately from program output.
  */
-#include "TracePrinter.hpp"
-#include "Formatting.hpp"
+#include <cli/output/TracePrinter.hpp>
+#include <cli/output/Formatting.hpp>
 
 #include <qilarium/language/interpretation/Interpreter.hpp>
 #include <algorithm>

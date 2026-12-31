@@ -1,9 +1,9 @@
 /** @file Inspection.cpp
  *  @brief Inspect V0 syntax without executing code, resolving imports or reading program data.
  */
-#include "Builtins.hpp"
-#include "../output/SyntaxPrinter.hpp"
-#include "../source/SourceReader.hpp"
+#include <cli/commands/Builtins.hpp>
+#include <cli/output/SyntaxPrinter.hpp>
+#include <cli/source/SourceReader.hpp>
 
 #include <qilarium/language/interpretation/Inspection.hpp>
 #include <qilarium/language/standard/StandardLanguage.hpp>

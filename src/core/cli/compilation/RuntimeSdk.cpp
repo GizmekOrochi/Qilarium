@@ -1,8 +1,8 @@
 /** @file RuntimeSdk.cpp
  *  @brief Resolve SDK overrides, relocated installations and local builds.
  */
-#include "RuntimeSdk.hpp"
-#include "../platform/Process.hpp"
+#include <cli/compilation/RuntimeSdk.hpp>
+#include <cli/platform/Process.hpp>
 
 #include <stdexcept>
 

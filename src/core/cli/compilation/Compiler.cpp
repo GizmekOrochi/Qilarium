@@ -1,10 +1,10 @@
 /** @file Compiler.cpp
  *  @brief Stage native builds beside the output so a failed link leaves it intact.
  */
-#include "Compiler.hpp"
-#include "ClangBackend.hpp"
-#include "Launcher.hpp"
-#include "SourceBundle.hpp"
+#include <cli/compilation/Compiler.hpp>
+#include <cli/compilation/ClangBackend.hpp>
+#include <cli/compilation/Launcher.hpp>
+#include <cli/compilation/SourceBundle.hpp>
 
 #include <fstream>
 #include <random>

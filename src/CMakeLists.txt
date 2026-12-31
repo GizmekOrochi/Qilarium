@@ -14,7 +14,6 @@ file(GLOB_RECURSE cli_sources CONFIGURE_DEPENDS core/cli/*.cpp)
 # Internal CLI modules are shared by the process entry point and in-process tests.
 # Only the language runtime belongs to the installed SDK.
 add_library(qilarium_cli STATIC ${cli_sources})
-target_include_directories(qilarium_cli PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core>)
 target_link_libraries(qilarium_cli PUBLIC Qilarium::Qilarium)
 
 add_executable(qilarium core/main.cpp)
@@ -48,6 +47,8 @@ install(TARGETS qilarium_core qilarium
 install(DIRECTORY include/
     DESTINATION include
     FILES_MATCHING PATTERN "*.hpp"
+    PATTERN "cli" EXCLUDE
+    PATTERN "internal" EXCLUDE
 )
 
 if(MSVC)

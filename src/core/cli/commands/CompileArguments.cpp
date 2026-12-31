@@ -1,7 +1,7 @@
 /** @file CompileArguments.cpp
  *  @brief Validate the compile command line without opening files or spawning processes.
  */
-#include "CompileArguments.hpp"
+#include <cli/commands/CompileArguments.hpp>
 
 #include <utility>
 

@@ -3,7 +3,7 @@
  */
 #pragma once
 
-#include "RuntimeSdk.hpp"
+#include <cli/compilation/RuntimeSdk.hpp>
 
 namespace qilarium::cli {
 

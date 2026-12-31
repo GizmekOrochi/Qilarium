@@ -2,7 +2,7 @@
  * @file Modules.cpp
  * @brief Resolve module sources once and retain private bindings for exported functions.
  */
-#include "Execution.hpp"
+#include <internal/qilarium/language/interpretation/Execution.hpp>
 
 namespace qilarium::language::detail {
 

@@ -11,7 +11,7 @@ contains only the language runtime.
 | Directory | Responsibility |
 | --- | --- |
 | [routing](routing/CommandRegistry.cpp) | Command names, aliases, help entries, operand counts and the default file command |
-| [commands](commands/Builtins.hpp) | Handlers for execution, inspection, help, the REPL and compilation |
+| [commands](../../include/cli/commands/Builtins.hpp) | Handlers for execution, inspection, help, the REPL and compilation |
 | [source](source/SourceReader.cpp) | File and standard input reading, local imports and path checks |
 | [repl](repl/ReplSession.cpp) | Interpreter state, history, evaluation and reset between submissions |
 | [output](output/) | Values, diagnostics, syntax trees, tokens and execution traces |
@@ -26,10 +26,10 @@ sources when the executable starts.
 
 ## Add a command
 
-1. Declare the handler in [`commands/Builtins.hpp`](commands/Builtins.hpp) and
+1. Declare the handler in [`commands/Builtins.hpp`](../../include/cli/commands/Builtins.hpp) and
    implement it beside related handlers. Both build systems discover new
    `.cpp` files in this directory tree.
-2. Select a signature from [`routing/Command.hpp`](routing/Command.hpp).
+2. Select a signature from [`routing/Command.hpp`](../../include/cli/routing/Command.hpp).
    All handlers receive a `Context`. Use a second `std::string_view` parameter
    for one operand or `Arguments` for custom option parsing.
 3. Add one entry to [`catalog`](routing/CommandRegistry.cpp). Dispatch and

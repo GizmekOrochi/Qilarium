@@ -1,8 +1,8 @@
 /** @file SourceBundle.cpp
  *  @brief Load explicit modules relative to the entry point without executing the program.
  */
-#include "SourceBundle.hpp"
-#include "../source/SourceReader.hpp"
+#include <cli/compilation/SourceBundle.hpp>
+#include <cli/source/SourceReader.hpp>
 
 #include <stdexcept>
 #include <utility>

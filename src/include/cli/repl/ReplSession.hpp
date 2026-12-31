@@ -3,7 +3,7 @@
  */
 #pragma once
 
-#include "../routing/Command.hpp"
+#include <cli/routing/Command.hpp>
 #include <qilarium/language/Language.hpp>
 #include <memory>
 #include <string>

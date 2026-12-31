@@ -3,7 +3,7 @@
  */
 #pragma once
 
-#include "Command.hpp"
+#include <cli/routing/Command.hpp>
 
 namespace qilarium::cli {
 

@@ -2,7 +2,7 @@
  * @file Control.cpp
  * @brief Configurable statement spellings and common scope syntax.
  */
-#include "Contributions.hpp"
+#include <internal/qilarium/language/features/Contributions.hpp>
 
 #include <cctype>
 

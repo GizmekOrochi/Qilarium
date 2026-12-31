@@ -1,8 +1,8 @@
 /** @file SyntaxPrinter.cpp
  *  @brief Render the static inspection tree and token stream.
  */
-#include "SyntaxPrinter.hpp"
-#include "Formatting.hpp"
+#include <cli/output/SyntaxPrinter.hpp>
+#include <cli/output/Formatting.hpp>
 
 #include <qilarium/language/interpretation/Inspection.hpp>
 #include <array>

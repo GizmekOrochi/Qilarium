@@ -4,8 +4,8 @@
  */
 #include <qilarium/language/interpretation/Inspection.hpp>
 
-#include "../features/Contributions.hpp"
-#include "SourceRanges.hpp"
+#include <internal/qilarium/language/features/Contributions.hpp>
+#include <internal/qilarium/language/interpretation/SourceRanges.hpp>
 
 #include <algorithm>
 #include <array>

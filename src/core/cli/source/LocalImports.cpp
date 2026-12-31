@@ -1,8 +1,8 @@
 /** @file LocalImports.cpp
  *  @brief Resolve module paths relative to their importer and inside the entry directory.
  */
-#include "LocalImports.hpp"
-#include "SourceReader.hpp"
+#include <cli/source/LocalImports.hpp>
+#include <cli/source/SourceReader.hpp>
 
 #include <qilarium/language/standard/StandardLanguage.hpp>
 #include <qilarium/engine/EngineController.hpp>

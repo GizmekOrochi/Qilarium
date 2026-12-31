@@ -1,9 +1,9 @@
 /** @file Compile.cpp
  *  @brief Hand validated compilation requests to the packaging pipeline.
  */
-#include "Builtins.hpp"
-#include "CompileArguments.hpp"
-#include "../compilation/Compiler.hpp"
+#include <cli/commands/Builtins.hpp>
+#include <cli/commands/CompileArguments.hpp>
+#include <cli/compilation/Compiler.hpp>
 
 #include <ostream>
 

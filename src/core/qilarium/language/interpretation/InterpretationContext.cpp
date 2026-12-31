@@ -4,7 +4,7 @@
  */
 #include <qilarium/language/interpretation/InterpretationContext.hpp>
 
-#include "SourceRanges.hpp"
+#include <internal/qilarium/language/interpretation/SourceRanges.hpp>
 
 namespace qilarium::language {
 

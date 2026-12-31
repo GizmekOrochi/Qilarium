@@ -1,7 +1,7 @@
 /** @file Diagnostics.cpp
  *  @brief Report language diagnostics and ordinary exceptions through the selected stream.
  */
-#include "Diagnostics.hpp"
+#include <cli/output/Diagnostics.hpp>
 
 #include <qilarium/engine/foundation/Diagnostic.hpp>
 #include <ostream>

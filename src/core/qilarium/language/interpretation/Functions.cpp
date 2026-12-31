@@ -2,7 +2,7 @@
  * @file Functions.cpp
  * @brief Resolve a function's source historically and interpret it in the caller's dialect.
  */
-#include "Execution.hpp"
+#include <internal/qilarium/language/interpretation/Execution.hpp>
 
 namespace qilarium::language::detail {
 

@@ -1,9 +1,9 @@
 /** @file CliController.cpp
  *  @brief Convert command outcomes and diagnostics to process exit codes.
  */
-#include "CliController.hpp"
-#include "routing/CommandRegistry.hpp"
-#include "output/Diagnostics.hpp"
+#include <cli/CliController.hpp>
+#include <cli/routing/CommandRegistry.hpp>
+#include <cli/output/Diagnostics.hpp>
 
 #include <ostream>
 

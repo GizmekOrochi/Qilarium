@@ -2,7 +2,7 @@
  * @file Operators.cpp
  * @brief Pratt binding powers, associativity and lazy expression forms.
  */
-#include "Contributions.hpp"
+#include <internal/qilarium/language/features/Contributions.hpp>
 
 namespace qilarium::language::detail {
 

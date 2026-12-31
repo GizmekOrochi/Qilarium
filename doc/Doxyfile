@@ -1,6 +1,7 @@
 PROJECT_NAME = Qilarium
 OUTPUT_DIRECTORY = doc/_build
 INPUT = src/include doc/guide.md
+EXCLUDE = src/include/cli src/include/internal
 RECURSIVE = YES
 FILE_PATTERNS = *.hpp *.md
 EXTENSION_MAPPING = hpp=C++

@@ -1,9 +1,9 @@
 /** @file CommandRegistry.cpp
  *  @brief Resolve command aliases, file shorthand and the option terminator.
  */
-#include "CommandRegistry.hpp"
-#include "../commands/Builtins.hpp"
-#include "../commands/CompileArguments.hpp"
+#include <cli/routing/CommandRegistry.hpp>
+#include <cli/commands/Builtins.hpp>
+#include <cli/commands/CompileArguments.hpp>
 
 #include <string>
 

@@ -1,9 +1,9 @@
 /** @file Repl.cpp
  *  @brief Read interactive submissions, keeping multiline input separate from session state.
  */
-#include "Builtins.hpp"
-#include "../output/Diagnostics.hpp"
-#include "../repl/ReplSession.hpp"
+#include <cli/commands/Builtins.hpp>
+#include <cli/output/Diagnostics.hpp>
+#include <cli/repl/ReplSession.hpp>
 
 #include <qilarium/Version.hpp>
 #include <qilarium/language/interpretation/Inspection.hpp>

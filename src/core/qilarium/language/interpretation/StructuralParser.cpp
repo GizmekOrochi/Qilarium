@@ -2,7 +2,7 @@
  * @file StructuralParser.cpp
  * @brief Defer tokenization of bodies until the corresponding control path executes.
  */
-#include "SourceRanges.hpp"
+#include <internal/qilarium/language/interpretation/SourceRanges.hpp>
 
 #include <qilarium/language/interpretation/StructuralParser.hpp>
 

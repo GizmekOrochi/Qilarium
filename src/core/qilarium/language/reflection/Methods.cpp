@@ -2,7 +2,7 @@
  * @file Methods.cpp
  * @brief Language-qualified calls and the user-facing get/set protocol.
  */
-#include "../interpretation/Execution.hpp"
+#include <internal/qilarium/language/interpretation/Execution.hpp>
 
 namespace qilarium::language::detail {
 namespace {

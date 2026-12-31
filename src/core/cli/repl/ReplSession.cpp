@@ -1,9 +1,9 @@
 /** @file ReplSession.cpp
  *  @brief Keep the interpreter alive between submissions and reset it on request.
  */
-#include "ReplSession.hpp"
-#include "../output/Formatting.hpp"
-#include "../output/TracePrinter.hpp"
+#include <cli/repl/ReplSession.hpp>
+#include <cli/output/Formatting.hpp>
+#include <cli/output/TracePrinter.hpp>
 
 #include <ostream>
 #include <utility>

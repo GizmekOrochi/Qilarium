@@ -1,7 +1,7 @@
 /** @file Launcher.cpp
  *  @brief Encode source bytes as data and emit the minimal host application.
  */
-#include "Launcher.hpp"
+#include <cli/compilation/Launcher.hpp>
 #include <ostream>
 #include <string_view>
 

@@ -2,7 +2,7 @@
  * @file Types.cpp
  * @brief Primitive layouts, nominal compound types and literal readers.
  */
-#include "Contributions.hpp"
+#include <internal/qilarium/language/features/Contributions.hpp>
 
 namespace qilarium::language::features {
 

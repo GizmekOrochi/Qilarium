@@ -1,7 +1,7 @@
 /** @file Formatting.cpp
  *  @brief Escape source excerpts and print non-void results.
  */
-#include "Formatting.hpp"
+#include <cli/output/Formatting.hpp>
 
 #include <qilarium/engine/execution/Value.hpp>
 #include <iomanip>

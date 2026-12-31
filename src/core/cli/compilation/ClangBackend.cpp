@@ -1,8 +1,8 @@
 /** @file ClangBackend.cpp
  *  @brief Select toolchain flags and verify that the native link produced an executable.
  */
-#include "ClangBackend.hpp"
-#include "../platform/Process.hpp"
+#include <cli/compilation/ClangBackend.hpp>
+#include <cli/platform/Process.hpp>
 
 #include <stdexcept>
 #include <system_error>
@@ -30,6 +30,16 @@ void ClangBackend::build(const fs::path &source, const fs::path &output, const R
 #ifndef _WIN32
     arguments.emplace_back("-pthread");
 #elif defined(_MSC_VER)
+    // Match the MSVC runtime used to build the CLI and its companion SDK.
+#if defined(_DLL) && defined(_DEBUG)
+    arguments.emplace_back("-fms-runtime-lib=dll_dbg");
+#elif defined(_DLL)
+    arguments.emplace_back("-fms-runtime-lib=dll");
+#elif defined(_DEBUG)
+    arguments.emplace_back("-fms-runtime-lib=static_dbg");
+#else
+    arguments.emplace_back("-fms-runtime-lib=static");
+#endif
     arguments.emplace_back("-Xlinker");
     arguments.emplace_back("/STACK:8388608");
 #endif

@@ -1,7 +1,7 @@
 /** @file SourceReader.cpp
  *  @brief Source loading shared by file execution, inspection and packaging.
  */
-#include "SourceReader.hpp"
+#include <cli/source/SourceReader.hpp>
 
 #include <fstream>
 #include <iterator>

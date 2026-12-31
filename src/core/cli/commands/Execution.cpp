@@ -1,11 +1,11 @@
 /** @file Execution.cpp
  *  @brief Run a file, an inline expression or a traced program.
  */
-#include "Builtins.hpp"
-#include "../output/Formatting.hpp"
-#include "../output/TracePrinter.hpp"
-#include "../source/LocalImports.hpp"
-#include "../source/SourceReader.hpp"
+#include <cli/commands/Builtins.hpp>
+#include <cli/output/Formatting.hpp>
+#include <cli/output/TracePrinter.hpp>
+#include <cli/source/LocalImports.hpp>
+#include <cli/source/SourceReader.hpp>
 
 #include <qilarium/language/Language.hpp>
 #include <qilarium/language/interpretation/Inspection.hpp>

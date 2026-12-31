@@ -44,7 +44,7 @@ build/%.o: src/%.cpp
 
 build/tests/%.o: tests/%.cpp
 	@mkdir -p $(@D)
-	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -Itests -Isrc/core -MMD -MP -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -Itests -MMD -MP -c $< -o $@
 
 build/%.o: %.cpp
 	@mkdir -p $(@D)
@@ -62,7 +62,7 @@ bin/tests: $(TEST_OBJ) $(CLI_OBJ) $(LIB)
 
 DOXYGEN ?= doxygen
 DOC_HTML := doc/_build/html
-DOC_HEADERS := $(shell find src/include -type f -name '*.hpp' | LC_ALL=C sort)
+DOC_HEADERS := $(shell find src/include -path src/include/internal -prune -o -path src/include/cli -prune -o -type f -name '*.hpp' -print | LC_ALL=C sort)
 DOC_HOSTS := $(patsubst doc/examples/%.cpp,doc/_build/hosts/%,$(wildcard doc/examples/*.cpp))
 
 .PHONY: doc doc-test doc-clean doc-sync
