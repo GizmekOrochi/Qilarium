@@ -38,6 +38,8 @@ var hierarchy =
     [ "qilarium::diagnostics::DiagnosticNote", "structqilarium_1_1diagnostics_1_1DiagnosticNote.html", null ],
     [ "qilarium::source::Directive", "structqilarium_1_1source_1_1Directive.html", null ],
     [ "qilarium::parser::DomainName", "structqilarium_1_1parser_1_1DomainName.html", null ],
+    [ "qilarium::language::EmbeddedProgram", "classqilarium_1_1language_1_1EmbeddedProgram.html", null ],
+    [ "qilarium::language::EmbeddedSource", "structqilarium_1_1language_1_1EmbeddedSource.html", null ],
     [ "qilarium::controllers::EngineController", "classqilarium_1_1controllers_1_1EngineController.html", null ],
     [ "qilarium::controllers::EngineControllerOptions", "structqilarium_1_1controllers_1_1EngineControllerOptions.html", null ],
     [ "qilarium::runtime::Environment", "classqilarium_1_1runtime_1_1Environment.html", null ],

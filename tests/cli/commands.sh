@@ -83,7 +83,7 @@ contains 'Usage: qilarium'
 quiet
 for arg in help --help -h; do
     invoke 0 "$arg"
-    for cmd in run check tokens ast repl trace eval --language; do
+    for cmd in run compile check tokens ast repl trace eval --language; do
         contains "$cmd"
     done
     quiet
@@ -96,11 +96,15 @@ output "$version"
 invoke 2 --unknown
 diagnostic 'unknown option'
 output ''
-for cmd in run check tokens ast trace eval --language --eval -e; do
+for cmd in run compile check tokens ast trace eval --language --eval -e; do
     invoke 2 "$cmd"
     diagnostic 'usage:'
     output ''
 done
+invoke 2 compile a.qlm --unknown thing
+diagnostic 'usage:'
+invoke 2 compile a.qlm --include path
+diagnostic 'usage:'
 invoke 2 run a.qlm b.qlm
 diagnostic 'usage:'
 invoke 2 --version extra

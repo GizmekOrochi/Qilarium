@@ -36,6 +36,9 @@ On Windows with Visual Studio, build with `cmake --build build --config Release 
 
 Run the [test suite](tests/README.md) with `ctest --test-dir build -C Release --output-on-failure`.
 
+The [CLI guide](src/core/cli/README.md) maps commands to their source files
+and explains how to add a command and test it in memory.
+
 ## Build the documentation
 
 Open [the English handbook](doc/site/index.html) directly in a modern browser.

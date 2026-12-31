@@ -1,7 +1,7 @@
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS *.cpp)
 add_executable(qilarium_tests ${sources})
 target_include_directories(qilarium_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(qilarium_tests PRIVATE Qilarium::Qilarium)
+target_link_libraries(qilarium_tests PRIVATE qilarium_cli)
 if(MSVC)
   target_compile_options(qilarium_tests PRIVATE /bigobj /utf-8 /Zc:__cplusplus)
 endif()
@@ -20,6 +20,14 @@ endif()
 
 if(MSVC)
   target_link_options(qilarium_tests PRIVATE /STACK:8388608)
+endif()
+
+# The compiler driver is optional: interpreter-only builds do not need LLVM.
+find_program(QILARIUM_CLANG_DRIVER NAMES clang++)
+if(QILARIUM_SHELL AND QILARIUM_CLANG_DRIVER)
+  add_test(NAME compile.embedded COMMAND "${QILARIUM_SHELL}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cli/compile.sh" $<TARGET_FILE:qilarium> "${QILARIUM_CLANG_DRIVER}")
+  set_tests_properties(compile.embedded PROPERTIES LABELS "cli;compile" TIMEOUT 180)
 endif()
 
 set_tests_properties(cpp PROPERTIES LABELS "cpp")

@@ -12,6 +12,17 @@ ctest --test-dir build -C Release --output-on-failure
 Append `-L ui` for diagnostics, `-L regression` for past bugs or `-R reverse-overload` for a single case.
 Use `-N` to list matching tests.
 
+## Testing the CLI
+
+The [CLI tests](cli/) exercise routing, streams, command arguments, source
+loading and output formatting in C++. The shell tests run the built executable.
+Use `ctest --test-dir build -C Release -R '^(cpp|cli|compile\.embedded)$' --output-on-failure`
+to run the C++ suite and the available CLI integration tests.
+
+With GNU Make, run `make test FILTER=Cli` for the C++ CLI tests and
+`make test FILTER=cli` for the shell command checks. See the
+[CLI guide](../src/core/cli/README.md) for the command registration steps.
+
 ## Adding a language test
 
 Place a `.qlm` program in one of the directories below and rebuild. CMake discovers it automatically.
@@ -44,3 +55,12 @@ Pull requests run the four native builds without stress or performance tests.
 Pushes to `main`, tags matching `v*` and manual runs of `all` add Linux ARM64 and
 sanitizer jobs. Use **Run workflow** to select a single suite. The distribution test
 installs the project, archives it, extracts it to a new path and runs the installed CLI.
+
+## Standalone executable packaging
+
+When CMake finds `clang++` and a shell, CTest registers `compile.embedded`.
+It checks packaging with paths containing spaces, explicitly bundled nested
+imports, runtime grammar/type changes, runtime diagnostics and compiler failure
+without destroying the previous executable. The source files are removed before
+launching the executable. With GNU Make, run `make compile-test` (optionally
+`CLANG_DRIVER=/path/to/clang++`).

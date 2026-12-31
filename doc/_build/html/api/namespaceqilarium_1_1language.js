@@ -61,6 +61,8 @@ var namespaceqilarium_1_1language =
     ] ],
     [ "BuildContext", "classqilarium_1_1language_1_1BuildContext.html", "classqilarium_1_1language_1_1BuildContext" ],
     [ "DependencyGraph", "classqilarium_1_1language_1_1DependencyGraph.html", "classqilarium_1_1language_1_1DependencyGraph" ],
+    [ "EmbeddedProgram", "classqilarium_1_1language_1_1EmbeddedProgram.html", "classqilarium_1_1language_1_1EmbeddedProgram" ],
+    [ "EmbeddedSource", "structqilarium_1_1language_1_1EmbeddedSource.html", "structqilarium_1_1language_1_1EmbeddedSource" ],
     [ "Feature", "structqilarium_1_1language_1_1Feature.html", "structqilarium_1_1language_1_1Feature" ],
     [ "FeatureChange", "structqilarium_1_1language_1_1FeatureChange.html", "structqilarium_1_1language_1_1FeatureChange" ],
     [ "Inspection", "structqilarium_1_1language_1_1Inspection.html", "structqilarium_1_1language_1_1Inspection" ],

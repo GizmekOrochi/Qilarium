@@ -103,5 +103,6 @@
 #include "qilarium/language/Features.hpp"
 #include "qilarium/language/versioning/DependencyGraph.hpp"
 #include "qilarium/language/interpretation/Inspection.hpp"
+#include "qilarium/language/packaging/EmbeddedProgram.hpp"
 
 #endif // QILARIUM_PUBLIC_QILARIUM_HPP

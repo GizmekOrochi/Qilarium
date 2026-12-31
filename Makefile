@@ -8,21 +8,27 @@ AR ?= ar
 CXXFLAGS ?= -std=c++20 -Wall -Wextra
 INCLUDES := -Isrc/include
 
-SRC := $(shell find src/core -name '*.cpp' ! -path 'src/core/main.cpp' | sort)
+SRC := $(shell find src/core/qilarium -name '*.cpp' | sort)
+CLI_SRC := $(shell find src/core/cli -name '*.cpp' | sort)
 OBJ := $(patsubst src/%.cpp,build/%.o,$(SRC))
-APP_OBJ := build/core/main.o
+CLI_OBJ := $(patsubst src/%.cpp,build/%.o,$(CLI_SRC))
+APP_OBJ := build/core/main.o $(CLI_OBJ)
 TEST_SRC := $(shell find tests -name '*.cpp' | sort)
 TEST_OBJ := $(patsubst tests/%.cpp,build/tests/%.o,$(TEST_SRC))
 LIB := lib/libNovaC.a
 
 .DEFAULT_GOAL := bin/novac
-.PHONY: test clean
+.PHONY: test compile-test clean
 
 export FILTER
 test: bin/novac $(if $(filter cli,$(FILTER)),,bin/tests)
 	sh tests/layout.sh
 	@if [ "$$FILTER" != cli ]; then ./bin/tests "$$FILTER"; fi
 	@if [ -z "$$FILTER" ] || [ "$$FILTER" = cli ]; then sh tests/cli/commands.sh ./bin/novac; fi
+
+CLANG_DRIVER ?= clang++
+compile-test: bin/novac
+	sh tests/cli/compile.sh ./bin/novac "$(CLANG_DRIVER)"
 
 clean:
 	rm -rf build lib bin
@@ -38,7 +44,7 @@ build/%.o: src/%.cpp
 
 build/tests/%.o: tests/%.cpp
 	@mkdir -p $(@D)
-	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -Itests -MMD -MP -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(INCLUDES) $(CXXFLAGS) -Itests -Isrc/core -MMD -MP -c $< -o $@
 
 build/%.o: %.cpp
 	@mkdir -p $(@D)
@@ -48,7 +54,7 @@ bin/novac: $(APP_OBJ) $(LIB)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
-bin/tests: $(TEST_OBJ) $(LIB)
+bin/tests: $(TEST_OBJ) $(CLI_OBJ) $(LIB)
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
