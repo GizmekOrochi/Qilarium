@@ -8,7 +8,9 @@
 #include <sstream>
 
 TEST(CliFormatting, QuotingPreservesEscapesAndControlBytes) {
-    CHECK_EQ(qilarium::cli::escaped("\n\r\t\"\\\x01\x7f"), R"("\n\r\t\"\\\x01\x7f")");
+    const auto actual{qilarium::cli::escaped("\n\r\t\"\\\x01\x7f")};
+    constexpr auto expected{R"("\n\r\t\"\\\x01\x7f")"};
+    CHECK_EQ(actual, expected);
     CHECK_EQ(qilarium::cli::escaped(""), "\"\"");
 }
 
