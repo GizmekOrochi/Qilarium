@@ -30,6 +30,9 @@ void ClangBackend::build(const fs::path &source, const fs::path &output, const R
 #ifndef _WIN32
     arguments.emplace_back("-pthread");
 #elif defined(_MSC_VER)
+    // Let the object directives select the CRT. Otherwise clang++ also
+    // passes -defaultlib:libcmt to link.exe even for a dynamic runtime.
+    arguments.emplace_back("-nostartfiles");
     // Match the MSVC runtime used to build the CLI and its companion SDK.
 #if defined(_DLL) && defined(_DEBUG)
     arguments.emplace_back("-fms-runtime-lib=dll_dbg");
