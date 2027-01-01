@@ -71,6 +71,9 @@ void FloatLiteralAtomic::install(AtomicController &controller) const {
         const token::Token item{context.consumeKind(token::Kind::Float)};
         detail::validateSuffix(preparedPattern, item, "FloatLiteralAtomic::install");
         ast::NodePtr node{ast::Node::make(kind)};
+        if (!item.suffix.empty()) {
+            node->metadata().set("suffix", item.suffix);
+        }
         node->set(fields::Value, detail::parseFloat(item.text, "FloatLiteralAtomic::install"));
 
         return node;

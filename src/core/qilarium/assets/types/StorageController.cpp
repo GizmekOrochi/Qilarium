@@ -9,6 +9,7 @@
 
 #include "qilarium/assets/types/StorageController.hpp"
 
+#include <bit>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -40,6 +41,17 @@ void validateBitIndex(std::size_t index, std::size_t size, const char *owner) {
     if (index >= size) {
         throw std::runtime_error(std::string{owner} + ": bit index out of range");
     }
+}
+
+BitValue reverseBytes(const BitValue &bits) {
+    if (bits.bitSize() % 8) {
+        throw std::invalid_argument("Big-endian storage requires whole bytes");
+    }
+    BitValue reversed{bits.bitSize()};
+    for (std::size_t n{}; n < bits.byteSize(); ++n) {
+        reversed.insert(bits.bitSize() - 8 * (n + 1), BitValue::fromUnsigned(bits.bytes()[n], 8));
+    }
+    return reversed;
 }
 
 class BoundedStorageContext final : public StorageContext {
@@ -407,7 +419,11 @@ BitValue StorageController::load(const TypeId &type, const BitStorage &storage, 
         return value;
     }
 
-    return storage.loadBits(address, layout.bitSize);
+    auto bits{storage.loadBits(address, layout.bitSize)};
+    if (requiresEncoding(definition)) {
+        return reverseBytes(bits);
+    }
+    return bits;
 }
 
 /**
@@ -434,7 +450,32 @@ void StorageController::store(
         return;
     }
 
-    storage.storeBits(address, value);
+    if (requiresEncoding(definition)) {
+        storage.storeBits(address, reverseBytes(value));
+    } else {
+        storage.storeBits(address, value);
+    }
+}
+
+bool StorageController::requiresEncoding(const TypeDefinition &type) {
+    if (type.capabilities.has<StorageCapability>()) {
+        return true;
+    }
+    const auto *primitive{dynamic_cast<const PrimitiveType *>(&type)};
+    if (!primitive || primitive->bits <= 8) {
+        return false;
+    }
+    Endianness order{Endianness::Little};
+    auto representation{primitive->representation.get()};
+    if (auto integer{dynamic_cast<const IntegerRepresentation *>(representation)}) {
+        order = integer->endianness;
+    } else if (auto real{dynamic_cast<const FloatingPointRepresentation *>(representation)}) {
+        order = real->endianness;
+    } else if (auto fixed{dynamic_cast<const FixedPointRepresentation *>(representation)}) {
+        order = fixed->endianness;
+    }
+    return order == Endianness::Big || (order == Endianness::Native && primitive->bits % 8 == 0 &&
+                                       std::endian::native == std::endian::big);
 }
 
 } // namespace qilarium::assets::types

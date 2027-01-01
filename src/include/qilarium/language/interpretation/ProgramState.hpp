@@ -57,6 +57,10 @@ public:
      */
     TypeRevision typeOf(std::string_view name) const;
 
+    /** Read or replace the physical representation with its exact bit width. */
+    assets::types::BitValue getBits(std::string_view name) const;
+    void setBits(std::string_view name, const assets::types::BitValue &bits);
+
     /**
      * @brief Replace a compatible scalar, enforcing constness and storage width.
      */

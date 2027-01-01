@@ -60,7 +60,7 @@ LanguageDefinition LanguageBuilder::build() const {
 }
 
 std::shared_ptr<const PreparedLanguage>
-LanguageBuilder::materialize(VersionId version, const LanguageDefinition &definition) {
+LanguageBuilder::materialize(VersionId version, const LanguageDefinition &definition, const QualifyType &qualify) {
     auto context{std::make_unique<BuildContext>()};
     auto order{DependencyGraph(definition).order()};
     std::vector<controllers::EngineFeature> descriptors{};
@@ -73,6 +73,13 @@ LanguageBuilder::materialize(VersionId version, const LanguageDefinition &defini
         const auto &feature{definition.get(id)};
         if (feature.install) {
             feature.install(*context, *feature.definition);
+        }
+    }
+    const QualifyType root{[](std::string_view name) { return "V0::" + std::string(name); }};
+    for (auto &id : order) {
+        const auto &feature{definition.get(id)};
+        if (feature.bind) {
+            feature.bind(*context, *feature.definition, qualify ? qualify : root);
         }
     }
     context->types().finalize();

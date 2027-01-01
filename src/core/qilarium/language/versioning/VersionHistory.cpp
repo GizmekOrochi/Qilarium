@@ -80,25 +80,29 @@ VersionHistory::Stamps VersionHistory::stamps(VersionId id) const {
 }
 
 TypeRevision VersionHistory::revision(VersionId id, std::string_view name) const {
+    return identify(id, name, stamps(id), nullptr, {});
+}
+
+TypeRevision VersionHistory::identify(VersionId id, std::string_view name, Stamps dates,
+                                      const LanguageDefinition *candidate, const std::vector<VersionId> &parents) const {
     const std::string key{name};
     std::set<FeatureId> visited{};
     std::vector<FeatureId> todo{key};
     VersionId introduced{0};
-    auto dates{stamps(id)};
     while (!todo.empty()) {
         auto item{std::move(todo.back())};
         todo.pop_back();
         if (!visited.insert(item).second) {
             continue;
         }
-        auto feature{resolve(id, item)};
+        auto feature{candidate ? candidate->get(item) : resolve(id, item)};
         introduced = std::max(introduced, dates[item]);
         todo.insert(todo.end(), feature.dependencies.begin(), feature.dependencies.end());
     }
     // A merge can create a combination of field revisions that never coexisted
     // under either parent. Its type is introduced by that merge, not by the
     // latest field edit in isolation.
-    if (!imports_.empty() && introduced && introduced < id) {
+    if ((!imports_.empty() || parents.size() > 1) && introduced && introduced < id) {
         auto matches{[&](VersionId ancestor) {
             auto other{stamps(ancestor)};
             for (auto &dep : visited) {
@@ -110,7 +114,7 @@ TypeRevision VersionHistory::revision(VersionId id, std::string_view name) const
         }};
         if (!matches(introduced)) {
             std::set<VersionId> seen{};
-            std::vector<VersionId> pending{id};
+            auto pending{candidate ? parents : std::vector<VersionId>{id}};
             auto first{id};
             while (!pending.empty()) {
                 auto candidate{pending.back()};
@@ -136,7 +140,9 @@ std::shared_ptr<const PreparedLanguage> VersionHistory::prepare(VersionId id) co
     if (auto result{cache_[id].lock()}) {
         return result;
     }
-    auto result{LanguageBuilder::materialize(id, resolve(id))};
+    auto result{LanguageBuilder::materialize(id, resolve(id), [&](std::string_view name) {
+        return "V" + std::to_string(revision(id, name).introducedIn) + "::" + std::string(name);
+    })};
     cache_[id] = result;
     return result;
 }
@@ -171,7 +177,18 @@ VersionId VersionHistory::commit(std::vector<VersionId> parents, LanguageDelta d
         }
     }
     LanguageDefinition candidate{std::move(next)};
-    auto prepared{LanguageBuilder::materialize(next_, candidate)};
+    // Use the very same dependency stamps as revision(), without publishing the candidate.
+    std::optional<Stamps> dates{};
+    auto prepared{LanguageBuilder::materialize(next_, candidate, [&](std::string_view name) {
+        if (!dates) {
+            dates = stamps(parents.front());
+            for (const auto &change : delta) {
+                (*dates)[change.id] = parents.size() == 1 ? next_ : origins.at(change.id);
+            }
+        }
+        auto type{identify(next_, name, *dates, &candidate, parents)};
+        return "V" + std::to_string(type.introducedIn) + "::" + type.name;
+    })};
     for (auto &change : delta) {
         if (change.replacement) {
             change.replacement = candidate.get(change.id);

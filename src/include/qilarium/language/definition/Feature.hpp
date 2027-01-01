@@ -19,6 +19,9 @@ namespace qilarium::language {
 class BuildContext;
 using FeatureId = std::string;
 
+/** Return the qualified identity of a currently installed type. Valid during binding only. */
+using QualifyType = std::function<std::string(std::string_view)>;
+
 /**
  * @struct Feature
  * @brief One contribution to a language, with a descriptor and installation requirements.
@@ -27,6 +30,8 @@ struct Feature {
     std::shared_ptr<const controllers::EngineFeature> definition{}; /**< Named descriptor copied into the published definition. */
     std::vector<FeatureId> dependencies{}; /**< Identifiers that must be installed before this feature. */
     std::function<void(BuildContext &, const controllers::EngineFeature &)> install{}; /**< Optional callback for configuring the newly created build context. */
+    /** Bind signatures once every installer has registered its types and syntax. */
+    std::function<void(BuildContext &, const controllers::EngineFeature &, const QualifyType &)> bind{};
 };
 
 } // namespace qilarium::language

@@ -1,0 +1,4 @@
+language.types.float.size = 4;
+float x = 16777216.0;
+float y = x + 1.0;
+print(sizeof(x), y == x);

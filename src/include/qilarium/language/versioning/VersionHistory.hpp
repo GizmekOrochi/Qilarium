@@ -90,6 +90,8 @@ public:
 private:
     using Stamps = std::map<FeatureId, VersionId, std::less<>>;
     Stamps stamps(VersionId id) const;
+    TypeRevision identify(VersionId id, std::string_view name, Stamps dates,
+                          const LanguageDefinition *candidate, const std::vector<VersionId> &parents) const;
     VersionId commit(std::vector<VersionId> parents, LanguageDelta delta, Stamps origins);
     // Merges retain the original date of each imported change, even removals.
     std::map<VersionId, Stamps> imports_{};

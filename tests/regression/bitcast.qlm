@@ -1,0 +1,6 @@
+language.types.primitive("word", 8, 8, "unsigned");
+language.types.primitive("byte", 8, 8, "signed");
+language.conversions.bitcast("word", "byte");
+word bits = 254;
+byte signedValue = byte(bits);
+print(signedValue, reflect(bits).bits, reflect(signedValue).bits);

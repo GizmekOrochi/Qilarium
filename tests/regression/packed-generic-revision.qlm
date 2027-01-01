@@ -1,0 +1,17 @@
+language.types.packed("Point2", "float", "x", "y");
+language.types.packed("Vector2", "float", "x", "y");
+auto translate(auto p, auto v) {
+    p.x += v.x;
+    p.y += v.y;
+    return p;
+}
+language.operators.addGeneric("+", "Point2", "Vector2", "Point2", translate);
+Point2 p = {1, 2};
+Vector2 v = {3, 4};
+Point2 first = p + v;
+print(first.x, first.y, sizeof(first));
+language.types.float.size = 4;
+Point2 next = {8, 9};
+Vector2 step = {1, 1};
+Point2 last = next + step;
+print(last.x, last.y, sizeof(last), sizeof(first));

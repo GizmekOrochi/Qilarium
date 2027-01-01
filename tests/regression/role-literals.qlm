@@ -1,0 +1,9 @@
+int previous = 7;
+language.types.primitive("i12", 12, 1, "signed");
+language.types.role("integer", "i12");
+auto n = 20 + 22;
+auto length = len("sample");
+print(reflect(previous).type, reflect(n).type, reflect(length).type, n, reflect(n).bits);
+language.types.role("integer", "int");
+auto next = 9;
+print(reflect(next).type, sizeof(n), sizeof(next));

@@ -1,0 +1,6 @@
+struct Point { int x; };
+Point add(Point a, Point b) { return a; }
+language.operators.add("+", "Point", "Point", "int", add);
+Point a = {1};
+Point b = {2};
+a + b;

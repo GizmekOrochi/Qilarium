@@ -2,7 +2,7 @@
  * @file Operators.cpp
  * @brief Pratt binding powers, associativity and lazy expression forms.
  */
-#include <internal/qilarium/language/features/Contributions.hpp>
+#include <internal/qilarium/language/features/ScalarRules.hpp>
 
 namespace qilarium::language::detail {
 
@@ -60,6 +60,8 @@ Feature arithmeticFeature() {
                 throw std::invalid_argument("Invalid arithmetic precedence");
             }
             c.atomic().standardNumericOperations();
+            scalarOperations(c, {"+", "-", "*", "/", "%"});
+            scalarOperations(c, {"+", "-"}, true);
             for (auto op : {"+", "-"}) {
                 infix(e, op, power);
                 prefix(e, op);
@@ -74,6 +76,7 @@ Feature arithmeticFeature() {
 Feature comparisonFeature() {
     return contribution("comparison", {"literal.int", "bool"}, [](BuildContext &c, const Descriptor &) {
         c.atomic().standardComparisonOperations();
+        scalarOperations(c, {"<", ">", "<=", ">=", "==", "!="});
         for (auto op : {"==", "!="}) {
             infix(c.engine(), op, 45);
         }
@@ -86,6 +89,8 @@ Feature comparisonFeature() {
 Feature logicalFeature() {
     return contribution("logical", {"literal.bool"}, [](BuildContext &c, const Descriptor &) {
         c.atomic().standardLogicalOperations();
+        scalarOperations(c, {"||", "&&"});
+        scalarOperations(c, {"!"}, true);
         infix(c.engine(), "||", 15);
         infix(c.engine(), "&&", 20);
         prefix(c.engine(), "!");
@@ -95,6 +100,8 @@ Feature logicalFeature() {
 Feature bitwiseFeature() {
     return contribution("bitwise", {"int"}, [](BuildContext &c, const Descriptor &) {
         auto &e{c.engine()};
+        scalarOperations(c, {"|", "^", "&", "<<", ">>"});
+        scalarOperations(c, {"~"}, true);
         prefix(e, "~");
         infix(e, "|", 25);
         infix(e, "^", 30);
@@ -165,11 +172,11 @@ Feature conditionalFeature() {
 
 Feature castFeature() {
     return contribution("cast", {"scope"}, [](BuildContext &c, const Descriptor &) {
+        scalarConversions(c);
         // Try the C prefix cast first. Parenthesized expressions fall back to scope.
-        c.engine().prefixFallback<Expr>(domain, "(", [](Cursor &p) -> std::optional<Expr> {
+        c.engine().prefixFallback<Expr>(domain, "(", [&c](Cursor &p) -> std::optional<Expr> {
             auto type{p.peek().text};
-            if (p.peek(2).syntaxText() != ")" || (type != "int" && type != "float" && type != "double" &&
-                                                  type != "char" && type != "bool" && type != "string")) {
+            if (p.peek(2).syntaxText() != ")" || !c.types().hasType(type)) {
                 return {};
             }
             p.advance();

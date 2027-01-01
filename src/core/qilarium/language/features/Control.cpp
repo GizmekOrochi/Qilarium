@@ -63,7 +63,8 @@ namespace qilarium::language::features {
 using namespace detail;
 
 Feature scopeFeature() {
-    return contribution("scope", {}, [](BuildContext &c, const Descriptor &) {
+    return contribution("scope", {}, [](BuildContext &c, const Descriptor &d) {
+        c.intrinsic(TypeKind::List, "list", d.name());
         auto &e{c.engine()};
         for (auto token : {"(", ")", "[", "]", "{", "}", ",", ";", ":"}) {
             e.ensureSymbol(token);
@@ -85,7 +86,9 @@ Feature scopeFeature() {
 }
 
 Feature variableFeature() {
-    return contribution("variable", {"scope"});
+    return contribution("variable", {"scope"}, [](BuildContext &c, const Descriptor &d) {
+        c.intrinsic(TypeKind::Inferred, "auto", d.name());
+    });
 }
 
 Feature constantFeature() {

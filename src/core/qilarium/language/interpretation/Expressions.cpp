@@ -45,23 +45,29 @@ Datum Execution::evaluate(const Expr &expr) {
     const auto &args{expr->children};
     const auto &value{expr->value};
     switch (expr->form) {
-    case Form::Literal:
-        if (op == "int") {
-            return integer(parseNumber<std::int64_t>(value));
+    case Form::Literal: {
+        const auto target{type(op)};
+        auto info{scalar(target)};
+        if (info.format == ScalarFormat::Character) {
+            return number(static_cast<signed char>(value.at(0)), target);
         }
-        if (op == "float") {
-            return make("float", Raw::floating(parseNumber<double>(value)));
+        if (info.integral()) {
+            return number(parseNumber<std::int64_t>(value), target);
         }
-        if (op == "char") {
-            return make("char", Raw::integer(static_cast<signed char>(value.at(0))));
+        if (info.real()) {
+            return scalarValue(target, Raw::floating(parseNumber<double>(value)));
         }
-        if (op == "bool") {
-            return boolean(value == "true");
+        if (info.format == ScalarFormat::Boolean) {
+            return scalarValue(target, Raw::boolean(value == "true"));
         }
-        if (op == "string") {
-            return string(value);
+        if (info.format == ScalarFormat::Text) {
+            return scalarValue(target, Raw::string(value));
         }
-        return make("null");
+        if (target.kind == TypeKind::Null) {
+            return Datum{target};
+        }
+        throw std::invalid_argument("Literal requires an executable scalar format");
+    }
     case Form::Name:
         if (auto cell{store.find(op)}) {
             return read(cell);
@@ -81,14 +87,14 @@ Datum Execution::evaluate(const Expr &expr) {
             return handle("language", id);
         }
         if (store.lookup(op, version, history)) {
-            return make("function", Raw::string(op));
+            return make(rules.spelling(TypeKind::Function), Raw::string(op));
         }
         if (known(op)) {
-            return handle("feature", version, op);
+            return handle("feature", version, engine.hasFeature(op) ? op : type(op).definition);
         }
         throw std::invalid_argument("Unknown name " + op);
     case Form::List: {
-        auto result{make("list")};
+        auto result{make(rules.spelling(TypeKind::List))};
         for (auto &child : args) {
             result.fields.emplace_back("", std::make_shared<Cell>(evaluate(child).copy()));
         }
@@ -107,7 +113,7 @@ Datum Execution::evaluate(const Expr &expr) {
         return convert(evaluate(args.front()), type(op), true);
     case Form::Index: {
         auto array{evaluate(args[0])};
-        auto n{evaluate(args[1]).raw.asInt64()};
+        auto n{evaluate(args[1]).transport().asInt64()};
         if (n < 0) {
             throw std::out_of_range("Negative index");
         }
@@ -119,12 +125,16 @@ Datum Execution::evaluate(const Expr &expr) {
             }
             return static_cast<std::size_t>(n);
         }};
-        if (array.type.name == "string") {
-            const auto text{array.raw.toString()};
-            return make("char", Raw::integer(text[checkedIndex(text.size())]));
+        if (scalar(array.type).format == ScalarFormat::Text) {
+            const auto text{array.transport().toString()};
+            return make(rules.role(TypeRole::Character), Raw::integer(text[checkedIndex(text.size())]));
         }
-        if (!array.type.name.ends_with("[]") && array.type.name != "list") {
-            throw std::invalid_argument("Expected array");
+        if (array.type.kind != TypeKind::Array && array.type.kind != TypeKind::List) {
+            auto snapshot{history.prepare(array.type.introducedIn)};
+            auto definition{snapshot->rules().types().findType(assets::types::TypeId{array.type.definition})};
+            if (!definition || !definition->capabilities.has<assets::types::CompositionCapability>()) {
+                throw std::invalid_argument("Expected array or indexable composition");
+            }
         }
         return read(array.fields[checkedIndex(array.fields.size())].second);
     }
@@ -132,15 +142,18 @@ Datum Execution::evaluate(const Expr &expr) {
         return evaluate(args[evaluate(args[0]).truth() ? 1 : 2]);
     case Form::Postfix:
     case Form::Prefix: {
-        if (op == "-" && args[0]->form == Form::Literal && args[0]->name == "int") {
+        if (op == "-" && args[0]->form == Form::Literal && scalar(type(args[0]->name)).format == ScalarFormat::Signed) {
             auto magnitude{parseNumber<std::uint64_t>(args[0]->value)};
             if (magnitude > (std::uint64_t{1} << 63)) {
                 throw std::overflow_error("Integer overflow");
             }
+            auto width{scalar(type(args[0]->name)).bits};
             if (magnitude == (std::uint64_t{1} << 63)) {
-                return integer(std::numeric_limits<std::int64_t>::min());
+                return number(std::numeric_limits<std::int64_t>::min(), type(args[0]->name));
             }
-            return integer(-static_cast<std::int64_t>(magnitude));
+            if (width && width < 64 && magnitude >= (std::uint64_t{1} << (width - 1))) {
+                return number(-static_cast<std::int64_t>(magnitude), type(args[0]->name));
+            }
         }
         auto item{evaluate(args[0])};
         if (op == "&") {
@@ -155,22 +168,40 @@ Datum Execution::evaluate(const Expr &expr) {
             return read(item.target.lock());
         }
         if (op == "++" || op == "--") {
-            auto updated{write(item, binary(op == "++" ? "+" : "-", item, {item.type, Raw::integer(1)}))};
+            auto updated{write(item, binary(op == "++" ? "+" : "-", item, scalar(item.type).real() ? scalarValue(item.type, Raw::floating(1)) : number(1, item.type)))};
             return expr->form == Form::Postfix ? item.copy() : updated;
         }
+        Values operands{item};
+        std::optional<Type> resolved{};
+        if (auto result{overload(op, operands, version, resolved)}) {
+            return std::move(*result);
+        }
+        item = std::move(operands.front());
         if (op == "!") {
             return boolean(!item.truth());
         }
         if (op == "~") {
-            return number(~item.raw.asInt64(), item.type);
+            auto info{scalar(item.type)};
+            if (!info.integral()) {
+                throw std::invalid_argument("Invalid unary operator " + op);
+            }
+            auto n{~item.transport().asInt64()};
+            if (info.format == ScalarFormat::Unsigned) {
+                n = static_cast<std::int64_t>(static_cast<std::uint64_t>(n) & ((std::uint64_t{1} << info.bits) - 1));
+            }
+            return number(n, item.type);
         }
-        if (op == "-" && item.type.name == "float") {
-            return {item.type, Raw::floating(-item.raw.asFloat())};
+        if (op == "-" && scalar(item.type).real()) {
+            return scalarValue(item.type, Raw::floating(-item.transport().asFloat()));
         }
-        if (op == "-") {
-            return binary("-", {item.type, Raw::integer(0)}, item);
+        if (op == "-" && item.scalar.integral()) {
+            auto n{item.transport().asInt64()};
+            if (n == std::numeric_limits<std::int64_t>::min()) {
+                throw std::overflow_error("Integer overflow");
+            }
+            return number(-n, item.type);
         }
-        if (op == "+" && (item.type.name == "int" || item.type.name == "float")) {
+        if (op == "+" && scalar(item.type).numeric()) {
             return item.copy();
         }
         throw std::invalid_argument("Invalid unary operator " + op);
@@ -202,8 +233,10 @@ Datum Execution::write(Datum target, Datum value, bool historical) {
         if (!option<bool>(*engine.feature("assignment"), "enabled")) {
             throw std::invalid_argument("Assignment disabled");
         }
-        if (engine.hasFeature("operator.=")) {
-            value = callName(option<std::string>(*engine.feature("operator.="), "handler"), {target, value});
+        Values operands{target, value};
+        std::optional<Type> resultType{};
+        if (auto result{overload("=", operands, version, resultType)}) {
+            value = std::move(*result);
         }
     }
     if (target.meta.kind == "property") {
@@ -212,7 +245,7 @@ Datum Execution::write(Datum target, Datum value, bool historical) {
             throw std::invalid_argument("Cannot edit a constant language handle");
         }
         auto &m{target.meta};
-        auto raw{std::visit([](const auto &v) -> std::any { return v; }, value.raw.data())};
+        auto raw{std::visit([](const auto &v) -> std::any { return v; }, value.transport().data())};
         auto id{LanguageReflection(history).set(m.version, m.key, m.property, std::move(raw))};
         publish(m, id);
         return value;

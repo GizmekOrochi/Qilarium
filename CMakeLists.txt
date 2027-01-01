@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
-project(Qilarium LANGUAGES CXX)
+# The public version header is the single source of release metadata.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/include/qilarium/Version.hpp"
+  QILARIUM_VERSION_LINE REGEX "^#define QILARIUM_VERSION_STRING ")
+string(REGEX MATCH "[0-9]+[.][0-9]+[.][0-9]+" QILARIUM_RELEASE "${QILARIUM_VERSION_LINE}")
+project(Qilarium VERSION "${QILARIUM_RELEASE}" LANGUAGES CXX)
 include(CTest)
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_STANDARD 20)

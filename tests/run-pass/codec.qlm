@@ -1,0 +1,8 @@
+string encode(int v) { return v == 0 ? "11" : "01"; }
+int decode(string bits) { return bits == "11" ? 0 : 1; }
+language.types.codec("Code", 2, 1, "int", encode, decode);
+Code flip(Code c) { return Code(1 - int(c)); }
+language.operators.addUnary("~", "Code", "Code", flip);
+Code c = 1;
+Code d = ~c;
+print(reflect(c).bits, reflect(d).bits, int(c), int(d));

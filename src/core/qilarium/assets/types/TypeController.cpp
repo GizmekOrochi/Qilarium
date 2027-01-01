@@ -669,6 +669,36 @@ const TypeConversion *TypeController::findConversion(const TypeId &source, const
     return targetIt == sourceIt->second.end() ? nullptr : &targetIt->second;
 }
 
+void TypeController::setConversionFallback(ConversionFallback fallback) {
+    ensureMutable("TypeController::setConversionFallback");
+    if (!fallback || conversionFallback_) {
+        throw std::invalid_argument("Invalid or duplicate conversion fallback");
+    }
+    conversionFallback_ = std::move(fallback);
+}
+
+std::optional<TypeConversion> TypeController::resolveConversion(const TypeId &source, const TypeId &target) const {
+    if (auto edge{findConversion(source, target)}) {
+        return *edge;
+    }
+    if (!conversionFallback_ || !source || !target) {
+        return {};
+    }
+    auto from{canonical(source)}, to{canonical(target)};
+    if (!hasConcreteType(from) || !hasConcreteType(to) || from == to) {
+        return {};
+    }
+    auto edge{conversionFallback_(*this, from, to)};
+    if (edge) {
+        if (edge->target != to) {
+            throw std::invalid_argument("Conversion fallback returned the wrong target");
+        }
+        validateConversion(from, *edge);
+        edge->extensions.freeze();
+    }
+    return edge;
+}
+
 /**
  * @brief Checks the condition represented by `canImplicitlyConvert`.
  *
@@ -684,7 +714,7 @@ bool TypeController::canImplicitlyConvert(const TypeId &source, const TypeId &ta
         return true;
     }
 
-    const TypeConversion *conversion{findConversion(source, target)};
+    auto conversion{resolveConversion(source, target)};
     return conversion && conversion->isImplicit();
 }
 
@@ -1388,7 +1418,7 @@ OperationResolution TypeController::materializeSemanticResolution(
             continue;
         }
 
-        const TypeConversion *registered{findConversion(source, request.target)};
+        auto registered{resolveConversion(source, request.target)};
         if (!registered || !registered->isImplicit()) {
             throw std::runtime_error(
                 "semantic rule requested conversion from '" + source.name + "' to '" + request.target.name +

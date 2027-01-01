@@ -1,0 +1,11 @@
+language.types.primitive("uint24", 24, 8, "unsigned");
+uint24 a = 10000000;
+uint24 b = 2000000;
+uint24 c = a + b;
+print(c, sizeof(c), reflect(c).type, reflect(c).bits);
+uint24 d = (uint24)255;
+d += 1;
+print(d, reflect(d).bits);
+language.types.uint24.bits = 32;
+uint24 e = 10;
+print(sizeof(d), sizeof(e), reflect(d).revision, reflect(e).revision);

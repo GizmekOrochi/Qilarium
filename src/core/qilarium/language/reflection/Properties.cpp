@@ -9,13 +9,13 @@
 namespace qilarium::language::detail {
 
 Datum Execution::handle(std::string kind, VersionId id, std::string key, bool live) const {
-    Datum result{make("handle", Raw::integer64(static_cast<std::int64_t>(id)))};
+    Datum result{make(rules.role(TypeRole::Handle), Raw::integer64(static_cast<std::int64_t>(id)))};
     result.meta = {std::move(kind), id, std::move(key), {}, live, {}};
     return result;
 }
 
 Datum Execution::strings(const std::vector<std::string> &values) const {
-    auto list{make("list")};
+    auto list{make(rules.spelling(TypeKind::List))};
     for (auto &item : values) {
         list.fields.emplace_back("", std::make_shared<Cell>(string(item), true));
     }
@@ -39,7 +39,7 @@ Datum Execution::readAny(const std::any &value) const {
         return boolean(*b);
     }
     if (auto *f{std::any_cast<double>(&value)}) {
-        return make("float", Raw::floating(*f));
+        return make(rules.role(TypeRole::Real), Raw::floating(*f));
     }
     if (auto *names{std::any_cast<std::vector<std::string>>(&value)}) {
         return strings(*names);
@@ -52,6 +52,38 @@ Datum Execution::readAny(const std::any &value) const {
         return strings(names);
     }
     throw std::invalid_argument("Unsupported reflected property type");
+}
+
+std::optional<assets::types::BitValue> Execution::encoded(const Datum &value) const {
+    using namespace assets::types;
+    if (value.storage) {
+        return value.physical();
+    }
+    if (value.type.kind != TypeKind::Nominal) {
+        return {};
+    }
+    auto snapshot{history.prepare(value.type.introducedIn)};
+    const auto &context{snapshot->rules()};
+    const TypeId id{value.type.definition};
+    if (!context.layouts().hasLayout(id)) {
+        return {};
+    }
+    const auto layout{context.layouts().compute(id)};
+    BitValue logical{layout.bitSize};
+    if (!value.fields.empty() && layout.components.size() == value.fields.size()) {
+        for (const auto &part : layout.components) {
+            auto child{encoded(value.fields.at(part.componentIndex).second->value)};
+            if (!child || child->bitSize() != part.bitSize) {
+                return {};
+            }
+            logical.insert(part.bitOffset, *child);
+        }
+    } else {
+        return {};
+    }
+    BitStorage backing{layout.bitSize};
+    context.storage().store(id, backing, BitAddress{}, logical);
+    return backing.loadBits(BitAddress{}, layout.bitSize);
 }
 
 Datum Execution::property(Datum object, const std::string &key) {
@@ -75,6 +107,12 @@ Datum Execution::property(Datum object, const std::string &key) {
         }
         if (key == "constant") {
             return boolean(binding->constant);
+        }
+        if (key == "bits") {
+            auto bits{encoded(value)};
+            if (bits) {
+                return string(bitString(*bits));
+            }
         }
         if (key == "value") {
             return value;
@@ -105,8 +143,22 @@ Datum Execution::member(Datum object, const std::string &key) {
     }
     if (m.kind == "language" || m.kind == "types" || m.kind == "features" || m.kind == "operators") {
         require("features");
-        history.resolve(m.version, key);
-        auto result{handle("feature", m.version, key, m.live)};
+        auto descriptor{key};
+        if (m.kind == "types") {
+            auto prepared{history.prepare(m.version)};
+            const auto &context{prepared->rules()};
+            const auto kind{context.kind(key)};
+            if (!context.knowsType(key) || kind == TypeKind::Inferred) {
+                throw std::invalid_argument("Unknown type " + key);
+            }
+            if (kind != TypeKind::Nominal) {
+                descriptor = context.provider(kind);
+            } else if (!context.engine().hasFeature(key)) {
+                descriptor = context.types().canonical(assets::types::TypeId{key}).name;
+            }
+        }
+        history.resolve(m.version, descriptor);
+        auto result{handle("feature", m.version, descriptor, m.live)};
         result.meta.branch = m.branch;
         return result;
     }
@@ -114,13 +166,23 @@ Datum Execution::member(Datum object, const std::string &key) {
         require("property");
         return property(object, key);
     }
-    for (auto &[name, field] : object.fields) {
-        if (name == key) {
-            return read(field);
+    if (!object.fields.empty() && object.type.kind != TypeKind::Array) {
+        auto prepared{history.prepare(object.type.introducedIn)};
+        if (const auto *definition{prepared->rules().types().findType(assets::types::TypeId{object.type.definition})}) {
+            if (const auto *members{definition->capabilities.get<assets::types::MemberCapability>()}) {
+                if (auto member{members->findMember(*definition, key)}) {
+                    return read(object.fields.at(member->componentIndex).second);
+                }
+            }
+        }
+        for (auto &[name, field] : object.fields) {
+            if (name == key) {
+                return read(field);
+            }
         }
     }
     if (key == "length" &&
-        (object.type.name.ends_with("[]") || object.type.name == "list" || object.type.name == "string")) {
+        (object.type.kind == TypeKind::Array || object.type.kind == TypeKind::List || scalar(object.type).format == ScalarFormat::Text)) {
         return callName("len", {object});
     }
     throw std::invalid_argument("Unknown property " + key);
@@ -132,7 +194,7 @@ void Execution::publish(const Handle &handle, VersionId id) {
     } else if (auto branch{handle.branch.lock()}) {
         auto value{branch->value};
         value.meta.version = id;
-        value.raw = Raw::integer64(id);
+        value.managed = Raw::integer64(id);
         branch->store(std::move(value));
     }
 }

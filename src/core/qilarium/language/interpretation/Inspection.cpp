@@ -50,20 +50,10 @@ class Inspector {
     const BuildContext &rules;
     const source::Source &file;
     Inspection result{};
-    std::set<std::string, std::less<>> types{
-        "int",
-        "bool",
-        "char",
-        "float",
-        "double",
-        "auto",
-        "void",
-        "string",
-        "handle",
-        "function",
-        "Language",
-        "Feature",
-        "Handle"};
+    std::set<std::string, std::less<>> types{}; // Types declared during inspection, not a second registry.
+    bool known(std::string_view name) const {
+        return types.contains(name) || rules.knowsType(name);
+    }
     bool dynamic{};
 
     [[noreturn]] void error(Text at, const std::exception &e) const {
@@ -93,11 +83,20 @@ class Inspector {
         }
         if (expr->form == Form::Call) {
             auto &target{expr->children.front()};
-            if ((target->form == Form::Member &&
-                 (target->name == "add" || target->name == "alias" || target->name == "infix" ||
-                  target->name == "activate" || target->name == "define" || target->name == "set")) ||
-                target->name == "interpret") {
+            const auto &method{target->name};
+            const bool declaration{method == "primitive" || method == "packed" || method == "layout" ||
+                                   method == "codec"};
+            const bool extension{declaration || method == "add" || method == "addGeneric" ||
+                                 method == "addUnary" || method == "addGenericUnary" || method == "alias" ||
+                                 method == "infix" || method == "activate" || method == "define" ||
+                                 method == "literal" || method == "role" || method == "bitcast" ||
+                                 method == "remove" || method == "replace" || method == "set"};
+            if ((target->form == Form::Member && extension) || method == "interpret") {
                 dynamic = true;
+                if (declaration && expr->children.size() > 1 && expr->children[1]->form == Form::Literal &&
+                    rules.isRole(TypeRole::Text, expr->children[1]->name)) {
+                    types.insert(expr->children[1]->value);
+                }
             }
         }
         for (auto &child : expr->children) {
@@ -127,7 +126,7 @@ class Inspector {
         }
         if (name.size() > 1 && name.starts_with('V') && tail.starts_with("::")) {
             name += "::" + std::string(historicalType(tail));
-        } else if (!types.contains(name)) {
+        } else if (!known(name)) {
             throw std::invalid_argument("Unknown type " + name);
         }
         while (tail.starts_with('*')) {
@@ -142,13 +141,13 @@ class Inspector {
         auto peek{s};
         auto id{word(peek)};
         if (!header && peek.starts_with('(')) {
-            if (types.contains(id) || rules.engine().lexer().isKeyword(std::string(id))) {
+            if (known(id) || rules.engine().lexer().isKeyword(std::string(id))) {
                 throw std::invalid_argument("Reserved name " + std::string(id));
             }
             auto parameters{clean(group(peek, '('))};
             Node fn{"Function", type + " " + std::string(id)};
             std::set<Text> seen{};
-            if (!parameters.empty() && parameters != "void") {
+            if (!parameters.empty() && rules.kind(parameters) != TypeKind::Void) {
                 for (auto parameter : split(parameters, ',')) {
                     auto paramType{typeName(parameter)};
                     auto name{word(parameter)};
@@ -167,7 +166,7 @@ class Inspector {
         Node declarations{constant ? "Constant" : "Declaration", type};
         for (auto part : split(header ? s : terminated(s), ',')) {
             auto name{std::string(word(part))};
-            if (types.contains(name) || rules.engine().lexer().isKeyword(name)) {
+            if (known(name) || rules.engine().lexer().isKeyword(name)) {
                 throw std::invalid_argument("Reserved name " + name);
             }
             Node variable{"Binding", name};
@@ -183,7 +182,7 @@ class Inspector {
                 variable.children.push_back(expression(clean(part.substr(1))));
             } else {
                 done(part);
-                if (constant || type == "auto") {
+                if (constant || rules.kind(type) == TypeKind::Inferred) {
                     throw std::invalid_argument("Initializer required");
                 }
             }
@@ -244,7 +243,7 @@ class Inspector {
                 return false;
             }
         }
-        return types.contains(type) && !text.starts_with('(');
+        return known(type) && !text.starts_with('(');
     }
 
     Node statement(Text s, Nesting context) {

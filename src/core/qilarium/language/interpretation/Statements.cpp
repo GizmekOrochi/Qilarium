@@ -99,7 +99,7 @@ Datum Execution::declaration(Unit unit, Text input, bool constant) {
         auto header{clean(group(input, '('))};
         Fields parameters{};
         std::set<std::string> seen{};
-        if (!header.empty() && header != "void") {
+        if (!header.empty() && rules.kind(header) != TypeKind::Void) {
             for (auto param : split(header, ',')) {
                 auto paramType{typeName(param)};
                 std::string key{word(param)};
@@ -138,7 +138,7 @@ Datum Execution::declaration(Unit unit, Text input, bool constant) {
             require("array");
             auto size{clean(group(part, '['))};
             if (!size.empty()) {
-                auto n{evaluate(size).raw.asInt64()};
+                auto n{evaluate(size).transport().asInt64()};
                 if (n <= 0 || n > 1000000) {
                     throw std::invalid_argument("Invalid array length");
                 }
@@ -152,11 +152,11 @@ Datum Execution::declaration(Unit unit, Text input, bool constant) {
         } else {
             finish(part);
         }
-        if ((constant || declared == "auto") && !init) {
+        if ((constant || rules.kind(declared) == TypeKind::Inferred) && !init) {
             throw std::invalid_argument("Initializer required");
         }
-        value = declared == "auto" ? init->copy() : initialize(type(declared), init, length);
-        if (value.type.name == "void") {
+        value = rules.kind(declared) == TypeKind::Inferred ? init->copy() : initialize(type(declared), init, length);
+        if (value.type.kind == TypeKind::Void) {
             throw std::invalid_argument("Cannot store void");
         }
         store.bind(id, value, constant);
@@ -172,11 +172,17 @@ Datum Execution::defineType(const std::string &action, Text tail) {
     if (action == "typedef") {
         auto target{typeName(tail)};
         id = word(tail);
-        props.emplace_back("target", target);
-        dependencies.push_back(
-            target.ends_with('*')                          ? std::string("pointer")
-            : engine.hasCapability("user.alias." + target) ? target
-                                                           : type(target).definition);
+        finish(tail);
+        if (engine.hasFeature(id) || known(id) || rules.kind(id) != TypeKind::Nominal) {
+            throw std::invalid_argument("Duplicate type " + id);
+        }
+        auto resolved{type(target)};
+        if (resolved != type(resolved.name)) {
+            throw std::invalid_argument("An alias requires an active type");
+        }
+        auto alias{features::typeAliasFeature(id, engine.hasCapability("user.alias." + target) ? target : resolved.name)};
+        machine.active = history.fork(machine.active, {{id, std::move(alias)}});
+        return {};
     } else {
         id = word(tail);
         auto body{group(tail, '{')};
@@ -195,7 +201,7 @@ Datum Execution::defineType(const std::string &action, Text tail) {
                 }
                 fields.emplace_back(name, fieldType);
                 auto dep{
-                    fieldType.ends_with('*')                          ? std::string("pointer")
+                    fieldType.ends_with('*')                          ? rules.role(TypeRole::Pointer)
                     : engine.hasCapability("user.alias." + fieldType) ? fieldType
                                                                       : type(fieldType).definition};
                 if (std::find(dependencies.begin(), dependencies.end(), dep) == dependencies.end()) {
@@ -217,7 +223,7 @@ Datum Execution::defineType(const std::string &action, Text tail) {
                     throw std::invalid_argument("Duplicate enumerator " + name);
                 }
                 if (item.starts_with('=')) {
-                    next = evaluate(item.substr(1)).raw.asInt64();
+                    next = evaluate(item.substr(1)).transport().asInt64();
                 } else {
                     finish(item);
                 }
@@ -230,24 +236,17 @@ Datum Execution::defineType(const std::string &action, Text tail) {
         }
     }
     finish(tail);
-    if (engine.hasFeature(id)) {
+    if (engine.hasFeature(id) || known(id) || rules.kind(id) != TypeKind::Nominal) {
         throw std::invalid_argument("Duplicate type " + id);
     }
     auto config{std::make_shared<Config>(id, std::move(props))};
-    config->provides("user.type." + id)
-        .provides("user." + (action == "typedef" ? std::string("alias") : action) + "." + id);
+    config->provides("user.type." + id).provides("user." + action + "." + id);
     Feature feature{config, std::move(dependencies), [action](BuildContext &c, const Descriptor &d) {
                         using assets::types::TypeId;
                         auto &types{c.types()};
                         auto storage{[&](std::string name) {
                             if (name.ends_with('*')) {
-                                return std::string("pointer");
-                            }
-                            if (name == "double") {
-                                return std::string("float");
-                            }
-                            if (name == "Handle" || name == "Language" || name == "Feature") {
-                                return std::string("handle");
+                                return c.role(TypeRole::Pointer);
                             }
                             return name;
                         }};
@@ -257,14 +256,17 @@ Datum Execution::defineType(const std::string &action, Text tail) {
                                 layout.field(field, TypeId{storage(type)});
                             }
                             layout.commit();
-                        } else {
-                            auto target{action == "enum" ? std::string("int") : option<std::string>(d, "target")};
-                            types.registerAlias(d.name(), TypeId{storage(target)});
+                        } else if (action == "enum") {
+                            const auto &base{types.requirePrimitive(c.role(TypeRole::Integer))};
+                            types.definePrimitive(d.name()).bits(base.bits).alignmentBits(base.alignmentBits)
+                                .signedType().representation<assets::types::IntegerRepresentation>()
+                                .extension<features::ScalarSemantics>(features::ScalarSemantics{ScalarFormat::Signed})
+                                .commit();
                         }
                     }};
     machine.active = history.fork(machine.active, {{id, std::move(feature)}});
     for (auto &[key, number] : enumerators) {
-        store.bind(key, Datum{type(id, machine.active), Raw::integer64(number)}, true);
+        store.bind(key, this->number(number, type(id, machine.active)), true);
     }
     return {};
 }

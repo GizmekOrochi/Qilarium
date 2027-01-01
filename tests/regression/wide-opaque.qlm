@@ -1,0 +1,4 @@
+language.types.primitive("Packet", 72, 1, "opaque");
+Packet a = language.types.Packet.fromBits("111100001111000011110000111100001111000011110000111100001111000011110000");
+Packet b = a;
+print(sizeof(b), reflect(b).bits);

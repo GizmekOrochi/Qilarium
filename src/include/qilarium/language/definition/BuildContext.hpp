@@ -6,6 +6,7 @@
 #define QILARIUM_PUBLIC_QILARIUM_LANGUAGE_DEFINITION_BUILDCONTEXT_HPP
 
 #include "../interpretation/StructuralParser.hpp"
+#include "../versioning/TypeRevision.hpp"
 
 #include <map>
 #include <qilarium/assets/atomic/AtomicController.hpp>
@@ -16,6 +17,9 @@
 #include <qilarium/assets/memory/MemoryController.hpp>
 
 namespace qilarium::language {
+
+/** Roles used for native values and the results of built-in expressions. */
+enum class TypeRole { Integer, Real, Truth, Character, Text, Handle, Pointer };
 
 /**
  * @class BuildContext
@@ -51,7 +55,32 @@ public:
     void keyword(std::string spelling, std::string action);
     std::string action(std::string_view spelling) const;
 
+    /** Attach a default role to a registered concrete type, once per snapshot. */
+    void bindRole(TypeRole role, std::string name);
+    const std::string &role(TypeRole role) const;
+    bool isRole(TypeRole role, std::string_view name) const noexcept {
+        auto it{roles_.find(role)};
+        return it != roles_.end() && it->second == name;
+    }
+    /** Bind a structural language kind and the feature that supplied it. */
+    void intrinsic(TypeKind kind, std::string spelling, std::string feature);
+    TypeKind kind(std::string_view spelling) const;
+    const std::string &spelling(TypeKind kind) const;
+    const std::string &provider(TypeKind kind) const;
+    bool knowsType(std::string_view name) const;
+
+    /** Select a compatible default scalar for subsequent literal and result construction. */
+    void selectRole(TypeRole role, std::string name);
+
+    /** Use the installed atomic identity, including for host-registered overloads. */
+    assets::atomic::OperationInfo operation(std::string_view token, bool unary = false) const;
+
 private:
+    struct Intrinsic {
+        std::string spelling{}, provider{};
+    };
+    std::map<TypeKind, Intrinsic> intrinsics_{};
+    std::map<TypeRole, std::string> roles_{};
     StructuralParser boundaries_{};
     std::map<std::string, std::string, std::less<>> keywords_{};
     controllers::EngineController engine_{};

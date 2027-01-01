@@ -1,0 +1,11 @@
+language.types.primitive("u3", 3, 1, "unsigned");
+language.types.primitive("Flag", 1, 1, "bool");
+language.types.packed("Pair", "u3", "x", "y");
+language.types.layout("Frame", 8, 8, "pair", "Pair", 1, "ready", "Flag", 0);
+Frame frame = {{1, 2}, true};
+Frame other = language.types.Frame.fromBits("10100100");
+u3 *pointerToY = &frame.pair.y;
+frame = other;
+*pointerToY = 7;
+print(reflect(frame).bits, frame.pair.x, frame.pair.y, frame.ready);
+print(reflect(other).bits, other.pair.y);

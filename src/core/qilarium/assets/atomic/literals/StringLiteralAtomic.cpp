@@ -70,6 +70,9 @@ void StringLiteralAtomic::install(AtomicController &controller) const {
         const token::Token item{context.consumeKind(token::Kind::String)};
         detail::validateSuffix(preparedPattern, item, "StringLiteralAtomic::install");
         ast::NodePtr node{ast::Node::make(kind)};
+        if (!item.suffix.empty()) {
+            node->metadata().set("suffix", item.suffix);
+        }
         node->set(fields::Value, item.text);
 
         return node;

@@ -70,6 +70,9 @@ void IntegerLiteralAtomic::install(AtomicController &controller) const {
         const token::Token item{context.consumeKind(token::Kind::Integer)};
         detail::validateSuffix(preparedPattern, item, "IntegerLiteralAtomic::install");
         ast::NodePtr node{ast::Node::make(kind)};
+        if (!item.suffix.empty()) {
+            node->metadata().set("suffix", item.suffix);
+        }
         node->set(fields::Value, detail::parseInteger(item.text, "IntegerLiteralAtomic::install"));
 
         return node;

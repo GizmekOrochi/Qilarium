@@ -47,6 +47,7 @@ point	run	0
 subobject	run	0
 days	run	0
 aliases	run	0
+primitive-fields	run	0
 pointer	run	0
 dangling	run	1
 conditions	run	0

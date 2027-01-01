@@ -72,7 +72,7 @@ Datum Execution::control(Unit unit, const std::string &action, Text tail) {
         if (count.ends_with("times")) {
             count = clean(count.substr(0, count.size() - 5));
         }
-        remaining = evaluate(count).raw.asInt64();
+        remaining = evaluate(count).transport().asInt64();
         body = tail.substr(delimiter);
     } else {
         throw std::invalid_argument("Unknown control flow " + action);

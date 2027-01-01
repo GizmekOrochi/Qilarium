@@ -1,0 +1,6 @@
+language.types.primitive("u5", 5, 1, "unsigned");
+language.types.packed("Pair", "u5", "x", "y");
+Pair a = {3, 5};
+Pair b = a;
+b[1] += 1;
+print(sizeof(a), reflect(a).bits, reflect(b).bits);

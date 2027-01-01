@@ -36,3 +36,13 @@ TEST(FeatureAccessFeature, MutateWidth) {
 TEST(FeatureAccessFeature, ZeroWidthRejected) {
     programs::rejects(R"(language.types.int.size=0;)", "Invalid type width");
 }
+
+TEST(FeatureAccessFeature, ReflectionFollowsTheTypeRegistry) {
+    Session s{};
+    CHECK_EQ(s.run("language.types.double.name;").toString(), "float");
+    CHECK_EQ(s.run(R"(language.type("double").size;)").asInt(), 8);
+    CHECK_EQ(s.run("language.types.function.name;").toString(), "functionType");
+    CHECK(s.fails("language.types.arithmetic.name;", "Unknown type"));
+    CHECK(s.fails(R"(language.type("arithmetic");)", "Unknown type"));
+    CHECK_EQ(s.run("language.features.arithmetic.name;").toString(), "arithmetic");
+}

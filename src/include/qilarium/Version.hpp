@@ -9,9 +9,9 @@
 #include <string_view>
 
 #define QILARIUM_VERSION_MAJOR 2
-#define QILARIUM_VERSION_MINOR 1
+#define QILARIUM_VERSION_MINOR 2
 #define QILARIUM_VERSION_PATCH 0
-#define QILARIUM_VERSION_STRING "2.1.0"
+#define QILARIUM_VERSION_STRING "2.2.0"
 
 namespace qilarium {
 

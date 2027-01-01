@@ -1,0 +1,14 @@
+struct A { int n; };
+struct B { int n; };
+struct C { int n; };
+B toB(A a) { B b = {a.n}; return b; }
+C toC(A a) { C c = {a.n}; return c; }
+int fromB(B b, int n) { return b.n + n; }
+int fromC(C c, int n) { return c.n - n; }
+language.conversions.add("A", "B", toB, "implicit", 2);
+language.conversions.add("A", "C", toC, "implicit", 1);
+language.operators.add("+", "B", "int", "int", fromB);
+language.operators.addGeneric("+", "C", "int", "int", fromC);
+A a = {7};
+B b = {9};
+print(a + 3, b + 3);

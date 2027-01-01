@@ -20,3 +20,22 @@ TEST(TypeAliasFeature, RejectsUnknownTarget) {
 TEST(TypeAliasFeature, RejectsNameCollision) {
     programs::rejects(R"(typedef int Count; typedef bool Count;)", "Duplicate type");
 }
+
+TEST(TypeAliasFeature, ReflectedPointerAliasesRetainThePointee) {
+    programs::integer(R"(
+        language.types.primitive("u3",3,1,"unsigned");
+        language.types.add("Ptr","u3*");
+        typedef u3 *Other;
+        u3 x=1; Ptr p=&x; Other q=p; *q=6; x;
+    )", 6);
+}
+
+TEST(TypeAliasFeature, SourceAliasAndReflectedAliasShareIdentity) {
+    programs::integer(R"(
+        typedef int Count;
+        language.types.add("Length","Count");
+        language.types.int.bits=16;
+        Length value=23;
+        sizeof(value);
+    )", 2);
+}

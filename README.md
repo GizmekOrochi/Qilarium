@@ -7,7 +7,9 @@
 
 **A language you can rewrite while it runs.**
 
-Open [the complete offline documentation](index.html) after extracting this archive.
+Open [the complete offline documentation](doc/site/index.html) after extracting this archive.
+
+**Version 2.2.0** — [release notes](CHANGELOG.md) · [Extensible type guide](doc/types-2.2.0.md) · [examples](examples/) · [validation and limits](doc/release-validation.md).
 
 ---
 
@@ -38,6 +40,21 @@ Run the [test suite](tests/README.md) with `ctest --test-dir build -C Release --
 
 The [CLI guide](src/core/cli/README.md) maps commands to their source files
 and explains how to add a command and test it in memory.
+
+## Try the 2.2.0 type system
+
+With GNU Make and a C++20 compiler, run the examples from the project root.
+
+```sh
+make -j4 bin/novac
+./bin/novac run examples/affine.qlm
+./bin/novac run examples/scalars.qlm
+./bin/novac run examples/encoding.qlm
+```
+
+The [geometry module](examples/math.qlm) installs two- and three-dimensional
+point and vector types. The [client](examples/affine.qlm) imports the module
+and shows how a change of coordinate width affects new points.
 
 ## Build the documentation
 

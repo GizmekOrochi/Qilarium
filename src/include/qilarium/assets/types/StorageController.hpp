@@ -82,6 +82,9 @@ public:
      */
     BitValue load(const TypeId &type, const BitStorage &storage, BitAddress address) const;
 
+    /** Whether the type requires a capability or a change of byte order. */
+    static bool requiresEncoding(const TypeDefinition &type);
+
     /**
      * @brief Stores data through `store`.
      *

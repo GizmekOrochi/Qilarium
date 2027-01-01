@@ -40,6 +40,7 @@ T option(const Descriptor &descriptor, std::string_view name) {
     return std::any_cast<T>(descriptor.get(name));
 }
 
+Feature operatorFallback(std::string token, Feature feature);
 Feature keyword(std::string id, std::string spelling, Dependencies deps = {"scope"}, std::string action = {});
 void infix(Engine &engine, const std::string &op, int priority, bool right = false);
 

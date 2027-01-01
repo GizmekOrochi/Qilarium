@@ -1,4 +1,4 @@
 57
-[bool, char, float, handle, int, pointer, string, void]
-[name, version, description, capabilities, requiredCapabilities, conflicts, bits, size, alignmentBits]
+[bool, char, float, function, handle, int, pointer, string, void]
+[name, version, description, capabilities, requiredCapabilities, conflicts, bits, size, alignmentBits, representation, fractionalBits, byteOrder]
 4

@@ -408,11 +408,20 @@ public:
      */
     const TypeConversion *findConversion(const TypeId &source, const TypeId &target) const;
 
+    /** Optional language policy for contextual casts and assignments. Only explicitly
+     * registered edges are candidates for overload ranking. */
+    using ConversionFallback = std::function<std::optional<TypeConversion>(
+        const TypeController &, const TypeId &, const TypeId &)>;
+    void setConversionFallback(ConversionFallback fallback);
+
+    /** Resolve a direct conversion, preferring a registered edge over the language policy. */
+    std::optional<TypeConversion> resolveConversion(const TypeId &source, const TypeId &target) const;
+
     /**
      * @brief Checks whether a direct implicit conversion exists.
      * @param source Source type.
      * @param target Target type.
-     * @return true when the types are equivalent or a direct implicit conversion is registered.
+     * @return true when the types are equivalent or a direct implicit conversion is available.
      */
     bool canImplicitlyConvert(const TypeId &source, const TypeId &target) const;
 
@@ -581,6 +590,7 @@ private:
     std::vector<TypeId> typeIds_{};
     std::unordered_set<TypeId, TypeIdHash> declarations_{};
     std::unordered_map<TypeId, TypeId, TypeIdHash> aliases_{};
+    ConversionFallback conversionFallback_{};
     std::unordered_map<TypeId, std::unordered_map<TypeId, TypeConversion, TypeIdHash>, TypeIdHash> conversions_{};
 
     std::unordered_map<std::string, LiteralBinding> literalBindingsByFeature_{};

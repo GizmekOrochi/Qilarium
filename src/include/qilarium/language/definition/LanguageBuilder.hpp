@@ -46,7 +46,8 @@ public:
      * @param[in] definition Features whose descriptors and installation callbacks populate a fresh context.
      * @return Shared immutable rules after type finalization and syntax validation.
      */
-    static std::shared_ptr<const PreparedLanguage> materialize(VersionId version, const LanguageDefinition &definition);
+    static std::shared_ptr<const PreparedLanguage> materialize(
+        VersionId version, const LanguageDefinition &definition, const QualifyType &qualify = {});
 
 private:
     LanguageDefinition::Features features_{};

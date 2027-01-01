@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "../features/Contributions.hpp"
+#include "../features/ScalarRules.hpp"
 #include "SourceRanges.hpp"
 
 #include <qilarium/language/Language.hpp>
@@ -36,12 +36,20 @@ struct Handle {
  * @brief An lvalue carries a weak path back to its storage. Stored copies drop this path.
  */
 struct Datum {
-    Type type{0, "void", "void"};
-    Raw raw{};
+    Type type{0, "void", "void", TypeKind::Void};
+    Raw managed{}; /**< Text, callables and native objects only. */
     std::vector<std::pair<std::string, Location>> fields{};
     std::weak_ptr<Cell> target{}, place{};
     Handle meta{};
-    std::size_t width{}; /**< Signed storage width, including for host writes. */
+    ScalarInfo scalar{};
+    std::shared_ptr<assets::types::BitStorage> storage{};
+    assets::types::BitAddress address{};
+    Raw transport() const;
+    assets::types::BitValue physical() const;
+    void replaceBits(const assets::types::BitValue &bits);
+    void attach(std::shared_ptr<assets::types::BitStorage> block, assets::types::BitAddress start);
+    void validateBits() const;
+    void setScalar(Raw next, ScalarInfo info);
     bool truth() const;
     Raw exportValue() const;
     Datum copy() const;
@@ -147,6 +155,7 @@ struct Machine {
     bool pendingMain{};
     std::map<std::pair<VersionId, std::string>, Expr> expressions{};
     std::map<std::pair<VersionId, std::string>, Type> revisions{};
+    std::map<Type, ScalarInfo> scalarInfo{};
     std::shared_ptr<const PreparedLanguage> customRules{};
     std::unique_ptr<runtime::RuntimeContext> customRuntime{};
 };
@@ -171,7 +180,8 @@ public:
     Datum sequence(Unit range);
     Datum enter(Unit unit);
     Datum invoke(Function function, const Values &args);
-    Datum callName(const std::string &name, const Values &args, std::optional<VersionId> origin = {});
+    Datum callName(const std::string &name, const Values &args, std::optional<VersionId> origin = {},
+                   const Type *nativeResult = nullptr);
 
 private:
     void require(const std::string &id) const;
@@ -187,22 +197,29 @@ private:
     bool known(Text name) const;
     Type type(std::string name, std::optional<VersionId> revision = {}) const;
     Datum make(std::string name, Raw value = {}) const;
+    ScalarInfo scalar(const Type &target) const;
+    Datum scalarValue(const Type &target, Raw value) const;
+    std::optional<assets::types::BitValue> encoded(const Datum &value) const;
     Datum number(std::int64_t n, const Type &target) const;
 
     Datum integer(std::int64_t n) const {
-        return number(n, type("int"));
+        return number(n, type(rules.role(TypeRole::Integer)));
     }
 
     Datum boolean(bool b) const {
-        return make("bool", Raw::boolean(b));
+        return make(rules.role(TypeRole::Truth), Raw::boolean(b));
     }
 
     Datum string(std::string s) const {
-        return make("string", Raw::string(std::move(s)));
+        return make(rules.role(TypeRole::Text), Raw::string(std::move(s)));
     }
 
     Datum fromRaw(Raw value) const;
-    Datum convert(Datum value, const Type &target, bool explicitCast = false);
+    assets::types::TypeId semanticId(const Type &target, VersionId revision) const;
+    Datum convert(Datum value, const Type &target, bool explicitCast = false, std::optional<VersionId> origin = {});
+    Datum fromBits(const Type &target, const std::string &pattern);
+    std::optional<Datum> overload(const std::string &op, Values &args, VersionId revision,
+                                  std::optional<Type> &resultType);
     Datum initialize(const Type &target, const std::optional<Datum> &init, std::size_t length = 0);
     Expr parse(Text input);
 
@@ -224,6 +241,8 @@ private:
     Datum extend(Datum object, const std::string &method, const Values &args);
 };
 
+std::string bitString(const assets::types::BitValue &bits);
+
 inline std::string qualified(const Type &type) {
     return "V" + std::to_string(type.introducedIn) + "::" + type.name;
 }
@@ -232,7 +251,8 @@ inline Datum read(const Location &cell) {
     if (!cell) {
         throw std::runtime_error("Dangling or null reference");
     }
-    auto result{cell->value};
+    // Scalar reads must survive later writes (including postfix increments).
+    auto result{cell->value.storage && cell->value.fields.empty() ? cell->value.copy() : cell->value};
     result.place = cell;
     return result;
 }
@@ -244,10 +264,10 @@ inline void arity(const Values &args, std::size_t expected) {
 }
 
 inline std::string str(const Datum &value) {
-    if (value.type.name != "string") {
+    if (value.scalar.format != ScalarFormat::Text) {
         throw std::invalid_argument("Expected string");
     }
-    return value.raw.toString();
+    return value.transport().toString();
 }
 
 inline void finish(Text rest) {

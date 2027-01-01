@@ -1,0 +1,11 @@
+language.types.primitive("u5", 5, 1, "unsigned");
+language.types.packed("Packed2", "u5", "x", "y");
+Packed2 a = {3, 5};
+print(sizeof(a), reflect(a).bits);
+a.y += 1;
+print(a.x, a.y, reflect(a).bits);
+Packed2 b = a;
+b.x = 7;
+print(a.x, b.x, reflect(b).bits);
+b[1] = 9;
+print(len(b), b[0], b.y, reflect(b).bits);

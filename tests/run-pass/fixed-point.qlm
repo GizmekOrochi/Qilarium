@@ -1,0 +1,6 @@
+language.types.primitive("Fixed16", 16, 8, "fixed", 8);
+language.types.literal("_fx", "Fixed16", "float");
+Fixed16 a = 1.25_fx;
+Fixed16 b = 0.1_fx;
+Fixed16 c = a + b;
+print(sizeof(c), reflect(c).type, c, reflect(c).bits);

@@ -4,17 +4,116 @@
  */
 #include <internal/qilarium/language/interpretation/Execution.hpp>
 
+#include <algorithm>
+#include <bit>
+#include <cmath>
+
 namespace qilarium::language::detail {
 
+void Datum::setScalar(Raw next, ScalarInfo info) {
+    using assets::types::BitValue;
+    using assets::types::IntegerEncoding;
+    std::optional<BitValue> encoded{};
+    if (info.integral()) {
+        const auto n{next.asInt64()};
+        if (info.format == ScalarFormat::Unsigned) {
+            if (n < 0 || !info.bits || info.bits > 63 ||
+                static_cast<std::uint64_t>(n) >= (std::uint64_t{1} << info.bits)) {
+                throw std::overflow_error("Integer overflow for " + qualified(type));
+            }
+        } else if (info.bits && info.bits < 64) {
+            const auto high{std::int64_t{1} << (info.bits - 1)};
+            if (n < -high || n >= high) {
+                throw std::overflow_error("Integer overflow for " + qualified(type));
+            }
+        }
+        if (info.bits) {
+            auto word{static_cast<std::uint64_t>(n)};
+            if (info.encoding == IntegerEncoding::SignMagnitude || info.encoding == IntegerEncoding::OnesComplement) {
+                if (info.bits > 64) {
+                    throw std::invalid_argument("Signed encoding supports at most 64 bits");
+                }
+                const auto sign{std::uint64_t{1} << (info.bits - 1)};
+                if (n < 0) {
+                    const auto magnitude{std::uint64_t{0} - word};
+                    if (magnitude >= sign) {
+                        throw std::overflow_error("Integer overflow for " + qualified(type));
+                    }
+                    word = info.encoding == IntegerEncoding::SignMagnitude ? sign | magnitude : ~magnitude;
+                }
+            }
+            if (info.bits < 64) {
+                word &= (std::uint64_t{1} << info.bits) - 1;
+            }
+            encoded = BitValue::fromUnsigned(word, std::min<std::size_t>(info.bits, 64));
+            if (info.bits > 64) {
+                BitValue wide{info.bits};
+                wide.insert(0, *encoded);
+                encoded = std::move(wide);
+            }
+            for (std::size_t i{64}; n < 0 && i < info.bits; ++i) {
+                encoded->setBit(i, true);
+            }
+        }
+    } else if (info.format == ScalarFormat::Floating) {
+        auto n{next.asFloat()};
+        if (info.bits == 32) {
+            auto rounded{static_cast<float>(n)};
+            encoded = BitValue::fromUnsigned(std::bit_cast<std::uint32_t>(rounded), 32);
+            n = rounded;
+        } else if (info.bits == 64) {
+            encoded = BitValue::fromUnsigned(std::bit_cast<std::uint64_t>(n), 64);
+        } else {
+            throw std::invalid_argument("Unsupported floating representation");
+        }
+        if (!std::isfinite(n)) {
+            throw std::overflow_error("Floating point overflow");
+        }
+    } else if (info.format == ScalarFormat::Fixed) {
+        if (!info.bits || info.bits > 53 || info.fractionalBits >= info.bits) {
+            throw std::invalid_argument("Unsupported fixed-point representation");
+        }
+        auto scaled{std::round(std::ldexp(next.asFloat(), static_cast<int>(info.fractionalBits)))};
+        auto high{std::ldexp(1.0, static_cast<int>(info.bits - 1))};
+        if (!std::isfinite(scaled) || scaled < -high || scaled >= high) {
+            throw std::overflow_error("Fixed-point overflow for " + qualified(type));
+        }
+        auto word{static_cast<std::uint64_t>(static_cast<std::int64_t>(scaled)) &
+                  ((std::uint64_t{1} << info.bits) - 1)};
+        encoded = BitValue::fromUnsigned(word, info.bits);
+    } else if (info.format == ScalarFormat::Boolean) {
+        encoded = BitValue{info.bits};
+        if (info.bits) {
+            encoded->setBit(0, next.asBool());
+        }
+    }
+    scalar = std::move(info);
+    address = {};
+    if (!encoded) {
+        managed = std::move(next);
+        storage.reset();
+        return;
+    }
+    storage = std::make_shared<assets::types::BitStorage>(scalar.bits);
+    if (scalar.customStorage) {
+        scalar.customStorage->rules().storage().store(assets::types::TypeId{type.definition}, *storage, address, *encoded);
+    } else {
+        storage->storeBits(address, *encoded);
+    }
+}
+
 bool Datum::truth() const {
-    if (type.name.ends_with('*')) {
+    if (type.kind == TypeKind::Pointer) {
         return !target.expired();
     }
-    return raw.truthy();
+    if (storage && scalar.format == ScalarFormat::Opaque) {
+        throw std::invalid_argument("No truth conversion for " + type.name);
+    }
+    return transport().truthy();
 }
 
 Raw Datum::exportValue() const {
-    if (type.name.ends_with("[]") || type.name == "list") {
+    if (type.kind == TypeKind::Array || type.kind == TypeKind::List) {
         runtime::Array items{};
         items.reserve(fields.size());
         for (auto &item : fields) {
@@ -29,7 +128,7 @@ Raw Datum::exportValue() const {
         }
         return Raw{std::move(properties)};
     }
-    return raw;
+    return transport();
 }
 
 Datum Datum::copy() const {
@@ -38,8 +137,14 @@ Datum Datum::copy() const {
     if (result.meta.kind == "property") {
         result.meta = {};
     }
-    for (auto &[name, cell] : result.fields) {
-        cell = std::make_shared<Cell>(cell->value.copy());
+    if (storage) {
+        auto block{std::make_shared<assets::types::BitStorage>(scalar.bits)};
+        block->storeBits({}, physical());
+        result.attach(std::move(block), {});
+    } else {
+        for (auto &[name, cell] : result.fields) {
+            cell = std::make_shared<Cell>(cell->value.copy());
+        }
     }
     return result;
 }
@@ -51,13 +156,13 @@ void Cell::store(Datum next) {
     if (value.type != next.type || value.fields.size() != next.fields.size()) {
         throw std::invalid_argument("Incompatible assignment");
     }
-    if (value.fields.empty()) {
+    if (value.storage) {
+        // Copy the entire representation, including padding. Existing field addresses stay valid.
+        value.storage->storeBits(value.address, next.physical());
+    } else if (value.fields.empty()) {
         next.place.reset();
         if (next.meta.kind == "property") {
             next.meta = {};
-        }
-        if (value.width) {
-            next.width = value.width;
         }
         value = std::move(next);
     } else {
@@ -202,23 +307,27 @@ TypeRevision ProgramState::typeOf(std::string_view name) const {
     return detail::read(state_->find(name)).type;
 }
 
+assets::types::BitValue ProgramState::getBits(std::string_view name) const {
+    return detail::read(state_->find(name)).physical();
+}
+
+void ProgramState::setBits(std::string_view name, const assets::types::BitValue &bits) {
+    auto cell{state_->find(name)};
+    auto value{detail::read(cell).copy()};
+    value.replaceBits(bits);
+    cell->store(std::move(value));
+}
+
 void ProgramState::set(std::string_view name, runtime::Value value) {
     auto cell{state_->find(name)};
     auto next{detail::read(cell)};
-    if (next.width) {
-        auto n{value.asInt64()};
-        if (next.width < 64) {
-            auto high{std::int64_t{1} << (next.width - 1)};
-            if (n < -high || n >= high) {
-                throw std::overflow_error("Host assignment exceeds declared width");
-            }
-        }
-    } else if (
-        (next.type.name != "string" && next.type.name != "bool" && next.type.name != "float") ||
-        next.raw.data().index() != value.data().index()) {
+    if (!next.scalar.numeric() && next.scalar.format != features::ScalarFormat::Text) {
         throw std::invalid_argument("Host assignment requires matching scalar storage");
     }
-    next.raw = std::move(value);
+    if (!next.scalar.integral() && next.transport().data().index() != value.data().index()) {
+        throw std::invalid_argument("Host assignment requires matching scalar storage");
+    }
+    next.setScalar(std::move(value), next.scalar);
     cell->store(std::move(next));
 }
 

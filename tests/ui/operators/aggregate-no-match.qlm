@@ -1,0 +1,4 @@
+struct Point { int x; };
+Point a = {1};
+Point b = {2};
+a + b;

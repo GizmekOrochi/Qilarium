@@ -14,6 +14,9 @@ namespace qilarium::language::features {
  */
 Feature typeAliasFeature();
 
+/** Declare a nominal or pointer alias using the same builder as typedef and language.types.add. */
+Feature typeAliasFeature(std::string name, std::string target);
+
 } // namespace qilarium::language::features
 
 #endif // QILARIUM_PUBLIC_QILARIUM_LANGUAGE_FEATURES_TYPES_TYPEALIASFEATURE_HPP

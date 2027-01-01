@@ -11,10 +11,10 @@ VersionId versionOf(const Datum &item) {
     if (item.meta.kind == "language") {
         return item.meta.version;
     }
-    if (item.type.name != "int" || item.raw.asInt64() < 0) {
+    if (!item.scalar.integral() || item.transport().asInt64() < 0) {
         throw std::invalid_argument("Expected version");
     }
-    return static_cast<VersionId>(item.raw.asInt64());
+    return static_cast<VersionId>(item.transport().asInt64());
 }
 
 } // namespace
@@ -29,7 +29,7 @@ Datum Execution::method(Datum object, const std::string &key, const Values &args
         return callName(key, args, m.version);
     }
     if (m.kind == "operators" && (key == "assign" || key == "add" || key == "subtract") && args.size() == 2 &&
-        (key != "add" || args[0].type.name != "string")) {
+        (key != "add" || args[0].scalar.format != ScalarFormat::Text)) {
         require("historical");
         if (key == "assign") {
             auto f{history.resolve(m.version, "assignment")};
@@ -45,7 +45,7 @@ Datum Execution::method(Datum object, const std::string &key, const Values &args
         if (args.empty()) {
             throw std::invalid_argument("Expected variable");
         }
-        auto target{args[0].type.name == "string" ? read(store.find(str(args[0]))) : args[0]};
+        auto target{args[0].scalar.format == ScalarFormat::Text ? read(store.find(str(args[0]))) : args[0]};
         if (key == "type") {
             return string(qualified(target.type));
         }
@@ -94,6 +94,9 @@ Datum Execution::method(Datum object, const std::string &key, const Values &args
         }
         if (key == "type" || key == "feature") {
             arity(args, 1);
+            if (key == "type") {
+                object.meta.kind = "types";
+            }
             return member(object, str(args[0]));
         }
     }
@@ -108,8 +111,7 @@ Datum Execution::method(Datum object, const std::string &key, const Values &args
                 auto definition{history.resolve(m.version)};
                 auto prepared{history.prepare(m.version)};
                 for (auto &[id, feature] : definition.features()) {
-                    if (m.kind != "types" || prepared->rules().types().hasType(id) ||
-                        prepared->rules().engine().hasCapability("user.type." + id) || id == "void") {
+                    if (m.kind != "types" || prepared->rules().knowsType(id)) {
                         keys.push_back(id);
                     }
                 }
@@ -140,10 +142,15 @@ Datum Execution::method(Datum object, const std::string &key, const Values &args
         m.kind == "syntax" || m.kind == "conversions" || m.kind == "types") {
         return extend(object, key, args);
     }
+    if (m.kind == "feature" && key == "fromBits") {
+        require("cast");
+        arity(args, 1);
+        return fromBits(type(m.key, m.version), str(args.front()));
+    }
     if (m.kind == "feature" && key == "cast") {
         require("cast");
         arity(args, 1);
-        return convert(args[0], type(m.key, m.version), true);
+        return convert(args[0], type(m.key, m.version), true, m.version);
     }
     throw std::invalid_argument("Unknown method " + key);
 }

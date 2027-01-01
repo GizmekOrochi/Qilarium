@@ -48,3 +48,19 @@ TEST(StorageController, MissingTypeCannotAccessRawBits) {
     CHECK(rejected([&] { f.storage.load(TypeId{"ghost"}, f.data, {}); }));
     CHECK(rejected([&] { f.storage.store(TypeId{"ghost"}, f.data, {}, BitValue(5)); }));
 }
+
+TEST(StorageController, BigEndianWordInsideUnalignedBlock) {
+    TypeController types{};
+    types.definePrimitive("Word").bits(16).alignmentBits(1).unsignedType()
+        .representation<IntegerRepresentation>(IntegerEncoding::PureBinary, Endianness::Big).commit();
+    LayoutController layouts{types};
+    StorageController storage{types, layouts};
+    BitStorage data{20};
+    const TypeId word{"Word"};
+    data.storeBits({}, BitValue::fromUnsigned(0xFFFFF, 20));
+    storage.store(word, data, {2}, BitValue::fromUnsigned(0x1234, 16));
+    CHECK_EQ(data.loadBits({2},16).toUnsigned(), 0x3412u);
+    CHECK_EQ(data.loadBits({0},2).toUnsigned(), 3u);
+    CHECK_EQ(data.loadBits({18},2).toUnsigned(), 3u);
+    CHECK_EQ(storage.load(word, data, {2}).toUnsigned(), 0x1234u);
+}

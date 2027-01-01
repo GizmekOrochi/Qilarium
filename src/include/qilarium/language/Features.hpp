@@ -54,6 +54,7 @@
 #include "features/types/IntegerFeature.hpp"
 #include "features/types/NativeHandleFeature.hpp"
 #include "features/types/PointerFeature.hpp"
+#include "features/types/PrimitiveFeature.hpp"
 #include "features/types/StringFeature.hpp"
 #include "features/types/StructFeature.hpp"
 #include "features/types/TypeAliasFeature.hpp"

@@ -1,0 +1,10 @@
+language.types.primitive("Ones", 8, 8, "ones-complement");
+language.types.primitive("Sign", 8, 8, "sign-magnitude");
+language.types.primitive("Network", 16, 8, "unsigned", 0, "big");
+Ones first = -5;
+Sign second = -5;
+Network word = 4660;
+print(reflect(first).bits, reflect(second).bits, reflect(word).bits);
+print(first + second, word);
+Ones negativeZero = language.types.Ones.fromBits("11111111");
+print(negativeZero, reflect(negativeZero).bits);
