@@ -4,6 +4,33 @@
 
 namespace {
 
+TEST(TesterFramework, CheckEqKeepsTemporaryOwnersAlive) {
+    // The flag outlives the guard so an early destruction fails deterministically.
+    struct Guard {
+        bool &alive;
+        const bool &value() const { return alive; }
+        ~Guard() { alive = false; }
+    };
+    bool actual{true}, expected{true};
+    CHECK_EQ(Guard{actual}.value(), true);
+    CHECK(!actual);
+    CHECK_EQ(true, Guard{expected}.value());
+    CHECK(!expected);
+}
+
+TEST(TesterFramework, CheckEqReportsBothValuesWithoutReevaluating) {
+    int left{3}, right{4};
+    try {
+        CHECK_EQ(left++, right++);
+    } catch (const ::tester::Failure &e) {
+        CHECK(e.message.find("left++ = 3") != std::string::npos);
+        CHECK(e.message.find("right++ = 4") != std::string::npos);
+        CHECK(left == 4 && right == 5);
+        return;
+    }
+    CHECK(false);
+}
+
 bool checkNearFails(double actual, double expected, double epsilon) {
     try {
         CHECK_NEAR(actual, expected, epsilon);

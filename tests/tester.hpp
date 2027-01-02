@@ -56,14 +56,18 @@ inline void fail_check(const char *expr, const char *file, int line) {
     throw Failure{oss.str()};
 }
 
+// Keep both operands in one full expression, including the owners of borrowed subobjects.
 template <typename A, typename B>
-inline void fail_eq(
+inline void check_eq(
     const A &actual,
     const B &expected,
     const char *actual_expr,
     const char *expected_expr,
     const char *file,
     int line) {
+    if (actual == expected) {
+        return;
+    }
     std::ostringstream oss{};
     oss << file << ':' << line << "\n"
         << "             Expected equality of these values:\n"
@@ -197,11 +201,7 @@ inline int run_all_tests(std::string_view filter = {}, bool list = false) {
 
 #define CHECK_EQ(ACTUAL, EXPECTED)                                                                                     \
     do {                                                                                                               \
-        const auto &tester_actual_value{(ACTUAL)};                                                                     \
-        const auto &tester_expected_value{(EXPECTED)};                                                                 \
-        if (!(tester_actual_value == tester_expected_value)) {                                                         \
-            ::tester::fail_eq(tester_actual_value, tester_expected_value, #ACTUAL, #EXPECTED, __FILE__, __LINE__);     \
-        }                                                                                                              \
+        ::tester::check_eq((ACTUAL), (EXPECTED), #ACTUAL, #EXPECTED, __FILE__, __LINE__);                               \
     } while (false)
 
 #define CHECK_NEAR(ACTUAL, EXPECTED, EPSILON)                                                                          \

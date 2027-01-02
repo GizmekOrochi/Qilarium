@@ -1,20 +1,59 @@
-# Qilarium 2.2.0 validation and scope
+# Qilarium 2.2.1 validation and scope
 
-The sources were compiled with GCC 14.2.0, GNU Make and C++20 on Linux x86-64.
-The CLI reports `Qilarium 2.2.0`. A separate build directory started with
-only source files, tests, examples and build instructions. The final source
-and test files were compared against that tree.
+The release was built from source with GCC 14.2.0, GNU Make and C++20
+on Linux x86-64. The version header supplies the CLI and CMake project
+version. The executable reports `Qilarium 2.2.1`.
+
+## Regression checks
+
+The Windows Release log showed a failed comparison with `s12` in
+`LanguageSemantics.SharedScalarPolicyTracksLiteralRoles`. On GCC,
+AddressSanitizer reported a stack use after scope at the same comparison.
+The old `CHECK_EQ` saved a reference to a string inside a temporary
+`std::optional<TypeId>`. The optional expired before the comparison.
+
+The helper now compares both arguments in a single call, keeping temporary
+owners alive through diagnostic formatting. The original expression passed
+under AddressSanitizer with the new helper. The literal test also keeps the
+optional and checks its presence. Framework tests cover both operand
+positions, single evaluation and failure messages.
+
+There are now two `LanguageBuilder::materialize` overloads. A typed function
+pointer selects the two-argument factory from 2.1.0 or the three-argument
+factory from 2.2.0. An untyped address such as
+`auto f = &LanguageBuilder::materialize` is ambiguous. See the
+[host example](types-2.2.1.md#host-api-and-implementation-map).
+Rebuild C++ clients against the current headers when upgrading from 2.1.0.
+The factory checks do not guarantee binary compatibility of all public types.
+
+The compatibility test compiled a pointer against each historical header
+and linked both to the current library. The calls used a definition built
+with current headers.
+
+## Test results
 
 | Check | Result |
 | --- | --- |
-| C++ executable | 1,342 of 1,342 tests passed |
+| C++ executable | 1,345 of 1,345 tests passed, including every test in the 2.2.0 log |
+| Full AddressSanitizer build | 1,345 of 1,345 tests passed with stack lifetime checks enabled |
+| Optimized C++ regression tests | 24 of 24 passed with GCC, `-O2 -DNDEBUG` and AddressSanitizer on the test code |
+| C++ factory signatures | Pointers compiled against 2.1.0 and 2.2.0 headers linked and ran with 2.2.1 |
 | QLM programs and diagnostics | 68 of 68 passed |
+| Original 2.1.0 QLM fixtures | 52 of 52 passed |
 | CLI integration | 80 of 80 checks passed |
 | Public and internal header test layout | Passed |
 | Handbook, including compiled C++ hosts | 117 of 117 cases passed |
 | Standalone executable packaging | Passed using the GCC driver |
 | Geometry module | Interpreted and standalone output matched byte for byte |
 | Scalar and Gray code examples | Passed |
+
+The 52 earlier QLM cases were rerun separately. They overlap the current
+suite. The 24 optimized tests are also part of the full C++ suite.
+The full sanitizer build instrumented both the library and the tests.
+LeakSanitizer could not run under process tracing in this environment.
+The successful AddressSanitizer run used `detect_leaks=0` and
+`detect_stack_use_after_return=1`. No project or CI setting was changed
+to disable checks.
 
 The QLM programs used the six suites discovered by `tests/runner/Discover.cmake`.
 They ran through the CLI with the fixture directory as working directory,

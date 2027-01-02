@@ -46,8 +46,17 @@ public:
      * @param[in] definition Features whose descriptors and installation callbacks populate a fresh context.
      * @return Shared immutable rules after type finalization and syntax validation.
      */
+    static std::shared_ptr<const PreparedLanguage> materialize(VersionId version, const LanguageDefinition &definition);
+
+    /**
+     * @brief Install a snapshot with a custom type qualifier for signature binding.
+     * @param[in] version Identity of the prepared rules.
+     * @param[in] definition Contributions to install.
+     * @param[in] qualify Resolve a type name during binding. An empty callback uses the root qualifier.
+     * @return Shared immutable rules after type finalization and syntax validation.
+     */
     static std::shared_ptr<const PreparedLanguage> materialize(
-        VersionId version, const LanguageDefinition &definition, const QualifyType &qualify = {});
+        VersionId version, const LanguageDefinition &definition, const QualifyType &qualify);
 
 private:
     LanguageDefinition::Features features_{};

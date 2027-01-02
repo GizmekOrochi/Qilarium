@@ -126,7 +126,9 @@ TEST(LanguageSemantics, SharedScalarPolicyTracksLiteralRoles) {
     auto snapshot{s.language.history().prepare(s.vm->version())};
     const auto &c{snapshot->rules()};
     auto tree{c.engine().parse("12", c.atomic().expressionDomain())};
-    CHECK_EQ(c.types().resolveLiteral(*tree)->name, "s12");
+    const auto literal{c.types().resolveLiteral(*tree)};
+    CHECK(literal.has_value());
+    CHECK_EQ(literal->name, "s12");
     CHECK_EQ(s.vm->program().typeOf("n").name, "s12");
     CHECK(c.types().canImplicitlyConvert(TypeId{"s12"}, TypeId{"float"}));
     const TypeId inputs[]{TypeId{"s12"}, TypeId{"float"}};

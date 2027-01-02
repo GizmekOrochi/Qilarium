@@ -20,8 +20,9 @@ Use `ctest --test-dir build -C Release -R '^(cpp|cli|compile\.embedded)$' --outp
 to run the C++ suite and the available CLI integration tests.
 
 With GNU Make, run `make test FILTER=Cli` for the C++ CLI tests and
-`make test FILTER=cli` for the shell command checks. See the
-[CLI guide](../src/core/cli/README.md) for the command registration steps.
+`make test FILTER=cli` for the shell command checks. Declare new handlers in
+[Builtins.hpp](../src/include/cli/commands/Builtins.hpp) and add them to the
+[command registry](../src/core/cli/routing/CommandRegistry.cpp).
 
 ## Adding a language test
 

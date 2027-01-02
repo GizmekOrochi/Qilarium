@@ -60,6 +60,11 @@ LanguageDefinition LanguageBuilder::build() const {
 }
 
 std::shared_ptr<const PreparedLanguage>
+LanguageBuilder::materialize(VersionId version, const LanguageDefinition &definition) {
+    return materialize(version, definition, {});
+}
+
+std::shared_ptr<const PreparedLanguage>
 LanguageBuilder::materialize(VersionId version, const LanguageDefinition &definition, const QualifyType &qualify) {
     auto context{std::make_unique<BuildContext>()};
     auto order{DependencyGraph(definition).order()};
