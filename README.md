@@ -9,7 +9,7 @@
 
 Open [the complete offline documentation](doc/site/index.html) after extracting this archive.
 
-**Version 2.2.0** — [release notes](CHANGELOG.md) · [Extensible type guide](doc/types-2.2.0.md) · [examples](examples/) · [validation and limits](doc/release-validation.md).
+**Version 2.2.1** — [release notes](CHANGELOG.md) · [Extensible type guide](doc/types-2.2.1.md) · [examples](examples/) · [validation and limits](doc/release-validation.md).
 
 ---
 
@@ -38,10 +38,10 @@ On Windows with Visual Studio, build with `cmake --build build --config Release 
 
 Run the [test suite](tests/README.md) with `ctest --test-dir build -C Release --output-on-failure`.
 
-The [CLI guide](src/core/cli/README.md) maps commands to their source files
-and explains how to add a command and test it in memory.
+The [CLI guide](doc/site/index.html#cli) covers commands and exit codes.
+The [command registry](src/core/cli/routing/CommandRegistry.cpp) maps names and aliases to their handlers.
 
-## Try the 2.2.0 type system
+## Try the 2.2.1 type system
 
 With GNU Make and a C++20 compiler, run the examples from the project root.
 
